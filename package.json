@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "packageManager": "pnpm@9.0.0",
   "scripts": {
-    "build": "esbuild src/handler.ts --bundle --platform=node --target=node18 --outdir=dist --minify --external:aws-sdk",
+    "build": "esbuild src/handler.ts --bundle --platform=node --target=node20 --outdir=dist --minify --external:aws-sdk",
     "deploy": "serverless deploy",
     "deploy:prod": "serverless deploy --stage prod",
     "local": "serverless offline",

@@ -1,0 +1,17 @@
+# Optional. Copy to .deploy-account and fill in the 12-digit ID of the AWS
+# account this service is meant to live in.
+#
+# With this file, deploy.sh asserts the account and aborts on a mismatch —
+# unattended-safe. Without it, deploy.sh prints the resolved account and makes
+# you retype the ID before continuing.
+#
+# A credential helper such as aws-vault makes you name a profile but never
+# checks where that profile points, so this is what catches picking a work
+# profile that happens to sit in the same vault.
+#
+# To find it, with the intended profile selected:
+#   aws sts get-caller-identity --query Account --output text
+#
+# Kept out of git so forks don't inherit someone else's account ID.
+
+000000000000

@@ -21,6 +21,9 @@ pnpm-lock.yaml
 # AWS
 .aws/
 
+# Target account for deploy.sh's guard — local to each deployer
+.deploy-account
+
 # Logs
 logs
 *.log
