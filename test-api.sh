@@ -211,6 +211,82 @@ fi
 
 echo
 
+echo "8. Testing the compare-and-swap on PUT"
+echo "   This is what stops two devices replacing each other silently."
+echo
+
+CAS_CREATE=$(curl -s -X POST \
+  -H "Content-Type: application/json" \
+  -d "$PAYLOAD_DATA" \
+  "$API_ENDPOINT/data")
+CAS_KEY_ID=$(echo $CAS_CREATE | grep -o '"keyId":"[^"]*"' | cut -d'"' -f4)
+echo "Created $CAS_KEY_ID at version 1"
+echo
+
+echo "8a. PUT naming the version it is actually replacing"
+CAS_FRESH=$(curl -s -w '\n%{http_code}' -X PUT \
+  -H "Content-Type: application/json" \
+  -d '{"payload": "cas_first_write", "expectedVersion": 1}' \
+  "$API_ENDPOINT/data/$CAS_KEY_ID")
+CAS_FRESH_CODE=$(echo "$CAS_FRESH" | tail -1)
+echo "Response ($CAS_FRESH_CODE): $(echo "$CAS_FRESH" | sed '$d')"
+
+if [ "$CAS_FRESH_CODE" = "200" ]; then
+  echo "✅ Accepted, now at version 2"
+else
+  echo "❌ Expected 200 — a current write must not be refused"
+fi
+
+echo
+
+echo "8b. PUT naming a version that has since moved on (a stale device)"
+CAS_STALE=$(curl -s -w '\n%{http_code}' -X PUT \
+  -H "Content-Type: application/json" \
+  -d '{"payload": "cas_stale_write", "expectedVersion": 1}' \
+  "$API_ENDPOINT/data/$CAS_KEY_ID")
+CAS_STALE_CODE=$(echo "$CAS_STALE" | tail -1)
+echo "Response ($CAS_STALE_CODE): $(echo "$CAS_STALE" | sed '$d')"
+
+if [ "$CAS_STALE_CODE" = "409" ]; then
+  echo "✅ Refused (409) — this is the deployment working"
+else
+  echo "❌ Expected 409. A deployment that accepts this is still losing writes."
+fi
+
+echo
+
+echo "8c. Confirming the refused write stored nothing"
+CAS_AFTER=$(curl -s "$API_ENDPOINT/data/$CAS_KEY_ID")
+echo "Response: $CAS_AFTER"
+
+if echo "$CAS_AFTER" | grep -q "cas_first_write"; then
+  echo "✅ The blob is still the accepted write, untouched"
+else
+  echo "❌ The refused write changed the stored data"
+fi
+
+echo
+
+echo "8d. PUT with no expectedVersion (an older client)"
+CAS_LEGACY=$(curl -s -w '\n%{http_code}' -X PUT \
+  -H "Content-Type: application/json" \
+  -d '{"payload": "cas_legacy_write"}' \
+  "$API_ENDPOINT/data/$CAS_KEY_ID")
+CAS_LEGACY_CODE=$(echo "$CAS_LEGACY" | tail -1)
+echo "Response ($CAS_LEGACY_CODE): $(echo "$CAS_LEGACY" | sed '$d')"
+
+if [ "$CAS_LEGACY_CODE" = "200" ]; then
+  echo "✅ Still accepted — an app that has not updated keeps working"
+else
+  echo "❌ Expected 200 — older clients must not be locked out"
+fi
+
+echo
+
+curl -s -X DELETE "$API_ENDPOINT/data/$CAS_KEY_ID" > /dev/null
+echo "Cleaned up $CAS_KEY_ID"
+echo
+
 echo "🎉 All API tests completed successfully!"
 echo
 echo "Summary:"
@@ -219,5 +295,7 @@ echo "✅ GET /data/{keyId} - Retrieve dataset"
 echo "✅ PUT /data/{keyId} - Update dataset"
 echo "✅ DELETE /data/{keyId} - Delete dataset"
 echo "✅ Error handling for invalid requests"
+echo "✅ PUT compare-and-swap: current write accepted, stale write refused (409)"
+echo "✅ PUT without expectedVersion still accepted, so older clients keep working"
 echo
 echo "Your Wealth Atlas Sync API is working correctly! 🚀"
