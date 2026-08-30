@@ -75,7 +75,24 @@ Retrieve a dataset by its key.
 ### PUT /data/{keyId}
 Update an existing dataset (increments version).
 
-**Request Body:** Same as POST
+**Request Body:** Same as POST, plus an optional `expectedVersion`:
+
+```json
+{
+  "payload": "...",
+  "meta": { "any": "json" },
+  "expectedVersion": 3
+}
+```
+
+`expectedVersion` is the version the client believes it is replacing. When
+present, the write is applied **only** if the stored version still equals it, and
+both the pointer and the payload are written in one transaction. That is what
+makes concurrent writers safe: the second of two racing PUTs is refused rather
+than applied, so neither client's data is silently replaced.
+
+Omit it and the write is unconditional last-writer-wins, exactly as before — an
+older client keeps working, at the cost of that safety.
 
 **Success Response (200):**
 ```json
@@ -87,8 +104,19 @@ Update an existing dataset (increments version).
 ```
 
 **Error Responses:**
-- `400` - Missing required `payload` field
+- `400` - Missing required `payload` field, or a non-integer `expectedVersion`
 - `404` - Dataset not found
+- `409` - `expectedVersion` does not match the stored version. The body carries
+  the current state so the client can report what it is behind:
+  ```json
+  {
+    "error": "Version mismatch: another device has written since this one last synced",
+    "keyId": "550e8400-...",
+    "expectedVersion": 3,
+    "version": 5,
+    "updatedAt": "2025-08-22T14:41:00.000Z"
+  }
+  ```
 
 ### DELETE /data/{keyId}
 Delete a dataset permanently.
@@ -188,9 +216,16 @@ Attributes:
 ```
 
 ### Versioning Strategy
-- **Server-Managed**: Version numbers automatically increment on updates
-- **Last-Writer-Wins**: No conflict resolution - latest update wins
-- **Simple**: No merge logic or client-side conflict handling needed
+- **Server-Managed**: Version numbers automatically increment by one on each update
+- **Compare-and-Swap (opt-in)**: A PUT carrying `expectedVersion` is applied only
+  if the stored version still matches, and is refused with `409` otherwise. The
+  pointer and payload are written in a single transaction, so they can never
+  disagree — which also rules out the state where `/version` and `/data`
+  permanently report different versions.
+- **Last-Writer-Wins (default)**: A PUT without `expectedVersion` still overwrites
+  unconditionally, so older clients are unaffected.
+- **No merging**: The server never interprets or combines payloads. Resolving a
+  `409` is the client's decision.
 
 ### Data Characteristics
 - **Opaque Storage**: Server doesn't validate or interpret payload content
