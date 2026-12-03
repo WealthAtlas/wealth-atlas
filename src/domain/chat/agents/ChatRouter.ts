@@ -2,6 +2,7 @@ import { LlmMessage } from '@/data/llm/LlmClient';
 import { Logger } from '../../utils/Logger';
 import type { TurnsChatFn } from '../ChatLoop';
 import { SPECIALISTS, SPECIALISTS_BY_ID, SpecialistId } from './ChatAgents';
+import { asRecord } from '../../utils/Coercion';
 
 /**
  * Decides whether a question goes to the research specialists or straight to
@@ -91,12 +92,6 @@ export function routerHistory(history: LlmMessage[]): LlmMessage[] {
   }
 
   return exchanges.slice(-ROUTER_HISTORY_EXCHANGES * 2);
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
 }
 
 /**

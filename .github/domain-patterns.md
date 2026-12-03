@@ -32,17 +32,6 @@
 - **Multi-Currency Support** - Expenses support different currencies using Currency enum
 - **Category Classification** - Expenses are categorized (FOOD, TRANSPORT, HOUSING, etc.)
 - **Essential vs Non-Essential** - Track whether expenses are essential or discretionary
-- **Scheduled Expenses** - Recurring expenses that auto-generate actual expense records
-
-## Scheduled Expense Model
-
-- **Scheduled Expenses** represent recurring expense patterns for auto-generation of actual expenses
-- **Auto-Generation Pattern** - Follows loan payment pattern for converting scheduled to actual expenses
-- **Expense Frequency** - Support for daily, weekly, monthly, quarterly, semi-annual, and annual expenses
-- **Application Startup Auto-Conversion** - Automatically processes due scheduled expenses when application opens
-- **Optional End Date** - Scheduled expenses can run indefinitely or until a specified end date
-- **Future-Only Editing** - Changes to scheduled expenses only affect future generated expenses
-- **Clear Attribution** - Generated expenses include "Generated from: [Schedule Name]" in description
 
 ## Loan Management Model
 
@@ -78,16 +67,6 @@
 3. **Category Classification** - Mandatory expense categorization for analytics
 4. **Essential Tracking** - Distinguish between essential and discretionary spending
 5. **Real-time Analytics** - Calculate monthly totals and trends dynamically
-
-### Scheduled Expense Management Rules
-
-1. **Schedule-First Approach** - Focus on scheduled expense tracking with automatic conversion to actual expenses
-2. **Auto-Conversion Logic** - Convert due scheduled expenses to actual expenses on application startup
-3. **Future-Only Editing** - When editing scheduled expenses, changes only affect future generated expenses
-4. **Optional End Date** - Scheduled expenses can run indefinitely or until a specified end date
-5. **Separate Management** - Dedicated "Scheduled Expenses" dialog for viewing and managing recurring expenses
-6. **Clear Attribution** - Generated expenses show origin schedule in description for transparency
-7. **Frequency Support** - Daily, weekly, monthly, quarterly, semi-annual, and yearly scheduling options
 
 ### Loan Management Rules
 

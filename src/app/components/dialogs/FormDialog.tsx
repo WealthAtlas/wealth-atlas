@@ -25,6 +25,8 @@ export interface FormDialogProps {
   submittingLabel?: string;
   submitIcon?: ReactNode;
   submitColor?: ButtonProps['color'];
+  /** Rules off the buttons, for a form long enough to scroll under them. */
+  actionsDivider?: boolean;
   onClose: () => void;
   onSubmit: () => void;
   children: ReactNode;
@@ -43,6 +45,7 @@ export function FormDialog({
   submittingLabel = 'Saving...',
   submitIcon,
   submitColor = 'primary',
+  actionsDivider = false,
   onClose,
   onSubmit,
   children,
@@ -73,7 +76,14 @@ export function FormDialog({
 
       <DialogContent>{children}</DialogContent>
 
-      <DialogActions sx={{ p: 2.5, pt: 1.5 }}>
+      <DialogActions
+        sx={{
+          p: 2.5,
+          pt: actionsDivider ? 2.5 : 1.5,
+          borderTop: actionsDivider ? 1 : 0,
+          borderColor: 'divider',
+        }}
+      >
         <Button onClick={onClose} disabled={isSubmitting} color="inherit" size="large">
           Cancel
         </Button>

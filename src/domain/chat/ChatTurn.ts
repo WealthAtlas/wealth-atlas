@@ -1,3 +1,4 @@
+import { asRecord, asString } from '../utils/Coercion';
 /**
  * The envelope the assistant must emit on every turn.
  *
@@ -25,16 +26,6 @@ export interface AssistantTurn {
   reply?: string;
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
-function asNonEmptyString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
-}
-
 /**
  * `knownTools` gates the tool names: a hallucinated name is dropped with a
  * warning rather than reaching the registry, so the loop never runs on a
@@ -59,7 +50,7 @@ export function parseAssistantTurn(
   } else if (Array.isArray(rawCalls)) {
     rawCalls.forEach((candidate, index) => {
       const record = asRecord(candidate);
-      const name = record ? asNonEmptyString(record.name) : undefined;
+      const name = record ? asString(record.name) : undefined;
 
       if (!name) {
         warnings.push(`Tool call ${index + 1} had no name and was dropped.`);
@@ -74,7 +65,7 @@ export function parseAssistantTurn(
     });
   }
 
-  const reply = asNonEmptyString(payload.reply);
+  const reply = asString(payload.reply);
 
   // Nothing to run and nothing to say. Reported rather than retried, so the
   // caller can tell the user the model did not follow the contract.

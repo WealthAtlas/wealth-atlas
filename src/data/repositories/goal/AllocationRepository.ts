@@ -28,6 +28,10 @@ export class AllocationRepository {
     await db.allocations.delete(id);
   }
 
+  async deleteByAssetId(assetId: number): Promise<void> {
+    await db.allocations.where('assetId').equals(assetId).delete();
+  }
+
   async deleteByGoal(goalId: number): Promise<void> {
     await db.allocations.where('goalId').equals(goalId).delete();
   }

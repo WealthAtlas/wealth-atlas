@@ -1,14 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
-import { GoalRepository } from '@/data/repositories/goal/GoalRepository';
+import { describe, expect, it } from 'vitest';
 import { Asset, IAsset } from '../entities/assets/Asset';
 import { Investment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { Allocation } from '../entities/goals/Allocation';
-import { Goal, IGoal } from '../entities/goals/Goal';
+import { Goal } from '../entities/goals/Goal';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { computeGoalPortfolioTotals, computeGoalProgress, GoalService } from './GoalService';
+import { computeGoalPortfolioTotals, computeGoalProgress } from './GoalService';
 
 const USD_RATE = 88;
 
@@ -226,20 +224,5 @@ describe('computeGoalPortfolioTotals', () => {
     );
 
     expect(totals.unratedCurrencies).toEqual([Currency.USD]);
-  });
-});
-
-describe('GoalService.createGoal', () => {
-  it('removes the goal when an allocation cannot be written', async () => {
-    vi.spyOn(GoalRepository.prototype, 'create').mockResolvedValue({ id: 7 } as IGoal);
-    const deleteGoal = vi.spyOn(GoalRepository.prototype, 'delete').mockResolvedValue();
-    vi.spyOn(AllocationRepository.prototype, 'create').mockRejectedValue(new Error('full'));
-    vi.spyOn(AllocationRepository.prototype, 'deleteByGoal').mockResolvedValue();
-
-    await expect(
-      new GoalService().createGoal({} as IGoal, [{ assetId: 1, percentage: 50 }])
-    ).rejects.toThrow('full');
-    expect(deleteGoal).toHaveBeenCalledWith(7);
-    vi.restoreAllMocks();
   });
 });

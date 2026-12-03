@@ -1,3 +1,4 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
 import { IAsset } from '../../../../domain/entities/assets/Asset';
@@ -12,12 +13,13 @@ export interface SIPListContainerProps {
 }
 
 export function SIPListContainer({ open, asset, onClose }: SIPListContainerProps) {
+  const { notify } = useNotification();
   const assetService = useMemo(() => new AssetService(), []);
   const [showAddTransaction, setShowAddTransaction] = useState(false);
   const [sips, reload] = useLoaded(
     useCallback(() => assetService.getSIPsByAssetId(asset.id!), [assetService, asset.id]),
     [],
-    'Failed to load SIPs:'
+    'SIPs'
   );
 
   const deleteSIP = useCallback(
@@ -27,9 +29,10 @@ export function SIPListContainer({ open, asset, onClose }: SIPListContainerProps
         await reload();
       } catch (error) {
         Logger.error('Failed to delete SIP:', error);
+        notify('Could not delete the SIP', 'error');
       }
     },
-    [assetService, reload]
+    [assetService, reload, notify]
   );
 
   return (

@@ -1,25 +1,21 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
+import { useLoaded } from '@/app/utils/useLoaded';
 import { LoansPage } from '@/app/components/pages/LoansPage';
-import { Loan } from '@/domain/entities/loans/Loan';
 import { computeLoanPortfolioTotals, LoanService } from '@/domain/services/LoanService';
 import { Logger } from '@/domain/utils/Logger';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 
 export function LoansContainer() {
+  const { notify } = useNotification();
   const { converter } = useCurrency();
-  const [loans, setLoans] = useState<Loan[]>([]);
   const [showAddLoan, setShowAddLoan] = React.useState(false);
   const loanService = React.useMemo(() => new LoanService(), []);
-
-  const loadLoans = useCallback(async () => {
-    try {
-      const loadedLoans = await loanService.getLoans();
-      setLoans(loadedLoans);
-    } catch (error) {
-      Logger.error('Failed to load loans:', error);
-    }
-  }, [loanService]);
+  const [loans, loadLoans] = useLoaded(
+    useCallback(() => loanService.getLoans(), [loanService]),
+    [],
+    'loans'
+  );
 
   const deleteLoan = useCallback(
     async (id: number) => {
@@ -28,22 +24,16 @@ export function LoansContainer() {
         await loadLoans();
       } catch (error) {
         Logger.error('Failed to delete loan:', error);
+        notify('Could not delete the loan', 'error');
       }
     },
-    [loanService, loadLoans]
+    [loanService, loadLoans, notify]
   );
 
   const portfolioMetrics = React.useMemo(
     () => computeLoanPortfolioTotals(loans, converter),
     [loans, converter]
   );
-
-  useEffect(() => {
-    loadLoans();
-  }, [loadLoans]);
-
-  // A sync pull replaces every row, including these.
-  useDatabaseReplaced(() => void loadLoans());
 
   return (
     <>

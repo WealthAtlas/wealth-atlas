@@ -1,7 +1,6 @@
-import { Loan } from '@/domain/entities/loans/Loan';
+import { useLoaded } from '@/app/utils/useLoaded';
 import { LoanService } from '@/domain/services/LoanService';
-import { Logger } from '@/domain/utils/Logger';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { LoanView } from '../../components/views/LoanView';
 import { EMIListContainer } from './emi/EMIListContainer';
 import { PaymentListContainer } from './payment/PaymentListContainer';
@@ -13,24 +12,16 @@ export interface LoanViewContainerProps {
 }
 
 export function LoanViewContainer({ loanId, deleteLoan, refresh }: LoanViewContainerProps) {
-  const [loan, setLoan] = useState<Loan | undefined>(undefined);
   const [showEditLoan, setShowEditLoan] = useState<boolean>(false);
   const [showEMIList, setShowEMIList] = useState<boolean>(false);
   const [showPaymentList, setShowPaymentList] = useState<boolean>(false);
   const loanService = React.useMemo(() => new LoanService(), []);
 
-  const loadLoan = useCallback(async () => {
-    try {
-      const loadedLoan = await loanService.getLoan(loanId);
-      setLoan(loadedLoan);
-    } catch (error) {
-      Logger.error('Failed to load loan:', error);
-    }
-  }, [loanService, loanId]);
-
-  useEffect(() => {
-    loadLoan();
-  }, [loadLoan]);
+  const [loan, loadLoan] = useLoaded(
+    useCallback(() => loanService.getLoan(loanId), [loanService, loanId]),
+    undefined,
+    'loan'
+  );
 
   return (
     <>

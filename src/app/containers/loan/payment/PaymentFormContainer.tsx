@@ -1,5 +1,6 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
 import { IPayment, Payment } from '../../../../domain/entities/loans/Payment';
 import { LoanService } from '../../../../domain/services/LoanService';
@@ -29,15 +30,9 @@ export function PaymentFormContainer({
     [paymentToEdit, loan]
   );
 
-  const [payment, setPayment] = useState<IPayment>(initialPayment);
+  const [payment, setPayment] = useDraft(open, initialPayment);
 
   const loanService = useMemo(() => new LoanService(), []);
-
-  useEffect(() => {
-    if (open) {
-      setPayment(initialPayment);
-    }
-  }, [open, initialPayment]);
 
   const { isSubmitting, save } = useSave(onClose, 'payment');
 

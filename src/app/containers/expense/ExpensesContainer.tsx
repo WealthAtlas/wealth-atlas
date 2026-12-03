@@ -1,23 +1,19 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { ExpensesPage } from '@/app/components/pages/ExpensePage';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
-import { MonthlyExpense } from '@/domain/entities/expenses/MonthlyExpense';
+import { useLoaded } from '@/app/utils/useLoaded';
 import { expenseCurrencies, ExpenseService } from '@/domain/services/ExpenseService';
 import { Logger } from '@/domain/utils/Logger';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 
 export function ExpensesContainer() {
-  const [monthlyExpenses, setMonthlyExpenses] = useState<MonthlyExpense[]>([]);
+  const { notify } = useNotification();
   const [showAddExpense, setShowAddExpense] = React.useState(false);
   const expenseService = React.useMemo(() => new ExpenseService(), []);
-
-  const loadExpenses = useCallback(async () => {
-    try {
-      const loadedMonthlyExpenses = await expenseService.getMonthlyExpenses();
-      setMonthlyExpenses(loadedMonthlyExpenses);
-    } catch (error) {
-      Logger.error('Failed to load expenses:', error);
-    }
-  }, [expenseService]);
+  const [monthlyExpenses, loadExpenses] = useLoaded(
+    useCallback(() => expenseService.getMonthlyExpenses(), [expenseService]),
+    [],
+    'expenses'
+  );
 
   const deleteExpense = useCallback(
     async (id: number) => {
@@ -26,17 +22,11 @@ export function ExpensesContainer() {
         await loadExpenses();
       } catch (error) {
         Logger.error('Failed to delete expense:', error);
+        notify('Could not delete the expense', 'error');
       }
     },
-    [expenseService, loadExpenses]
+    [expenseService, loadExpenses, notify]
   );
-
-  useEffect(() => {
-    loadExpenses();
-  }, [loadExpenses]);
-
-  // A sync pull replaces every row, including these.
-  useDatabaseReplaced(() => void loadExpenses());
 
   // Expenses are reported in the currency they were paid in, so the page needs
   // the list of currencies rather than a base currency and a converter.

@@ -1,3 +1,4 @@
+import { withTransaction } from '@/data/database';
 import { EMIRepository } from '@/data/repositories/loan/EMIRepository';
 import { LoanRepository } from '@/data/repositories/loan/LoanRepository';
 import { PaymentRepository } from '@/data/repositories/loan/PaymentRepository';
@@ -87,9 +88,11 @@ export class LoanService {
   }
 
   async deleteLoan(id: number): Promise<void> {
-    await this.loanRepository.delete(id);
-    await this.emiRepository.deleteByLoanId(id);
-    await this.paymentRepository.deleteByLoanId(id);
+    await withTransaction(async () => {
+      await this.loanRepository.delete(id);
+      await this.emiRepository.deleteByLoanId(id);
+      await this.paymentRepository.deleteByLoanId(id);
+    });
   }
 
   async createPayment(payment: IPayment): Promise<Payment> {
@@ -110,8 +113,11 @@ export class LoanService {
   }
 
   async updateEMI(emi: IEMI): Promise<EMI> {
-    await this.paymentRepository.deleteByEMIId(emi.id!);
-    const updatedSchedule = await this.emiRepository.update(emi);
+    // One transaction: a failed update must not leave the generated rows deleted.
+    const updatedSchedule = await withTransaction(async () => {
+      await this.paymentRepository.deleteByEMIId(emi.id!);
+      return this.emiRepository.update(emi);
+    });
     return new EMI(updatedSchedule);
   }
 
@@ -125,8 +131,10 @@ export class LoanService {
   }
 
   async deletePaymentSchedule(id: number): Promise<void> {
-    await this.paymentRepository.deleteByEMIId(id);
-    await this.emiRepository.delete(id);
+    await withTransaction(async () => {
+      await this.paymentRepository.deleteByEMIId(id);
+      await this.emiRepository.delete(id);
+    });
   }
 
   async createEMIPayments(): Promise<void> {

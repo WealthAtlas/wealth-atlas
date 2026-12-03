@@ -1,3 +1,4 @@
+import { round } from '../utils/Coercion';
 /**
  * Pure statistics over a dated value series — a fund's NAV history, an index
  * level, a spot price.
@@ -56,10 +57,6 @@ function percentChange(from: number, to: number): number {
   // series should never contain one. Reporting 0 beats reporting Infinity.
   if (from <= 0) return 0;
   return ((to - from) / from) * 100;
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 /**

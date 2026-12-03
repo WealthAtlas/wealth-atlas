@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Currency } from '../shared/Currency';
 import { Frequency } from '../shared/Frequency';
 import { IEMI } from './EMI';
@@ -121,5 +121,36 @@ describe('Loan without a complete schedule', () => {
     expect(part.getOutstandingAmount()).toBe(7500);
     expect(part.isFullyPaid()).toBe(false);
     expect(full.isFullyPaid()).toBe(true);
+  });
+});
+
+describe('Loan overdue instalments', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const loanWith = (overrides: Partial<IEMI>) => {
+    vi.useFakeTimers({ now: new Date('2026-03-15T23:30:00Z') });
+    return new Loan({ ...BASE, payments: [], emis: [emi(overrides)] });
+  };
+
+  it('counts none for a schedule that has not started, however many are pending', () => {
+    const loan = loanWith({ startDate: new Date('2026-04-01'), endDate: new Date('2027-03-01') });
+
+    expect(loan.getPendingPaymentsCount()).toBe(12);
+    expect(loan.getOverduePaymentsCount()).toBe(0);
+  });
+
+  it('counts ungenerated instalments before today, not one due today', () => {
+    const schedule = { startDate: new Date('2026-01-15'), endDate: new Date('2026-12-15') };
+
+    expect(loanWith(schedule).getOverduePaymentsCount()).toBe(2);
+    expect(
+      loanWith({ ...schedule, lastGeneratedDate: new Date('2026-02-15') }).getOverduePaymentsCount()
+    ).toBe(0);
+  });
+
+  it('stops at the end date of a finished schedule', () => {
+    const loan = loanWith({ startDate: new Date('2025-01-01'), endDate: new Date('2025-03-01') });
+
+    expect(loan.getOverduePaymentsCount()).toBe(3);
   });
 });

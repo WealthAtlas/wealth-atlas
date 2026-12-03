@@ -4,6 +4,7 @@ import {
   MEMORY_LIMIT,
   MEMORY_TEXT_LIMIT,
 } from '../entities/memory/Memory';
+import { asRecord, asString } from '../utils/Coercion';
 
 /**
  * What the curator is allowed to ask for, and a forgiving parser for it.
@@ -28,18 +29,6 @@ export type MemoryOperation =
 export interface ParsedMemoryOperations {
   operations: MemoryOperation[];
   warnings: string[];
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
-function asText(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed === '' ? undefined : trimmed;
 }
 
 function asId(value: unknown): number | undefined {
@@ -90,7 +79,7 @@ export function parseMemoryOperations(
     const op = typeof record.op === 'string' ? record.op.trim().toLowerCase() : '';
 
     if (op === 'add') {
-      const text = asText(record.text);
+      const text = asString(record.text);
       if (!text) {
         warnings.push('Skipped an added memory with no text.');
         continue;
@@ -132,7 +121,7 @@ export function parseMemoryOperations(
         continue;
       }
 
-      const text = asText(record.text);
+      const text = asString(record.text);
       const kind = isMemoryKind(record.kind) ? record.kind : undefined;
       if (text === undefined && kind === undefined) {
         warnings.push(`Skipped an update to memory ${id} that changed nothing.`);

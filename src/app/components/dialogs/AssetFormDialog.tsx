@@ -127,6 +127,7 @@ export function AssetFormDialog({
 
   return (
     <FormDialog
+      actionsDivider
       open={open}
       title={title}
       subtitle="Configure your asset with valuation model and pricing details"

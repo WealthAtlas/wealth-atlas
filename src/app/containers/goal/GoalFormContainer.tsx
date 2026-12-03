@@ -1,3 +1,4 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useSave } from '@/app/utils/useSave';
 import { GoalFormDialog } from '@/app/components/dialogs/GoalFormDialog';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
@@ -16,6 +17,7 @@ export interface GoalFormContainerProps {
 
 export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContainerProps) {
   const { converter, currencies } = useCurrency();
+  const { notify } = useNotification();
   const [availableAssets, setAvailableAssets] = useState<Asset[]>([]);
   const goalService = React.useMemo(() => new GoalService(), []);
   const assetService = React.useMemo(() => new AssetService(), []);
@@ -26,8 +28,9 @@ export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContain
       setAvailableAssets(assets);
     } catch (error) {
       Logger.error('Failed to load assets:', error);
+      notify('Could not load your assets to allocate', 'error');
     }
-  }, [assetService]);
+  }, [assetService, notify]);
 
   useEffect(() => {
     if (open) {

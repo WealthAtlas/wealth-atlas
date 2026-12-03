@@ -1,4 +1,11 @@
 import { ConfirmDeleteDialog } from '@/app/components/dialogs/ConfirmDeleteDialog';
+import {
+  Metric,
+  StatusCard,
+  StatusPanel,
+  TintedPanel,
+  Tone,
+} from '@/app/components/views/StatusCard';
 import { UIUtils } from '@/app/utils/UIUtils';
 import { Loan } from '@/domain/entities/loans/Loan';
 import {
@@ -15,19 +22,16 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
-  Card,
-  CardContent,
   Grid,
   IconButton,
   LinearProgress,
-  Paper,
   Stack,
   Tooltip,
   Typography,
   alpha,
   useTheme,
 } from '@mui/material';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { LoanFormContainer } from '../../containers/loan/LoanFormContainer';
 
 export interface LoanViewProps {
@@ -54,42 +58,22 @@ export function LoanView({
   const theme = useTheme();
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 
-  // Enhanced status and color logic
-  const getStatusConfig = () => {
+  const getStatusConfig = (): { status: string; color: Tone; icon: ReactNode } => {
     if (loan.isFullyPaid()) {
-      return {
-        status: 'Fully Paid',
-        color: 'success.main',
-        bgColor: alpha(theme.palette.success.main, 0.1),
-        icon: <CheckCircle />,
-        priority: 'success',
-      };
+      return { status: 'Fully Paid', color: 'success.main', icon: <CheckCircle /> };
     }
-    if (loan.getPendingPaymentsCount() > 0) {
+    const overdue = loan.getOverduePaymentsCount();
+    if (overdue > 0) {
       return {
-        status: `${loan.getPendingPaymentsCount()} Overdue`,
+        status: `${overdue} Overdue`,
         color: 'error.main',
-        bgColor: alpha(theme.palette.error.main, 0.1),
         icon: <Warning />,
-        priority: 'critical',
       };
     }
     if (loan.getOutstandingAmount() > 0) {
-      return {
-        status: 'Active',
-        color: 'primary.main',
-        bgColor: alpha(theme.palette.primary.main, 0.1),
-        icon: <CreditCard />,
-        priority: 'normal',
-      };
+      return { status: 'Active', color: 'primary.main', icon: <CreditCard /> };
     }
-    return {
-      status: 'Unknown',
-      color: 'grey.600',
-      bgColor: alpha(theme.palette.grey[600], 0.1),
-      icon: <TrendingFlat />,
-      priority: 'normal',
-    };
+    return { status: 'Unknown', color: 'grey.600', icon: <TrendingFlat /> };
   };
 
   const statusConfig = getStatusConfig();
@@ -128,7 +112,7 @@ export function LoanView({
 
   const daysToNextPayment = getDaysToNextPayment();
 
-  const getNextPaymentUrgency = () => {
+  const getNextPaymentUrgency = (): { color: Tone; text: string } | null => {
     if (!daysToNextPayment) return null;
     if (daysToNextPayment < 0) return { color: 'error.main', text: 'Overdue' };
     if (daysToNextPayment <= 7) return { color: 'warning.main', text: 'Due Soon' };
@@ -160,366 +144,249 @@ export function LoanView({
         }}
         open={showEditLoan}
       />
-      <Grid item xs={12} sm={6} md={4}>
-        <Card
-          elevation={3}
-          sx={{
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            borderRadius: 3,
-            transition: 'all 0.3s ease-in-out',
-            overflow: 'hidden',
-            '&:hover': {
-              elevation: 8,
-              transform: 'translateY(-4px)',
-              borderColor: statusConfig.color,
-              boxShadow: `0 12px 32px ${
-                statusConfig.color === 'success.main'
-                  ? alpha(theme.palette.success.main, 0.25)
-                  : statusConfig.color === 'error.main'
-                    ? alpha(theme.palette.error.main, 0.25)
-                    : alpha(theme.palette.primary.main, 0.25)
-              }`,
-            },
-          }}
-        >
-          {/* Status Header Band */}
+      <StatusCard
+        tone={statusConfig.color}
+        icon={statusConfig.icon}
+        status={statusConfig.status}
+        aside={
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            {getTrendIcon()}
+            <Typography variant="body2" fontWeight={600}>
+              {UIUtils.formatPercentage(loan.getIRR())} IRR
+            </Typography>
+          </Box>
+        }
+      >
+        {/* Loan Header */}
+        <Box sx={{ mb: 3 }}>
           <Box
             sx={{
-              bgcolor: statusConfig.color,
-              color: 'white',
-              py: 1,
-              px: 2,
               display: 'flex',
               justifyContent: 'space-between',
-              alignItems: 'center',
+              alignItems: 'flex-start',
+              mb: 2,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {statusConfig.icon}
-              <Typography variant="body2" fontWeight={600}>
-                {statusConfig.status}
-              </Typography>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {getTrendIcon()}
-              <Typography variant="body2" fontWeight={600}>
-                {UIUtils.formatPercentage(loan.getIRR())} IRR
-              </Typography>
-            </Box>
-          </Box>
-
-          <CardContent sx={{ flexGrow: 1, p: { xs: 2, md: 3 } }}>
-            {/* Loan Header */}
-            <Box sx={{ mb: 3 }}>
-              <Box
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography
+                variant="h6"
+                component="h3"
                 sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                  mb: 2,
+                  fontWeight: 700,
+                  mb: 1,
+                  color: 'text.primary',
+                  wordBreak: 'break-word',
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography
-                    variant="h6"
-                    component="h3"
-                    sx={{
-                      fontWeight: 700,
-                      mb: 1,
-                      color: 'text.primary',
-                      wordBreak: 'break-word',
-                    }}
-                  >
-                    {loan.name}
-                  </Typography>
-                  {loan.description && (
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{
-                        mb: 1,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {loan.description}
-                    </Typography>
-                  )}
-                </Box>
-
-                {/* Action Buttons */}
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, ml: 2 }}>
-                  <Tooltip title="Edit Loan">
-                    <IconButton
-                      size="small"
-                      onClick={() => setShowEditLoan(true)}
-                      sx={{
-                        bgcolor: 'action.hover',
-                        '&:hover': { bgcolor: 'primary.light', color: 'primary.contrastText' },
-                      }}
-                    >
-                      <Edit fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Delete Loan">
-                    <IconButton
-                      size="small"
-                      onClick={handleDeleteClick}
-                      sx={{
-                        bgcolor: 'action.hover',
-                        '&:hover': { bgcolor: 'error.light', color: 'error.contrastText' },
-                      }}
-                    >
-                      <Delete fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
-              </Box>
-            </Box>
-
-            {/* Debt Progress Visualization */}
-            <Paper
-              elevation={0}
-              sx={{
-                p: 2.5,
-                mb: 3,
-                border: `1px solid ${
-                  statusConfig.color === 'success.main'
-                    ? alpha(theme.palette.success.main, 0.2)
-                    : statusConfig.color === 'error.main'
-                      ? alpha(theme.palette.error.main, 0.2)
-                      : alpha(theme.palette.primary.main, 0.2)
-                }`,
-                borderRadius: 2,
-              }}
-            >
-              <Box sx={{ mb: 2 }}>
-                <Box
+                {loan.name}
+              </Typography>
+              {loan.description && (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
                   sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
                     mb: 1,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
                   }}
                 >
-                  <Typography variant="body2" color="text.secondary">
-                    Repayment Progress
-                  </Typography>
-                  <Typography variant="body2" fontWeight={600} sx={{ color: statusConfig.color }}>
-                    {Math.round(repaymentProgress)}% paid
-                  </Typography>
-                </Box>
-                <LinearProgress
-                  variant="determinate"
-                  value={Math.min(repaymentProgress, 100)}
-                  sx={{
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: alpha(theme.palette.grey[400], 0.3),
-                    '& .MuiLinearProgress-bar': {
-                      borderRadius: 4,
-                      bgcolor: statusConfig.color,
-                    },
-                  }}
-                />
-              </Box>
-
-              <Grid container spacing={2}>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Outstanding Balance
-                  </Typography>
-                  <Typography
-                    variant="h6"
-                    fontWeight={700}
-                    sx={{
-                      color: loan.getOutstandingAmount() > 0 ? 'error.main' : 'success.main',
-                    }}
-                  >
-                    {UIUtils.formatCurrency(loan.getOutstandingAmount(), loan.currency)}
-                  </Typography>
-                </Grid>
-                <Grid item xs={6}>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Total Paid
-                  </Typography>
-                  <Typography variant="h6" fontWeight={700} color="success.main">
-                    {UIUtils.formatCurrency(totalPaid, loan.currency)}
-                  </Typography>
-                </Grid>
-              </Grid>
-            </Paper>
-
-            {/* Key Financial Metrics */}
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-              <Grid item xs={6}>
-                <Box>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Principal Amount
-                  </Typography>
-                  <Typography variant="body1" fontWeight={600}>
-                    {UIUtils.formatCurrency(loan.principalAmount, loan.currency)}
-                  </Typography>
-                </Box>
-              </Grid>
-
-              <Grid item xs={6}>
-                <Box>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Interest Amount
-                  </Typography>
-                  <Typography variant="body1" fontWeight={600} color="warning.main">
-                    {UIUtils.formatCurrency(loan.getInterestAmount(), loan.currency)}
-                  </Typography>
-                </Box>
-              </Grid>
-
-              <Grid item xs={6}>
-                <Box>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Start Date
-                  </Typography>
-                  <Typography variant="body1" fontWeight={500}>
-                    {UIUtils.formatDate(loan.startDate)}
-                  </Typography>
-                </Box>
-              </Grid>
-
-              <Grid item xs={6}>
-                <Box>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Payments Made
-                  </Typography>
-                  <Typography variant="body1" fontWeight={600}>
-                    {loan.payments.length}
-                  </Typography>
-                </Box>
-              </Grid>
-
-              <Grid item xs={6}>
-                <Box>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    IRR (Annual)
-                  </Typography>
-                  <Typography
-                    variant="body1"
-                    fontWeight={600}
-                    sx={{ color: getIrrColor(loan.getIRR()) }}
-                  >
-                    {UIUtils.formatPercentage(loan.getIRR())}
-                  </Typography>
-                </Box>
-              </Grid>
-
-              <Grid item xs={6}>
-                <Box>
-                  <Typography variant="body2" color="text.secondary" gutterBottom>
-                    Interest Rate (Overall)
-                  </Typography>
-                  <Typography variant="body1" fontWeight={600} color="warning.main">
-                    {UIUtils.formatPercentage(loan.getOverallInterestRate())}
-                  </Typography>
-                </Box>
-              </Grid>
-            </Grid>
-
-            {/* Next Payment Alert */}
-            {!loan.isFullyPaid() && loan.getNextPaymentDate() && nextPaymentUrgency && (
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  mb: 3,
-                  backgroundColor: alpha(
-                    nextPaymentUrgency.color === 'error.main'
-                      ? theme.palette.error.main
-                      : nextPaymentUrgency.color === 'warning.main'
-                        ? theme.palette.warning.main
-                        : theme.palette.grey[600],
-                    0.1
-                  ),
-                  border: `1px solid ${alpha(
-                    nextPaymentUrgency.color === 'error.main'
-                      ? theme.palette.error.main
-                      : nextPaymentUrgency.color === 'warning.main'
-                        ? theme.palette.warning.main
-                        : theme.palette.grey[600],
-                    0.3
-                  )}`,
-                  borderRadius: 2,
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <AccessTime sx={{ fontSize: 18, color: nextPaymentUrgency.color }} />
-                  <Typography
-                    variant="body2"
-                    sx={{ color: nextPaymentUrgency.color, fontWeight: 600 }}
-                  >
-                    Next Payment {nextPaymentUrgency.text}
-                  </Typography>
-                </Box>
-                <Typography variant="body1" fontWeight={600}>
-                  {loan.getNextPaymentDate() && UIUtils.formatDate(loan.getNextPaymentDate()!)}
+                  {loan.description}
                 </Typography>
-                {daysToNextPayment !== null && (
-                  <Typography variant="caption" sx={{ color: nextPaymentUrgency.color }}>
-                    {daysToNextPayment > 0
-                      ? `in ${daysToNextPayment} day${daysToNextPayment !== 1 ? 's' : ''}`
-                      : daysToNextPayment === 0
-                        ? 'due today'
-                        : `${Math.abs(daysToNextPayment)} day${Math.abs(daysToNextPayment) !== 1 ? 's' : ''} overdue`}
-                  </Typography>
-                )}
-              </Paper>
-            )}
+              )}
+            </Box>
 
             {/* Action Buttons */}
-            <Stack direction="row" spacing={1} justifyContent="center">
-              <Tooltip title="View Payment History">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, ml: 2 }}>
+              <Tooltip title="Edit Loan">
                 <IconButton
-                  onClick={() => setShowPaymentList(true)}
+                  size="small"
+                  onClick={() => setShowEditLoan(true)}
                   sx={{
-                    bgcolor: alpha(theme.palette.primary.main, 0.1),
-                    color: 'primary.main',
-                    '&:hover': { bgcolor: 'primary.main', color: 'white' },
-                    flex: 1,
-                    borderRadius: 2,
-                    py: 1,
+                    bgcolor: 'action.hover',
+                    '&:hover': { bgcolor: 'primary.light', color: 'primary.contrastText' },
                   }}
                 >
-                  <Payment />
-                  <Typography variant="caption" sx={{ ml: 1, fontWeight: 600 }}>
-                    Payments
-                  </Typography>
+                  <Edit fontSize="small" />
                 </IconButton>
               </Tooltip>
+              <Tooltip title="Delete Loan">
+                <IconButton
+                  size="small"
+                  onClick={handleDeleteClick}
+                  sx={{
+                    bgcolor: 'action.hover',
+                    '&:hover': { bgcolor: 'error.light', color: 'error.contrastText' },
+                  }}
+                >
+                  <Delete fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </Box>
+        </Box>
 
-              <Tooltip title="View EMI Schedules">
-                <IconButton
-                  onClick={() => setShowEMIList(true)}
-                  sx={{
-                    bgcolor: alpha(theme.palette.secondary.main, 0.1),
-                    color: 'secondary.main',
-                    '&:hover': { bgcolor: 'secondary.main', color: 'white' },
-                    flex: 1,
-                    borderRadius: 2,
-                    py: 1,
-                  }}
-                >
-                  <Schedule />
-                  <Typography variant="caption" sx={{ ml: 1, fontWeight: 600 }}>
-                    EMI ({loan.emis.length})
-                  </Typography>
-                </IconButton>
-              </Tooltip>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Grid>
+        {/* Debt Progress Visualization */}
+        <StatusPanel tone={statusConfig.color}>
+          <Box sx={{ mb: 2 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                mb: 1,
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                Repayment Progress
+              </Typography>
+              <Typography variant="body2" fontWeight={600} sx={{ color: statusConfig.color }}>
+                {Math.round(repaymentProgress)}% paid
+              </Typography>
+            </Box>
+            <LinearProgress
+              variant="determinate"
+              value={Math.min(repaymentProgress, 100)}
+              sx={{
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: alpha(theme.palette.grey[400], 0.3),
+                '& .MuiLinearProgress-bar': {
+                  borderRadius: 4,
+                  bgcolor: statusConfig.color,
+                },
+              }}
+            />
+          </Box>
+
+          <Grid container spacing={2}>
+            <Grid item xs={6}>
+              <Metric
+                label="Outstanding Balance"
+                variant="h6"
+                fontWeight={700}
+                sx={{
+                  color: loan.getOutstandingAmount() > 0 ? 'error.main' : 'success.main',
+                }}
+              >
+                {UIUtils.formatCurrency(loan.getOutstandingAmount(), loan.currency)}
+              </Metric>
+            </Grid>
+            <Grid item xs={6}>
+              <Metric label="Total Paid" variant="h6" fontWeight={700} color="success.main">
+                {UIUtils.formatCurrency(totalPaid, loan.currency)}
+              </Metric>
+            </Grid>
+          </Grid>
+        </StatusPanel>
+
+        {/* Key Financial Metrics */}
+        <Grid container spacing={2} sx={{ mb: 3 }}>
+          <Grid item xs={6}>
+            <Metric label="Principal Amount">
+              {UIUtils.formatCurrency(loan.principalAmount, loan.currency)}
+            </Metric>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Metric label="Interest Amount" color="warning.main">
+              {UIUtils.formatCurrency(loan.getInterestAmount(), loan.currency)}
+            </Metric>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Metric label="Start Date" fontWeight={500}>
+              {UIUtils.formatDate(loan.startDate)}
+            </Metric>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Metric label="Payments Made">{loan.payments.length}</Metric>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Metric
+              label="IRR (Annual)"
+
+              sx={{ color: getIrrColor(loan.getIRR()) }}
+            >
+              {UIUtils.formatPercentage(loan.getIRR())}
+            </Metric>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Metric label="Interest Rate (Overall)" color="warning.main">
+              {UIUtils.formatPercentage(loan.getOverallInterestRate())}
+            </Metric>
+          </Grid>
+        </Grid>
+
+        {/* Next Payment Alert */}
+        {!loan.isFullyPaid() && loan.getNextPaymentDate() && nextPaymentUrgency && (
+          <TintedPanel tone={nextPaymentUrgency.color} sx={{ mb: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <AccessTime sx={{ fontSize: 18, color: nextPaymentUrgency.color }} />
+              <Typography variant="body2" sx={{ color: nextPaymentUrgency.color, fontWeight: 600 }}>
+                Next Payment {nextPaymentUrgency.text}
+              </Typography>
+            </Box>
+            <Typography variant="body1" fontWeight={600}>
+              {loan.getNextPaymentDate() && UIUtils.formatDate(loan.getNextPaymentDate()!)}
+            </Typography>
+            {daysToNextPayment !== null && (
+              <Typography variant="caption" sx={{ color: nextPaymentUrgency.color }}>
+                {daysToNextPayment > 0
+                  ? `in ${daysToNextPayment} day${daysToNextPayment !== 1 ? 's' : ''}`
+                  : daysToNextPayment === 0
+                    ? 'due today'
+                    : `${Math.abs(daysToNextPayment)} day${Math.abs(daysToNextPayment) !== 1 ? 's' : ''} overdue`}
+              </Typography>
+            )}
+          </TintedPanel>
+        )}
+
+        {/* Action Buttons */}
+        <Stack direction="row" spacing={1} justifyContent="center">
+          <Tooltip title="View Payment History">
+            <IconButton
+              onClick={() => setShowPaymentList(true)}
+              sx={{
+                bgcolor: alpha(theme.palette.primary.main, 0.1),
+                color: 'primary.main',
+                '&:hover': { bgcolor: 'primary.main', color: 'white' },
+                flex: 1,
+                borderRadius: 2,
+                py: 1,
+              }}
+            >
+              <Payment />
+              <Typography variant="caption" sx={{ ml: 1, fontWeight: 600 }}>
+                Payments
+              </Typography>
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title="View EMI Schedules">
+            <IconButton
+              onClick={() => setShowEMIList(true)}
+              sx={{
+                bgcolor: alpha(theme.palette.secondary.main, 0.1),
+                color: 'secondary.main',
+                '&:hover': { bgcolor: 'secondary.main', color: 'white' },
+                flex: 1,
+                borderRadius: 2,
+                py: 1,
+              }}
+            >
+              <Schedule />
+              <Typography variant="caption" sx={{ ml: 1, fontWeight: 600 }}>
+                EMI ({loan.emis.length})
+              </Typography>
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      </StatusCard>
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDeleteDialog

@@ -1,38 +1,58 @@
-# STCG and LTCG
-  1. Add STCG and LTCG Calculations to get actual return and actual return growth
-  2. Use this returned value in Dashboard and Goal
+# Pending work
 
-# UI Improvements
-  1. Charts are static-width - width={isMobile ? 300 : 500} hardcoded. Doesn't respect container width.
-  
-Wrong Concepts/Implementations
-Architectural Issues:
+As of 3 Dec 2026. The fixes made after commit `fe03b65` are in the working tree, not yet committed.
 
-Issue	Location	Why It's Wrong
-Services instantiate their own dependencies	DashboardService.ts:41-43, AssetService.ts:15-18	No dependency injection = untestable, tight coupling
-Singleton IRRCalculator	IRRCalculator.ts:9-15	Unnecessary singleton for a stateless calculator
-Custom IRR implementation	IRRCalculator.ts	You have xirr npm package in deps but don't use it! Why reinvent?
-No repository interface	All repositories	Direct class references, no abstraction for testing
-Mixed async patterns	AssetService.ts:33-37	.then() chaining mixed with async/await in same file
-Domain Modeling Issues:
+## Check yourself
 
-Issue	Location	Why It's Wrong
-ValueModel enum doesn't cover all cases	ValueModel.ts	No model for Gold (weight × spot price), Real Estate (manual appraisal), or NSC/KVP (specific govt rates)
-Currency is an enum with symbols	Currency.ts	Symbols as values ('₹') is wrong. Should be ISO codes + separate display formatter
-Expense uses Currency enum but Asset uses string	Expense.ts:6 vs Asset.ts:11	Type inconsistency
-No distinction between realized/unrealized P&L	Asset.getProfitLoss()	Selling units isn't tracked separately
-Investment doesn't track sell transactions	Investment.ts	Only "buy" logic, no partial exits
-Goals don't link to actual SIPs	Goal.ts	Allocation is static percentage, not actual SIP mapping
-Calculation Issues:
+- [ ] Review loans and net worth. A loan with no EMIs, or EMIs adding up to less than the principal,
+      now counts the unpaid principal as debt.
+- [ ] Open the main forms in your own browser and on a phone.
 
-Issue	Location	Why It's Wrong
-IRR capped at ±100%	IRRCalculator.ts:58-61	Crypto could exceed this. Cap hides bad data
-Years calculated with 365	IRRCalculator.ts:69, 117	Should be 365.25 for leap years (you did it right in Goal.ts!)
-getWeightedValueOn divides by totalQty	Asset.ts:131-133	This weighting logic assumes linear NAV growth - incorrect for volatile assets
-Expense.getMonthYear() returns weird format	Expense.ts:32-34	Returns "0:2024" for Jan 2024 - not usable
-Code Quality Issues:
+## Security
 
-Issue	Why It's Wrong
-Dead code: break after return	Asset.ts:251, 255
-Console.log left in production code	ScriptExecutor.ts:29, 38-40
-Unnecessary re-creation of entities	AssetService.ts:76-82 creates new Investment twice
+Dependabot reported 80 alerts (44 critical or high). Only `react-router` and the old `zod` reached the
+browser bundle and none the deployed Lambda. The in-range updates are done (`zod`, `vite` and others).
+
+- [ ] In `sync/`, replace `serverless` with the `osls` fork and drop the unused `serverless-offline`
+      (about 30 critical/high). Changes the deploy tool: verify with a `dev` deploy.
+- [ ] Upgrade `vitest` to 4 in root and `sync/` (2 critical, dev only).
+- [ ] Upgrade `react-router-dom` to 7 (1 high, 3 moderate; ships in the app).
+- [ ] `@mui/x-charts` is pinned to 8.27.4: later versions log a `styled("g")` warning with MUI 5.
+      Unpin when `@mui/material` is upgraded.
+
+## Bugs
+
+- [ ] `LoanView` "Next Payment": the urgency block disappears for a payment due today, and an EMI
+      with no end date never shows a future payment.
+- [ ] A rolled-back write still marks the device as having unpushed changes, because the sync hooks
+      fire per operation, not on commit.
+- [ ] Goal allocations orphaned before the `deleteAsset` fix are skipped on read but stay stored.
+      Consider removing them on restore and sync import.
+- [ ] Two tabs starting together could convert the same SIP/EMI instalment twice (from reading code).
+- [ ] The importer does not run `validateInvestment` or `validatePayment`, and loan payments get no
+      future-date warning.
+- [ ] The goal allocation step values each row today, while its total and the review step use the
+      target date.
+
+## Decide
+
+- [ ] Interest-free or partly forgiven loans: repaying less than the principal now leaves a balance.
+      Is a way to close such a loan needed?
+- [ ] Instalments dated up to today are assumed paid and turned into payments on startup. Keep?
+- [ ] Move `PaymentListDialog` to `RecordListDialog`? It would then look like the EMI and
+      transaction lists.
+
+## Refactoring
+
+- [ ] Drive `Syncer`, `BackupService` and the table hooks from `ALL_TABLES` (about 160 fewer lines).
+      First add a round-trip unit test that seeds every table; a mistake here loses data.
+
+## Not verified
+
+- [ ] Editing records, failed saves and deletes, import, the assistant and phone layout have no
+      complete test result. Cover with unit tests where there is logic to test.
+
+## Docs
+
+- [ ] `.github/technical-guide.md` and `workflow-guide.md` name classes that do not exist, and the
+      Sync section contradicts `CLAUDE.md`.

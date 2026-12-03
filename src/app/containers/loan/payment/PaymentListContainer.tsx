@@ -1,3 +1,4 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
@@ -12,12 +13,13 @@ export interface PaymentListContainerProps {
 }
 
 export function PaymentListContainer({ open, loan, onClose }: PaymentListContainerProps) {
+  const { notify } = useNotification();
   const loanService = useMemo(() => new LoanService(), []);
   const [showAddTransaction, setShowAddTransaction] = useState(false);
   const [payments, reload] = useLoaded(
     useCallback(() => loanService.getPaymentsByLoan(loan.id!), [loanService, loan.id]),
     [],
-    'Failed to load payments:'
+    'payments'
   );
 
   const deletePayment = useCallback(
@@ -27,9 +29,10 @@ export function PaymentListContainer({ open, loan, onClose }: PaymentListContain
         await reload();
       } catch (error) {
         Logger.error('Failed to delete payment:', error);
+        notify('Could not delete the payment', 'error');
       }
     },
-    [loanService, reload]
+    [loanService, reload, notify]
   );
 
   return (

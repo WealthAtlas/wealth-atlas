@@ -106,7 +106,8 @@ export function InvestmentFormDialog({
       tag={asset.name}
       canSubmit={isFormValid}
       submitLabel={`${investment.type === InvestmentType.SELL ? 'Sell' : 'Buy'} ${asset.name}`}
-      submitIcon={getTransactionIcon(investment.type || InvestmentType.BUY)}
+      // Uncoloured, so it takes the button text colour and not its background.
+      submitIcon={investment.type === InvestmentType.SELL ? <SellIcon /> : <BuyIcon />}
       submitColor={getTransactionColor(investment.type || InvestmentType.BUY)}
       isSubmitting={isSubmitting}
       onClose={onClose}
@@ -231,7 +232,7 @@ export function InvestmentFormDialog({
         </Box>
 
         {/* Calculations Card */}
-        {investment.totalAmount > 0 && investment.quantity && investment.quantity > 0 && (
+        {investment.totalAmount > 0 && (investment.quantity ?? 0) > 0 && (
           <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
             <CardContent>
               <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>

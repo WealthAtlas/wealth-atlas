@@ -1,4 +1,5 @@
 import { DecisionEntry } from '../entities/journal/DecisionEntry';
+import { round } from '../utils/Coercion';
 
 /**
  * Scores a recorded decision against what the benchmark did afterwards.
@@ -54,10 +55,6 @@ export interface DecisionReview {
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
 
 export function reviewDecision(
   entry: DecisionEntry,

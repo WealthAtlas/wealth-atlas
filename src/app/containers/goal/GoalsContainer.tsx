@@ -1,25 +1,21 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
+import { useLoaded } from '@/app/utils/useLoaded';
 import { GoalsPage } from '@/app/components/pages/GoalsPage';
-import { Goal } from '@/domain/entities/goals/Goal';
 import { computeGoalPortfolioTotals, GoalService } from '@/domain/services/GoalService';
 import { Logger } from '@/domain/utils/Logger';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 
 export function GoalsContainer() {
+  const { notify } = useNotification();
   const { converter } = useCurrency();
-  const [goals, setGoals] = useState<Goal[]>([]);
   const [showAddGoal, setShowAddGoal] = React.useState(false);
   const goalService = React.useMemo(() => new GoalService(), []);
-
-  const loadGoals = useCallback(async () => {
-    try {
-      const loadedGoals = await goalService.getAllGoals();
-      setGoals(loadedGoals);
-    } catch (error) {
-      Logger.error('Failed to load goals:', error);
-    }
-  }, [goalService]);
+  const [goals, loadGoals] = useLoaded(
+    useCallback(() => goalService.getAllGoals(), [goalService]),
+    [],
+    'goals'
+  );
 
   const deleteGoal = useCallback(
     async (id: number) => {
@@ -28,22 +24,16 @@ export function GoalsContainer() {
         await loadGoals();
       } catch (error) {
         Logger.error('Failed to delete goal:', error);
+        notify('Could not delete the goal', 'error');
       }
     },
-    [goalService, loadGoals]
+    [goalService, loadGoals, notify]
   );
 
   const goalMetrics = React.useMemo(
     () => computeGoalPortfolioTotals(goals, converter),
     [goals, converter]
   );
-
-  useEffect(() => {
-    loadGoals();
-  }, [loadGoals]);
-
-  // A sync pull replaces every row, including these.
-  useDatabaseReplaced(() => void loadGoals());
 
   return (
     <>

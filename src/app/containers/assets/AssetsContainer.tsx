@@ -1,27 +1,23 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
+import { useLoaded } from '@/app/utils/useLoaded';
 import { AssetsPage } from '@/app/components/pages/AssetsPage';
-import { Asset } from '@/domain/entities/assets/Asset';
 import { AssetService, computeAssetPortfolioTotals } from '@/domain/services/AssetService';
 import { Logger } from '@/domain/utils/Logger';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import { ExportPortfolioContainer } from './ExportPortfolioContainer';
 
 export function AssetsContainer() {
+  const { notify } = useNotification();
   const { converter } = useCurrency();
-  const [assets, setAssets] = useState<Asset[]>([]);
   const [showAddAsset, setShowAddAsset] = React.useState(false);
   const [showExportDialog, setShowExportDialog] = React.useState(false);
   const assetService = React.useMemo(() => new AssetService(), []);
-
-  const loadAssets = useCallback(async () => {
-    try {
-      const loadedAssets = await assetService.getAssets();
-      setAssets(loadedAssets);
-    } catch (error) {
-      Logger.error('Failed to load assets:', error);
-    }
-  }, [assetService]);
+  const [assets, loadAssets] = useLoaded(
+    useCallback(() => assetService.getAssets(), [assetService]),
+    [],
+    'assets'
+  );
 
   const deleteAsset = useCallback(
     async (id: number) => {
@@ -30,22 +26,16 @@ export function AssetsContainer() {
         await loadAssets();
       } catch (error) {
         Logger.error('Failed to delete asset:', error);
+        notify('Could not delete the asset', 'error');
       }
     },
-    [assetService, loadAssets]
+    [assetService, loadAssets, notify]
   );
 
   const portfolioMetrics = React.useMemo(
     () => computeAssetPortfolioTotals(assets, converter),
     [assets, converter]
   );
-
-  useEffect(() => {
-    loadAssets();
-  }, [loadAssets]);
-
-  // A sync pull replaces every row, including these.
-  useDatabaseReplaced(() => void loadAssets());
 
   return (
     <>

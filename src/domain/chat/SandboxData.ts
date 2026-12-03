@@ -1,7 +1,8 @@
 import { computeExpenseBreakdown } from '../services/ExpenseService';
-import { computeGoalProgress } from '../services/GoalService';
 import { addUtcYears, isoDate, monthKey } from '../utils/DateUtils';
 import { ChatToolContext } from './ChatToolContext';
+import { round } from '../utils/Coercion';
+import { assetRow, goalRow, loanRow } from './ChatRows';
 
 /**
  * The dataset handed to a sandboxed snippet as `data`.
@@ -57,10 +58,6 @@ export interface SandboxDataset {
   truncated: string[];
 }
 
-function round(value: number | undefined): number | undefined {
-  return value === undefined ? undefined : Math.round(value * 100) / 100;
-}
-
 export async function buildSandboxData(ctx: ChatToolContext): Promise<SandboxDataset> {
   const [assets, loans, goals, monthlyExpenses] = await Promise.all([
     ctx.assets(),
@@ -86,18 +83,7 @@ export async function buildSandboxData(ctx: ChatToolContext): Promise<SandboxDat
     ]),
 
     assets: cap(assets, 'assets').map(asset => ({
-      id: asset.id,
-      name: asset.name,
-      category: asset.category,
-      currency: asset.currency,
-      valueModel: asset.valueModel,
-      invested: round(asset.getTotalInvestedAmount()),
-      investedInBase: round(ctx.converter.toBase(asset.getTotalInvestedAmount(), asset.currency)),
-      currentValue: round(asset.getValue()),
-      currentValueInBase: round(ctx.converter.toBase(asset.getValue() ?? 0, asset.currency)),
-      profitLoss: round(asset.getProfitLoss()),
-      irrPercentage: round(asset.getIRR()),
-      quantityHeld: round(asset.getTotalQty()),
+      ...assetRow(asset, ctx.converter),
       futureContributions: asset
         .getInvestments(horizon, true)
         .filter(tx => tx.date > ctx.today)
@@ -109,14 +95,7 @@ export async function buildSandboxData(ctx: ChatToolContext): Promise<SandboxDat
     })),
 
     loans: cap(loans, 'loans').map(loan => ({
-      id: loan.id,
-      name: loan.name,
-      currency: loan.currency,
-      principalAmount: loan.principalAmount,
-      outstanding: round(loan.getOutstandingAmount()),
-      outstandingInBase: round(ctx.converter.toBase(loan.getOutstandingAmount(), loan.currency)),
-      paid: round(loan.getPaidAmount()),
-      interest: round(loan.getInterestAmount()),
+      ...loanRow(loan, ctx.converter),
       futureEmis: loan.emis
         .flatMap(emi => emi.getPendingOccurrences(horizon))
         .sort((a, b) => a.date.getTime() - b.date.getTime())
@@ -125,28 +104,9 @@ export async function buildSandboxData(ctx: ChatToolContext): Promise<SandboxDat
           amount: round(payment.amount),
           amountInBase: round(ctx.converter.toBase(payment.amount, loan.currency)),
         })),
-      irrPercentage: round(loan.getIRR()),
-      isFullyPaid: loan.isFullyPaid(),
-      nextPaymentDate: loan.getNextPaymentDate() ? isoDate(loan.getNextPaymentDate()!) : undefined,
-      paymentsRemaining: loan.getPendingPaymentsCount(),
     })),
 
-    goals: cap(goals, 'goals').map(goal => {
-      const progress = computeGoalProgress(goal, ctx.converter);
-      return {
-        id: goal.id,
-        name: goal.name,
-        maturityDate: isoDate(goal.maturityDate),
-        inflationRatePercentage: round(goal.inflationRate * 100),
-        targetAmount: round(progress.targetAmount),
-        inflationAdjustedTarget: round(progress.inflationAdjustedTarget),
-        projectedValueAtMaturity: round(progress.projectedValue),
-        valueToday: round(progress.currentValue),
-        progressPercentage: round(progress.progressPercentage),
-        shortfall: round(progress.shortfall),
-        yearsToMaturity: round(progress.yearsToMaturity),
-      };
-    }),
+    goals: cap(goals, 'goals').map(goal => goalRow(goal, ctx.converter)),
 
     // Per month rather than per row: a snippet asked about spending trends wants
     // the series, and the individual rows are what `listExpenses` is for. Split

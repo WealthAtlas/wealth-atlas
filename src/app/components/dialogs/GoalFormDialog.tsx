@@ -1,35 +1,27 @@
-import { Currency, getCurrencySymbol } from '@/domain/entities/shared/Currency';
-import { CurrencyConverter } from '@/domain/entities/shared/CurrencyConverter';
+import { GoalAllocationStepView } from '@/app/components/views/GoalAllocationStepView';
+import { GoalBasicsStepView } from '@/app/components/views/GoalBasicsStepView';
+import { GoalDraft, GoalMetrics } from '@/app/components/views/GoalDraft';
+import { GoalReviewStepView } from '@/app/components/views/GoalReviewStepView';
+import { useDraft } from '@/app/utils/useDraft';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { Goal, IGoal } from '@/domain/entities/goals/Goal';
-import { AccountBalance, Add, Delete, TrendingUp } from '@mui/icons-material';
+import { Currency } from '@/domain/entities/shared/Currency';
+import { CurrencyConverter } from '@/domain/entities/shared/CurrencyConverter';
+import { parseUtcDay, utcDay } from '@/domain/utils/DateUtils';
 import {
-  Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControl,
-  Grid,
-  IconButton,
-  InputLabel,
-  LinearProgress,
-  MenuItem,
-  Select,
   Step,
   StepLabel,
   Stepper,
-  TextField,
   Typography,
 } from '@mui/material';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { UIUtils } from '../../utils/UIUtils';
-import { parseUtcDay, utcDay } from '@/domain/utils/DateUtils';
+import React, { useEffect, useMemo, useState } from 'react';
 
 export interface GoalFormDialogProps {
   goal?: Goal;
@@ -48,20 +40,28 @@ export interface GoalFormDialogProps {
   isSubmitting: boolean;
 }
 
-interface AssetAllocation {
-  assetId: number;
-  percentage: number;
-}
-
-interface ProgressMetrics {
-  totalAllocatedValue: number;
-  inflatedTargetAmount: number;
-  progressPercentage: number;
-  yearsToGoal: number;
-  monthlyRequiredSIP: number;
-}
-
 const steps = ['Basic Details', 'Asset Allocation', 'Review & Save'];
+
+const emptyDraft = (currency: Currency): GoalDraft => ({
+  name: '',
+  targetAmount: 0,
+  maturityDate: '',
+  inflationRate: 6, // Default 6%
+  currency,
+  allocations: [],
+});
+
+const draftFrom = (goal: Goal): GoalDraft => ({
+  name: goal.name,
+  targetAmount: goal.targetAmount,
+  maturityDate: goal.maturityDate.toISOString().split('T')[0],
+  inflationRate: goal.inflationRate * 100, // Convert to percentage
+  currency: goal.currency,
+  allocations: goal.allocations.map(allocation => ({
+    assetId: allocation.assetId,
+    percentage: allocation.allocationPercentage,
+  })),
+});
 
 export function GoalFormDialog({
   goal,
@@ -74,43 +74,29 @@ export function GoalFormDialog({
   isSubmitting,
 }: GoalFormDialogProps) {
   const [activeStep, setActiveStep] = useState(0);
-  const [name, setName] = useState('');
-  const [targetAmount, setTargetAmount] = useState<number>(0);
-  const [maturityDate, setMaturityDate] = useState('');
-  const [inflationRate, setInflationRate] = useState<number>(6); // Default 6%
-  const [currency, setCurrency] = useState<Currency>(converter.getBaseCurrency());
-  const [assetAllocations, setAssetAllocations] = useState<AssetAllocation[]>([]);
-
-  const resetForm = useCallback(() => {
-    setActiveStep(0);
-    setName('');
-    setTargetAmount(0);
-    setMaturityDate('');
-    setInflationRate(6);
-    setCurrency(converter.getBaseCurrency());
-    setAssetAllocations([]);
-  }, [converter]);
+  // Keyed on the code, not `converter`, which is rebuilt by every currency reload.
+  const baseCurrency = converter.getBaseCurrency();
+  const initialDraft = useMemo(
+    () => (goal ? draftFrom(goal) : emptyDraft(baseCurrency)),
+    [goal, baseCurrency]
+  );
+  const [draft, setDraft] = useDraft(open, initialDraft);
+  const { name, targetAmount, maturityDate, inflationRate, currency } = draft;
+  const assetAllocations = draft.allocations;
+  const updateDraft = (patch: Partial<GoalDraft>) => setDraft(prev => ({ ...prev, ...patch }));
 
   useEffect(() => {
-    if (goal) {
-      setName(goal.name);
-      setTargetAmount(goal.targetAmount);
-      setMaturityDate(goal.maturityDate.toISOString().split('T')[0]);
-      setInflationRate(goal.inflationRate * 100); // Convert to percentage
-      setCurrency(goal.currency);
-      setAssetAllocations(
-        goal.allocations.map(allocation => ({
-          assetId: allocation.assetId,
-          percentage: allocation.allocationPercentage,
-        }))
-      );
-    } else {
-      resetForm();
-    }
-  }, [goal, open, availableAssets, resetForm]);
+    if (open) setActiveStep(0);
+  }, [open]);
+
+  /** An asset's value, translated into the goal's currency. */
+  const inGoalCurrency = (asset: Asset, value: number | undefined) =>
+    converter.convert(value || 0, asset.currency, currency);
+  const valueAtMaturity = (asset: Asset) =>
+    inGoalCurrency(asset, asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true));
 
   // Calculate progress metrics based on current form values
-  const progressMetrics = useMemo((): ProgressMetrics => {
+  const computeMetrics = (): GoalMetrics => {
     const currentDate = new Date();
     const goalDate = parseUtcDay(maturityDate) ?? currentDate;
     const yearsToGoal = Math.max(
@@ -129,12 +115,7 @@ export function GoalFormDialog({
       const asset = availableAssets.find(a => a.id === allocation.assetId);
       if (!asset) return sum;
 
-      const assetValue = converter.convert(
-        asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true) || 0,
-        asset.currency,
-        currency
-      );
-      return sum + (assetValue * allocation.percentage) / 100;
+      return sum + (valueAtMaturity(asset) * allocation.percentage) / 100;
     }, 0);
 
     // Calculate progress percentage
@@ -169,15 +150,8 @@ export function GoalFormDialog({
       yearsToGoal,
       monthlyRequiredSIP,
     };
-  }, [
-    targetAmount,
-    maturityDate,
-    inflationRate,
-    assetAllocations,
-    availableAssets,
-    converter,
-    currency,
-  ]);
+  };
+  const progressMetrics = computeMetrics();
 
   const handleNext = () => {
     setActiveStep(prev => prev + 1);
@@ -200,39 +174,8 @@ export function GoalFormDialog({
       createdAt: goal?.createdAt || new Date(),
     };
 
-    // Convert to the format expected by the service
-    const percentageAllocations = assetAllocations.map(allocation => ({
-      assetId: allocation.assetId,
-      percentage: allocation.percentage,
-    }));
-
-    onSave(goalData, percentageAllocations);
+    onSave(goalData, assetAllocations);
   };
-
-  const addAssetAllocation = () => {
-    setAssetAllocations([...assetAllocations, { assetId: 0, percentage: 0 }]);
-  };
-
-  const removeAssetAllocation = (index: number) => {
-    setAssetAllocations(assetAllocations.filter((_, i) => i !== index));
-  };
-
-  const updateAssetAllocation = (index: number, field: keyof AssetAllocation, value: number) => {
-    const updated = [...assetAllocations];
-    updated[index] = { ...updated[index], [field]: value };
-    setAssetAllocations(updated);
-  };
-
-  const totalAllocatedAmount = assetAllocations.reduce((sum, allocation) => {
-    const asset = availableAssets.find(a => a.id === allocation.assetId);
-    if (!asset) return sum;
-    const assetValue = converter.convert(
-      asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true) || 0,
-      asset.currency,
-      currency
-    );
-    return sum + (assetValue * allocation.percentage) / 100;
-  }, 0);
 
   const isStepValid = (step: number): boolean => {
     switch (step) {
@@ -246,401 +189,6 @@ export function GoalFormDialog({
         return false;
     }
   };
-
-  /** The goal's own currency, not the base one: this form authors one goal. */
-  const formatCurrency = (amount: number): string => UIUtils.formatCurrency(amount, currency);
-
-  const renderBasicDetails = () => (
-    <Grid container spacing={3}>
-      <Grid item xs={12}>
-        <TextField
-          autoFocus
-          margin="dense"
-          label="Goal Name"
-          fullWidth
-          variant="outlined"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          required
-          helperText={
-            "Give your goal a meaningful name (e.g., 'House Down Payment', 'Child\u2019s Education')"
-          }
-        />
-      </Grid>
-
-      <Grid item xs={12} sm={6}>
-        <TextField
-          margin="dense"
-          label="Target Amount (Today's Value)"
-          type="number"
-          fullWidth
-          variant="outlined"
-          value={targetAmount}
-          onChange={e => setTargetAmount(Number(e.target.value))}
-          required
-          helperText="Enter the amount you need in today's purchasing power"
-        />
-      </Grid>
-
-      <Grid item xs={12} sm={6}>
-        <FormControl fullWidth variant="outlined" margin="dense">
-          <InputLabel>Currency</InputLabel>
-          <Select
-            value={currency}
-            onChange={e => setCurrency(e.target.value as Currency)}
-            label="Currency"
-          >
-            {currencies.map(code => (
-              <MenuItem key={code} value={code}>
-                {code} - {getCurrencySymbol(code)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      </Grid>
-
-      <Grid item xs={12} sm={6}>
-        <TextField
-          margin="dense"
-          label="Target Date"
-          type="date"
-          fullWidth
-          variant="outlined"
-          value={maturityDate}
-          onChange={e => setMaturityDate(e.target.value)}
-          InputLabelProps={{ shrink: true }}
-          required
-          helperText="When do you need this money?"
-        />
-      </Grid>
-
-      <Grid item xs={12} sm={6}>
-        <TextField
-          margin="dense"
-          label="Expected Inflation Rate (%)"
-          type="number"
-          fullWidth
-          variant="outlined"
-          value={inflationRate}
-          onChange={e => setInflationRate(Number(e.target.value))}
-          inputProps={{ step: 0.1, min: 0, max: 20 }}
-          required
-          helperText="Historical average is ~6% for India"
-        />
-      </Grid>
-
-      {progressMetrics.yearsToGoal > 0 && (
-        <Grid item xs={12}>
-          <Card
-            variant="outlined"
-            sx={{ backgroundColor: 'info.main', color: 'info.contrastText' }}
-          >
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <TrendingUp />
-                <Typography variant="h6">Inflation Impact</Typography>
-              </Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                In {progressMetrics.yearsToGoal.toFixed(1)} years, you&apos;ll need{' '}
-                <strong>{formatCurrency(progressMetrics.inflatedTargetAmount)}</strong> to have the
-                same purchasing power as {formatCurrency(targetAmount)} today.
-              </Typography>
-              <Typography variant="caption">
-                That&apos;s{' '}
-                {((progressMetrics.inflatedTargetAmount / targetAmount - 1) * 100).toFixed(1)}% more
-                due to inflation!
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-      )}
-    </Grid>
-  );
-
-  const renderAssetAllocation = () => (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h6">Allocate Your Assets</Typography>
-        <Button startIcon={<Add />} onClick={addAssetAllocation} variant="outlined">
-          Add Asset
-        </Button>
-      </Box>
-
-      {progressMetrics.inflatedTargetAmount > 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          <Typography variant="body2">
-            <strong>Goal:</strong> Allocate specific amounts from your assets to reach{' '}
-            <strong>{formatCurrency(progressMetrics.inflatedTargetAmount)}</strong>{' '}
-            (inflation-adjusted target). You don&apos;t need to allocate 100% of any asset - just
-            enough to meet your goal.
-          </Typography>
-        </Alert>
-      )}
-
-      {assetAllocations.length === 0 && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Add assets to see how your current portfolio contributes to this goal.
-        </Alert>
-      )}
-
-      {assetAllocations.map((allocation, index) => {
-        const asset = availableAssets.find(a => a.id === allocation.assetId);
-        const assetValue = asset
-          ? converter.convert(asset.getValue() || 0, asset.currency, currency)
-          : 0;
-        const allocatedValue = (assetValue * allocation.percentage) / 100;
-
-        return (
-          <Card key={index} variant="outlined" sx={{ mb: 2, p: 2 }}>
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-              <FormControl sx={{ minWidth: 200 }} size="small">
-                <InputLabel>Asset</InputLabel>
-                <Select
-                  value={allocation.assetId}
-                  onChange={e => updateAssetAllocation(index, 'assetId', Number(e.target.value))}
-                  label="Asset"
-                >
-                  <MenuItem value={0}>
-                    <em>Select an asset</em>
-                  </MenuItem>
-                  {availableAssets.map(asset => (
-                    <MenuItem key={asset.id} value={asset.id}>
-                      {asset.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <TextField
-                label="Allocation %"
-                type="number"
-                value={allocation.percentage}
-                onChange={e => updateAssetAllocation(index, 'percentage', Number(e.target.value))}
-                inputProps={{ min: 0, max: 100, step: 0.1 }}
-                sx={{ width: 140 }}
-                size="small"
-                helperText="% of asset value"
-              />
-
-              {asset && (
-                <Box sx={{ flex: 1, minWidth: 200 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    Asset Value: {formatCurrency(assetValue)}
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                    Allocated: {formatCurrency(allocatedValue)}
-                  </Typography>
-                  {allocation.percentage > 100 && (
-                    <Typography variant="caption" color="error.main">
-                      ⚠️ Cannot allocate more than 100%
-                    </Typography>
-                  )}
-                </Box>
-              )}
-
-              <IconButton onClick={() => removeAssetAllocation(index)} size="small">
-                <Delete />
-              </IconButton>
-            </Box>
-          </Card>
-        );
-      })}
-
-      <Box sx={{ mt: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="body2">Total Allocated Amount</Typography>
-          <Typography
-            variant="body2"
-            color={
-              totalAllocatedAmount >= progressMetrics.inflatedTargetAmount
-                ? 'success.main'
-                : 'primary.main'
-            }
-            sx={{ fontWeight: 'medium' }}
-          >
-            {formatCurrency(totalAllocatedAmount)}
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="body2">Target Amount (Inflated)</Typography>
-          <Typography variant="body2" color="warning.main" sx={{ fontWeight: 'medium' }}>
-            {formatCurrency(progressMetrics.inflatedTargetAmount)}
-          </Typography>
-        </Box>
-        <LinearProgress
-          variant="determinate"
-          value={Math.min((totalAllocatedAmount / progressMetrics.inflatedTargetAmount) * 100, 100)}
-          color={
-            totalAllocatedAmount >= progressMetrics.inflatedTargetAmount ? 'success' : 'primary'
-          }
-          sx={{ height: 8, borderRadius: 1 }}
-        />
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-          {totalAllocatedAmount >= progressMetrics.inflatedTargetAmount
-            ? '✅ Goal fully funded!'
-            : `Need ${formatCurrency(progressMetrics.inflatedTargetAmount - totalAllocatedAmount)} more`}
-        </Typography>
-      </Box>
-    </Box>
-  );
-
-  const renderReview = () => (
-    <Box>
-      <Typography variant="h6" gutterBottom>
-        Goal Summary
-      </Typography>
-
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6}>
-          <Card variant="outlined">
-            <CardContent>
-              <Typography variant="h6" color="primary" gutterBottom>
-                {name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Target Date: {UIUtils.formatDateShort(new Date(maturityDate))}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Years to Goal: {progressMetrics.yearsToGoal.toFixed(1)}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid item xs={12} sm={6}>
-          <Card variant="outlined">
-            <CardContent>
-              <Typography variant="body2" color="text.secondary" gutterBottom>
-                Target Amount (Today&apos;s Value)
-              </Typography>
-              <Typography variant="h6">{formatCurrency(targetAmount)}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Inflation-Adjusted Target
-              </Typography>
-              <Typography variant="h6" color="warning.main">
-                {formatCurrency(progressMetrics.inflatedTargetAmount)}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-
-      <Card variant="outlined" sx={{ mb: 2 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <AccountBalance color="primary" />
-            <Typography variant="h6">Progress Analysis</Typography>
-          </Box>
-
-          <Box sx={{ mb: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">Current Progress</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                {progressMetrics.progressPercentage.toFixed(1)}%
-              </Typography>
-            </Box>
-            <LinearProgress
-              variant="determinate"
-              value={progressMetrics.progressPercentage}
-              sx={{ height: 8, borderRadius: 1 }}
-            />
-          </Box>
-
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="text.secondary">
-                Current Allocated Value
-              </Typography>
-              <Typography variant="h6" color="primary">
-                {formatCurrency(progressMetrics.totalAllocatedValue)}
-              </Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="text.secondary">
-                Remaining Needed
-              </Typography>
-              <Typography variant="h6" color="warning.main">
-                {formatCurrency(
-                  Math.max(
-                    0,
-                    progressMetrics.inflatedTargetAmount - progressMetrics.totalAllocatedValue
-                  )
-                )}
-              </Typography>
-            </Grid>
-
-            <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="text.secondary">
-                Suggested Monthly SIP
-              </Typography>
-              <Typography variant="h6" color="success.main">
-                {formatCurrency(progressMetrics.monthlyRequiredSIP)}
-              </Typography>
-            </Grid>
-          </Grid>
-
-          {progressMetrics.progressPercentage >= 100 && (
-            <Alert severity="success" sx={{ mt: 2 }}>
-              <strong>Congratulations!</strong> Your current allocations exceed your
-              inflation-adjusted target!
-            </Alert>
-          )}
-
-          {progressMetrics.monthlyRequiredSIP > 0 && (
-            <Alert severity="info" sx={{ mt: 2 }}>
-              <Typography variant="body2">
-                <strong>Investment Insight:</strong> You need to invest approximately{' '}
-                <strong>{formatCurrency(progressMetrics.monthlyRequiredSIP)}</strong> monthly
-                (assuming 12% annual returns) to reach your goal.
-              </Typography>
-            </Alert>
-          )}
-        </CardContent>
-      </Card>
-
-      <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
-        Asset Allocation Breakdown
-      </Typography>
-
-      {assetAllocations.map((allocation, index) => {
-        const asset = availableAssets.find(a => a.id === allocation.assetId);
-        if (!asset) return null;
-
-        const assetValue = converter.convert(
-          asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true) || 0,
-          asset.currency,
-          currency
-        );
-        const allocatedValue = (assetValue * allocation.percentage) / 100;
-
-        return (
-          <Card key={index} variant="outlined" sx={{ mb: 1 }}>
-            <CardContent sx={{ py: 1.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Box>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                    {asset.name}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {allocation.percentage}% of asset value
-                  </Typography>
-                </Box>
-                <Box sx={{ textAlign: 'right' }}>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                    {formatCurrency(allocatedValue)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    of {formatCurrency(assetValue)}
-                  </Typography>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        );
-      })}
-    </Box>
-  );
 
   return (
     <Dialog open={open} onClose={() => !isSubmitting && onClose()} maxWidth="md" fullWidth>
@@ -660,9 +208,32 @@ export function GoalFormDialog({
           ))}
         </Stepper>
 
-        {activeStep === 0 && renderBasicDetails()}
-        {activeStep === 1 && renderAssetAllocation()}
-        {activeStep === 2 && renderReview()}
+        {activeStep === 0 && (
+          <GoalBasicsStepView
+            draft={draft}
+            metrics={progressMetrics}
+            currencies={currencies}
+            onChange={updateDraft}
+          />
+        )}
+        {activeStep === 1 && (
+          <GoalAllocationStepView
+            allocations={assetAllocations}
+            metrics={progressMetrics}
+            currency={currency}
+            availableAssets={availableAssets}
+            currentValue={asset => inGoalCurrency(asset, asset.getValue())}
+            onChange={allocations => updateDraft({ allocations })}
+          />
+        )}
+        {activeStep === 2 && (
+          <GoalReviewStepView
+            draft={draft}
+            metrics={progressMetrics}
+            availableAssets={availableAssets}
+            valueAtMaturity={valueAtMaturity}
+          />
+        )}
       </DialogContent>
 
       <DialogActions>

@@ -20,7 +20,7 @@ export function EMIViewContainer({ loan, emiId, deleteEMI }: EMIViewContainerPro
       [loanService, loan.id, emiId]
     ),
     undefined,
-    'Failed to load EMI:'
+    'EMI'
   );
 
   return (

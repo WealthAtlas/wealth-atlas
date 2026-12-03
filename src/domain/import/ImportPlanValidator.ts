@@ -17,6 +17,8 @@ import {
   ValidatedOperation,
 } from './ImportOperation';
 import { isNumberInSource, isTotalDerivedFromSource } from './SourceNormalizer';
+import { asDate, asNumber, asRecord, asString } from '../utils/Coercion';
+import { isoDate } from '../utils/DateUtils';
 
 /**
  * Everything the model returns passes through here before a human sees it.
@@ -29,7 +31,6 @@ import { isNumberInSource, isTotalDerivedFromSource } from './SourceNormalizer';
  * Nothing is dropped silently — anything rejected is reported as a plan warning.
  */
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_FUTURE_DAYS = 2;
 
 /**
@@ -44,33 +45,7 @@ const RETIRED_OPERATION_KINDS = new Set([
   'deleteLoanPayment',
 ]);
 
-interface Bag {
-  [key: string]: unknown;
-}
-
-function asRecord(value: unknown): Bag | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Bag) : undefined;
-}
-
-function asNumber(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return undefined;
-}
-
-function asString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-}
-
-function parseIsoDate(value: unknown): Date | undefined {
-  const text = asString(value);
-  if (!text || !DATE_PATTERN.test(text)) return undefined;
-  const parsed = new Date(`${text}T00:00:00.000Z`);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-}
+type Bag = Record<string, unknown>;
 
 function isTooFarInFuture(date: Date): boolean {
   return date.getTime() > Date.now() + MAX_FUTURE_DAYS * 24 * 60 * 60 * 1000;
@@ -325,6 +300,40 @@ function buildOperation(
   }
 }
 
+/** Checked rather than passed through: the executor turns the string straight into a Date. */
+function parseMaturityDate(raw: unknown, warnings: string[]): Date | undefined {
+  const text = asString(raw);
+  const date = asDate(text);
+  if (text && !date) warnings.push(`Ignored unparseable maturity date "${text}".`);
+  return date;
+}
+
+/**
+ * The record an operation attaches to: an existing id, or a ref this plan
+ * creates. `label` names it in the summary.
+ */
+function resolveTarget(args: BuildArgs, noun: 'asset' | 'loan') {
+  const [ids, refNames, title] =
+    noun === 'asset'
+      ? [args.assetIds, args.assetRefNames, 'Asset']
+      : [args.loanIds, args.loanRefNames, 'Loan'];
+  const id = asNumber(args.record[`${noun}Id`]);
+  const rawRef = asString(args.record[`${noun}Ref`]);
+  const ref = resolveRef(rawRef, refNames, args.refPrefix);
+
+  if (id !== undefined) {
+    if (ids.has(id)) return { id, ref: undefined, label: `${noun} #${id}` };
+    args.warnings.push(`${title} ${id} does not exist.`);
+  } else if (ref) {
+    return { id, ref, label: `new ${noun} "${refNames.get(ref)}"` };
+  } else {
+    args.warnings.push(
+      `No existing ${noun}Id, and ${noun}Ref "${rawRef ?? ''}" is not created by this plan.`
+    );
+  }
+  return undefined;
+}
+
 function buildCreateAsset(args: BuildArgs) {
   const { record, warnings, checkProvenance } = args;
 
@@ -359,11 +368,7 @@ function buildCreateAsset(args: BuildArgs) {
   checkProvenance(maturityAmount, 'maturity amount');
   checkProvenance(manualValue, 'value');
 
-  const maturityDateRaw = asString(record.maturityDate);
-  const maturityDate = maturityDateRaw ? parseIsoDate(maturityDateRaw) : undefined;
-  if (maturityDateRaw && !maturityDate) {
-    warnings.push(`Ignored unparseable maturity date "${maturityDateRaw}".`);
-  }
+  const maturityDate = parseMaturityDate(record.maturityDate, warnings);
 
   const operation = {
     op: 'createAsset' as const,
@@ -374,7 +379,7 @@ function buildCreateAsset(args: BuildArgs) {
     valueModel,
     description: asString(record.description),
     interestRate,
-    maturityDate: maturityDate ? maturityDateRaw : undefined,
+    maturityDate: maturityDate && isoDate(maturityDate),
     maturityAmount,
     manualValue,
   };
@@ -424,13 +429,7 @@ function buildUpdateAsset(args: BuildArgs) {
   checkProvenance(maturityAmount, 'maturity amount');
   checkProvenance(interestRate, 'interest rate');
 
-  // Parsed rather than passed through: the executor turns this straight into a
-  // Date, so an unparseable string would be stored as an Invalid Date.
-  const maturityDateRaw = asString(changes.maturityDate);
-  const maturityDate = maturityDateRaw ? parseIsoDate(maturityDateRaw) : undefined;
-  if (maturityDateRaw && !maturityDate) {
-    warnings.push(`Ignored unparseable maturity date "${maturityDateRaw}".`);
-  }
+  const maturityDate = parseMaturityDate(changes.maturityDate, warnings);
 
   const changed = {
     name: asString(changes.name),
@@ -440,7 +439,7 @@ function buildUpdateAsset(args: BuildArgs) {
       : undefined,
     manualValue,
     interestRate,
-    maturityDate: maturityDate ? maturityDateRaw : undefined,
+    maturityDate: maturityDate && isoDate(maturityDate),
     maturityAmount,
   };
 
@@ -465,20 +464,8 @@ function buildUpdateAsset(args: BuildArgs) {
 function buildAddTransaction(args: BuildArgs) {
   const { record, warnings, checkProvenance } = args;
 
-  const assetId = asNumber(record.assetId);
-  const rawAssetRef = asString(record.assetRef);
-  const assetRef = resolveRef(rawAssetRef, args.assetRefNames, args.refPrefix);
-
-  if (assetId !== undefined && !args.assetIds.has(assetId)) {
-    warnings.push(`Asset ${assetId} does not exist.`);
-    return undefined;
-  }
-  if (assetId === undefined && !assetRef) {
-    warnings.push(
-      `No existing assetId, and assetRef "${rawAssetRef ?? ''}" is not created by this plan.`
-    );
-    return undefined;
-  }
+  const target = resolveTarget(args, 'asset');
+  if (!target) return undefined;
 
   const rawType = asString(record.type)?.toLowerCase();
   if (rawType !== InvestmentType.BUY && rawType !== InvestmentType.SELL) {
@@ -486,7 +473,7 @@ function buildAddTransaction(args: BuildArgs) {
     return undefined;
   }
 
-  const date = parseIsoDate(record.date);
+  const date = asDate(record.date);
   if (!date) {
     warnings.push(`Date "${String(record.date)}" is not a valid YYYY-MM-DD date.`);
     return undefined;
@@ -526,23 +513,19 @@ function buildAddTransaction(args: BuildArgs) {
     checkProvenance(quantity, 'quantity');
   }
 
-  const target =
-    assetId !== undefined
-      ? `asset #${assetId}`
-      : `new asset "${args.assetRefNames.get(assetRef!)}"`;
   const quantityText = quantity !== undefined ? `${quantity} units, ` : '';
 
   return {
     operation: {
       op: 'addTransaction' as const,
-      assetId,
-      assetRef: assetId === undefined ? assetRef : undefined,
+      assetId: target.id,
+      assetRef: target.ref,
       type: rawType as InvestmentType,
       quantity,
       totalAmount,
       date: asString(record.date)!,
     },
-    summary: `${rawType === 'sell' ? 'Sell' : 'Buy'} ${quantityText}${totalAmount.toLocaleString('en-IN')} on ${asString(record.date)} → ${target}`,
+    summary: `${rawType === 'sell' ? 'Sell' : 'Buy'} ${quantityText}${totalAmount.toLocaleString('en-IN')} on ${asString(record.date)} → ${target.label}`,
   };
 }
 
@@ -550,7 +533,7 @@ function buildAddExpense(args: BuildArgs) {
   const { record, warnings, checkProvenance } = args;
 
   const amount = asNumber(record.amount);
-  const date = parseIsoDate(record.date);
+  const date = asDate(record.date);
 
   if (amount === undefined || amount <= 0) {
     warnings.push('Amount must be a positive number.');
@@ -609,7 +592,7 @@ function buildCreateLoan(args: BuildArgs) {
   const rawRef = asString(record.ref);
   const name = asString(record.name);
   const principalAmount = asNumber(record.principalAmount);
-  const startDate = parseIsoDate(record.startDate);
+  const startDate = asDate(record.startDate);
 
   if (!rawRef || !name) {
     warnings.push('Needs both a ref and a name.');
@@ -656,23 +639,11 @@ function buildCreateLoan(args: BuildArgs) {
 function buildAddLoanPayment(args: BuildArgs) {
   const { record, warnings, checkProvenance } = args;
 
-  const loanId = asNumber(record.loanId);
-  const rawLoanRef = asString(record.loanRef);
-  const loanRef = resolveRef(rawLoanRef, args.loanRefNames, args.refPrefix);
-
-  if (loanId !== undefined && !args.loanIds.has(loanId)) {
-    warnings.push(`Loan ${loanId} does not exist.`);
-    return undefined;
-  }
-  if (loanId === undefined && !loanRef) {
-    warnings.push(
-      `No existing loanId, and loanRef "${rawLoanRef ?? ''}" is not created by this plan.`
-    );
-    return undefined;
-  }
+  const target = resolveTarget(args, 'loan');
+  if (!target) return undefined;
 
   const amount = asNumber(record.amount);
-  const date = parseIsoDate(record.date);
+  const date = asDate(record.date);
 
   if (amount === undefined || amount <= 0) {
     warnings.push('Amount must be a positive number.');
@@ -685,19 +656,16 @@ function buildAddLoanPayment(args: BuildArgs) {
 
   checkProvenance(amount, 'amount');
 
-  const target =
-    loanId !== undefined ? `loan #${loanId}` : `new loan "${args.loanRefNames.get(loanRef!)}"`;
-
   return {
     operation: {
       op: 'addLoanPayment' as const,
-      loanId,
-      loanRef: loanId === undefined ? loanRef : undefined,
+      loanId: target.id,
+      loanRef: target.ref,
       date: asString(record.date)!,
       amount,
       description: asString(record.description) ?? '',
     },
-    summary: `Payment ${amount.toLocaleString('en-IN')} on ${asString(record.date)} → ${target}`,
+    summary: `Payment ${amount.toLocaleString('en-IN')} on ${asString(record.date)} → ${target.label}`,
   };
 }
 

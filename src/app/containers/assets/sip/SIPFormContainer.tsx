@@ -1,5 +1,6 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { IAsset } from '../../../../domain/entities/assets/Asset';
 import { ISIP, SIP } from '../../../../domain/entities/assets/SIP';
 import { Frequency } from '../../../../domain/entities/shared/Frequency';
@@ -26,14 +27,8 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
     [sipToEdit, asset]
   );
 
-  const [sip, setSIP] = useState<ISIP>(initialSIP);
+  const [sip, setSIP] = useDraft(open, initialSIP);
   const assetService = useMemo(() => new AssetService(), []);
-
-  useEffect(() => {
-    if (open) {
-      setSIP(initialSIP);
-    }
-  }, [open, initialSIP]);
 
   const { isSubmitting, save } = useSave(onClose, 'SIP');
 

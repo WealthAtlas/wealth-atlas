@@ -3,6 +3,7 @@ import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { ICategoryTarget } from '../entities/shared/Settings';
 import { computeAssetCategoryData } from '../services/DashboardService';
+import { round } from '../utils/Coercion';
 
 /**
  * How far the portfolio has drifted from the allocation the user intended.
@@ -66,10 +67,6 @@ export interface AllocationDrift {
 }
 
 const DEFAULT_BAND_PERCENT = 5;
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
 
 export function computeAllocationDrift(
   assets: Asset[],

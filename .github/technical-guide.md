@@ -63,12 +63,10 @@
   - `AssetFormDialog.tsx` - Asset creation/editing form
   - `TransactionFormDialog.tsx` - Transaction creation/editing form
   - `ExpenseFormDialog.tsx` - Expense creation/editing form
-  - `ScheduledExpenseFormDialog.tsx` - Scheduled expense creation/editing form
   - `LoanFormDialog.tsx` - Loan creation/editing form
   - `PaymentFormDialog.tsx` - Payment creation/editing form
 - **Dialogs** (`src/app/components/Dialogs/`) - Modal dialog components
   - `TransactionListDialog.tsx` - Transaction listing and management
-  - `ScheduledExpenseListDialog.tsx` - Scheduled expense listing and management
   - `PaymentListDialog.tsx` - Payment listing and management
   - `IRRAnalysisDialog.tsx` - Detailed IRR analysis display
 - **Pages** (`src/app/components/Pages/`) - Page-level presentational components
@@ -78,7 +76,6 @@
   - `TransactionListContainer.tsx` - Transaction list business logic
   - `ExpensesContainer.tsx` - Expense management and analytics
   - `ExpenseFormContainer.tsx` - Expense form business logic
-  - `ScheduledExpenseContainer.tsx` - Scheduled expense management and orchestration
   - `LoansContainer.tsx` - Loan management and IRR analysis orchestration
   - `LoanFormContainer.tsx` - Loan form business logic
   - `PaymentFormContainer.tsx` - Payment form business logic
@@ -108,7 +105,6 @@ import { CompoundingFrequency } from '@/domain/entities/assets/CompoundingFreque
 // Expense domain imports
 import { Expense } from '@/domain/entities/expenses/Expense';
 import { ExpenseCategory } from '@/domain/entities/expenses/ExpenseCategory';
-import { ScheduledExpense } from '@/domain/entities/expenses/ScheduledExpense';
 
 // Loan domain imports
 import { Loan } from '@/domain/entities/loans/Loan';
@@ -127,7 +123,6 @@ import { Currency } from '@/domain/entities/shared/Currency';
 import { PortfolioService } from '@/domain/services/PortfolioService';
 import { IRRAnalysisService } from '@/domain/services/IRRAnalysisService';
 import { GoalPlanningService } from '@/domain/services/GoalPlanningService';
-import { ScheduledExpenseService } from '@/domain/services/ScheduledExpenseService';
 import { AssetValuationService } from '@/domain/services/AssetValuationService';
 import { AssetApiValuationService } from '@/domain/services/AssetApiValuationService';
 
@@ -151,7 +146,7 @@ The project follows strategic testing focused on complex business logic:
    - Use descriptive test names that explain business scenarios
 2. **Test Content Focus**:
    - **Financial Calculations** - IRR analysis, Newton-Raphson convergence, loan metrics
-   - **Business Logic Validation** - Entity validation, payment scheduling, expense scheduling, risk assessment
+   - **Business Logic Validation** - Entity validation, payment scheduling, risk assessment
    - **Edge Cases** - Small amounts, overpayments, future dates, invalid data, infinite recurring schedules
 3. **Test Organization**:
    - Group related tests with `describe` blocks
@@ -180,7 +175,7 @@ Implementation locations:
 
 Snapshot payload (encrypted JSON):
 
-- `{ schemaVersion: <Dexie version>, data: { assets, assetTransactions, scheduledAssetTransactions, expenses, scheduledExpenses, loans, paymentSchedules, loanPayments, goals, assetGoalAllocations } }`
+- `{ schemaVersion: <Dexie version>, data: { assets, assetTransactions, scheduledAssetTransactions, expenses, loans, paymentSchedules, loanPayments, goals, assetGoalAllocations } }`
 - Uses current Dexie `database.ts` version (e.g., 7). Import clears then bulkPut in dependency order.
 
 Crypto meta (stored with payload, non-secret):

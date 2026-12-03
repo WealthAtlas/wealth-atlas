@@ -1,3 +1,4 @@
+import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
@@ -12,12 +13,13 @@ export interface EMIListContainerProps {
 }
 
 export function EMIListContainer({ open, loan, onClose }: EMIListContainerProps) {
+  const { notify } = useNotification();
   const loanService = useMemo(() => new LoanService(), []);
   const [showAddTransaction, setShowAddTransaction] = useState(false);
   const [emis, reload] = useLoaded(
     useCallback(() => loanService.getPaymentSchedulesByLoan(loan.id!), [loanService, loan.id]),
     [],
-    'Failed to load EMIs:'
+    'EMIs'
   );
 
   const deleteEMI = useCallback(
@@ -27,9 +29,10 @@ export function EMIListContainer({ open, loan, onClose }: EMIListContainerProps)
         await reload();
       } catch (error) {
         Logger.error('Failed to delete EMI:', error);
+        notify('Could not delete the EMI', 'error');
       }
     },
-    [loanService, reload]
+    [loanService, reload, notify]
   );
 
   return (

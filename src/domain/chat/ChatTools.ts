@@ -11,12 +11,14 @@ import { STALE_AFTER_DAYS } from '../funds/FundScreen';
 import { computeAllocationDrift } from '../market/AllocationDrift';
 import { MIN_REVIEW_DAYS } from '../journal/DecisionReview';
 import { THIN_SAMPLE_BELOW } from '../news/NewsSentiment';
-import { computeGoalPortfolioTotals, computeGoalProgress } from '../services/GoalService';
+import { computeGoalPortfolioTotals } from '../services/GoalService';
 import { computeLoanPortfolioTotals } from '../services/LoanService';
 import { addUtcMonths, isoDate, monthKey } from '../utils/DateUtils';
 import { computeUpcomingCommitments } from './ChatCommitments';
 import { ChatToolContext } from './ChatToolContext';
 import { buildSandboxData } from './SandboxData';
+import { asDate, asNumber, asString, round } from '../utils/Coercion';
+import { assetRow, goalRow, loanRow } from './ChatRows';
 
 /**
  * The read-only surface the assistant can call. Every tool answers from the
@@ -46,37 +48,12 @@ export interface ChatTool {
 
 const LIST_LIMIT = 60;
 
-function asNumber(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return undefined;
-}
-
-function asString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-}
-
-/** Accepts the `YYYY-MM-DD` the prompt asks for; anything else is ignored. */
-function asDate(value: unknown): Date | undefined {
-  const text = asString(value);
-  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined;
-  const parsed = new Date(`${text}T00:00:00.000Z`);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-}
-
 function capped<T>(items: T[], limit = LIST_LIMIT) {
   return {
     totalCount: items.length,
     truncated: items.length > limit,
     items: items.slice(0, limit),
   };
-}
-
-function round(value: number | undefined): number | undefined {
-  return value === undefined ? undefined : Math.round(value * 100) / 100;
 }
 
 /** Months back from `today`, as a `from` bound. */
@@ -130,27 +107,7 @@ export const CHAT_TOOLS: ChatTool[] = [
       const totals = computeAssetPortfolioTotals(filtered, ctx.converter);
 
       return {
-        ...capped(
-          filtered.map(asset => ({
-            id: asset.id,
-            name: asset.name,
-            category: asset.category,
-            currency: asset.currency,
-            valueModel: asset.valueModel,
-            // Reported in the asset's own currency, with the base-currency
-            // equivalent alongside, so a per-asset figure can be quoted either
-            // way without the assistant doing arithmetic.
-            invested: round(asset.getTotalInvestedAmount()),
-            investedInBase: round(
-              ctx.converter.toBase(asset.getTotalInvestedAmount(), asset.currency)
-            ),
-            currentValue: round(asset.getValue()),
-            currentValueInBase: round(ctx.converter.toBase(asset.getValue() ?? 0, asset.currency)),
-            profitLoss: round(asset.getProfitLoss()),
-            irrPercentage: round(asset.getIRR()),
-            quantityHeld: round(asset.getTotalQty()),
-          }))
-        ),
+        ...capped(filtered.map(asset => assetRow(asset, ctx.converter))),
         totals,
         baseCurrency: ctx.converter.getBaseCurrency(),
       };
@@ -294,23 +251,8 @@ export const CHAT_TOOLS: ChatTool[] = [
       return {
         totals: computeLoanPortfolioTotals(loans, ctx.converter),
         loans: loans.map(loan => ({
-          id: loan.id,
-          name: loan.name,
-          currency: loan.currency,
-          principalAmount: loan.principalAmount,
+          ...loanRow(loan, ctx.converter),
           startDate: isoDate(loan.startDate),
-          outstanding: round(loan.getOutstandingAmount()),
-          outstandingInBase: round(
-            ctx.converter.toBase(loan.getOutstandingAmount(), loan.currency)
-          ),
-          paid: round(loan.getPaidAmount()),
-          interest: round(loan.getInterestAmount()),
-          irrPercentage: round(loan.getIRR()),
-          isFullyPaid: loan.isFullyPaid(),
-          nextPaymentDate: loan.getNextPaymentDate()
-            ? isoDate(loan.getNextPaymentDate()!)
-            : undefined,
-          paymentsRemaining: loan.getPendingPaymentsCount(),
           paymentsMade: loan.getPaidPaymentsCount(),
         })),
       };
@@ -326,27 +268,14 @@ export const CHAT_TOOLS: ChatTool[] = [
 
       return {
         totals: computeGoalPortfolioTotals(goals, ctx.converter),
-        goals: goals.map(goal => {
-          const progress = computeGoalProgress(goal, ctx.converter);
-          return {
-            id: goal.id,
-            name: goal.name,
-            maturityDate: isoDate(goal.maturityDate),
-            inflationRatePercentage: round(goal.inflationRate * 100),
-            targetAmount: round(progress.targetAmount),
-            inflationAdjustedTarget: round(progress.inflationAdjustedTarget),
-            projectedValueAtMaturity: round(progress.projectedValue),
-            valueToday: round(progress.currentValue),
-            progressPercentage: round(progress.progressPercentage),
-            shortfall: round(progress.shortfall),
-            yearsToMaturity: round(progress.yearsToMaturity),
-            fundedByAssets: goal.allocations.map(allocation => ({
-              assetId: allocation.assetId,
-              assetName: allocation.asset.name,
-              allocationPercentage: allocation.allocationPercentage,
-            })),
-          };
-        }),
+        goals: goals.map(goal => ({
+          ...goalRow(goal, ctx.converter),
+          fundedByAssets: goal.allocations.map(allocation => ({
+            assetId: allocation.assetId,
+            assetName: allocation.asset.name,
+            allocationPercentage: allocation.allocationPercentage,
+          })),
+        })),
       };
     },
   },

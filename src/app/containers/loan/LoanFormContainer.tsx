@@ -1,9 +1,10 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { LoanFormDialog } from '@/app/components/dialogs/LoanFormDialog';
 import { ILoan, Loan } from '@/domain/entities/loans/Loan';
 import { LoanService } from '@/domain/services/LoanService';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 export interface LoanFormContainerProps {
   open: boolean;
@@ -25,15 +26,8 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
     [loanToEdit, baseCurrency]
   );
 
-  const [loan, setLoan] = useState<ILoan>(initialLoan);
+  const [loan, setLoan] = useDraft(open, initialLoan);
   const loanService = React.useMemo(() => new LoanService(), []);
-
-  // Reset form data when loanToEdit changes or dialog opens
-  useEffect(() => {
-    if (open) {
-      setLoan(initialLoan);
-    }
-  }, [open, initialLoan]);
 
   const { isSubmitting, save } = useSave(onClose, 'loan');
 

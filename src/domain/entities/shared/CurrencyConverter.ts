@@ -1,4 +1,5 @@
 import { Currency } from './Currency';
+import { round } from '../../utils/Coercion';
 
 /**
  * Translates amounts between currencies for the length of one render.
@@ -67,9 +68,4 @@ export class CurrencyConverter {
     const rate = this.perUnitInBase.get(currency);
     return rate !== undefined && Number.isFinite(rate) && rate > 0 ? rate : undefined;
   }
-}
-
-/** Conversion produces long tails; totals are money, so settle at 2 decimals. */
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }

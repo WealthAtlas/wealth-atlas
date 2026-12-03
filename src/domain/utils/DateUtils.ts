@@ -58,6 +58,15 @@ export function parseUtcDay(value: string | number | Date | undefined): Date | u
   return Number.isNaN(parsed.getTime()) ? undefined : utcDay(parsed);
 }
 
+/**
+ * Strict `YYYY-MM-DD`. A day that does not exist is refused: `new Date` would
+ * silently roll 30 February into March.
+ */
+export function parseIsoDay(value: string): Date | undefined {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? parseUtcDay(value) : undefined;
+  return day && isoDate(day) === value ? day : undefined;
+}
+
 /** The first day of the UTC month containing `date`. The expense bucket key. */
 export function utcMonthStart(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));

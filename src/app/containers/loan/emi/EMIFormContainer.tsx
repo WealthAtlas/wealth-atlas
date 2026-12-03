@@ -1,5 +1,6 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { EMI, IEMI } from '../../../../domain/entities/loans/EMI';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
 import { Frequency } from '../../../../domain/entities/shared/Frequency';
@@ -27,15 +28,9 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
     [emiToEdit, loan]
   );
 
-  const [emi, setEMI] = useState<IEMI>(initialEMI);
+  const [emi, setEMI] = useDraft(open, initialEMI);
 
   const loanService = useMemo(() => new LoanService(), []);
-
-  useEffect(() => {
-    if (open) {
-      setEMI(initialEMI);
-    }
-  }, [open, initialEMI]);
 
   const { isSubmitting, save } = useSave(onClose, 'EMI schedule');
 

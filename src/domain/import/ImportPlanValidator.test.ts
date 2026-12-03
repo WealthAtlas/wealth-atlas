@@ -122,6 +122,17 @@ describe('validateImportPlan — provenance', () => {
   });
 });
 
+describe('validateImportPlan — dates', () => {
+  it('drops a row dated on a day that does not exist', () => {
+    const plan = validate([
+      { op: 'addTransaction', assetId: 12, type: 'buy', totalAmount: 9000, date: '2024-02-30' },
+    ]);
+
+    expect(plan.operations).toHaveLength(0);
+    expect(plan.warnings.join(' ')).toContain('"2024-02-30" is not a valid YYYY-MM-DD date');
+  });
+});
+
 describe('validateImportPlan — referential integrity', () => {
   it('drops a transaction pointing at an asset that does not exist', () => {
     const plan = validate([

@@ -1,10 +1,11 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { ExpenseFormDialog } from '@/app/components/dialogs/ExpenseFormDialog';
 import { Expense, IExpense } from '@/domain/entities/expenses/Expense';
 import { ExpenseCategory } from '@/domain/entities/expenses/ExpenseCategory';
 import { ExpenseService } from '@/domain/services/ExpenseService';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 export interface ExpenseFormContainerProps {
   open: boolean;
@@ -27,14 +28,8 @@ export function ExpenseFormContainer({ open, expenseToEdit, onClose }: ExpenseFo
     [expenseToEdit, baseCurrency]
   );
 
-  const [expense, setExpense] = useState<IExpense>(initialExpense);
+  const [expense, setExpense] = useDraft(open, initialExpense);
   const expenseService = useMemo(() => new ExpenseService(), []);
-
-  useEffect(() => {
-    if (open) {
-      setExpense(initialExpense);
-    }
-  }, [open, initialExpense]);
 
   const { isSubmitting, save } = useSave(onClose, 'expense');
 

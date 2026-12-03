@@ -10,7 +10,11 @@ import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { IAsset } from '../../../domain/entities/assets/Asset';
 import { ISIP } from '../../../domain/entities/assets/SIP';
-import { formatFrequency, Frequency } from '../../../domain/entities/shared/Frequency';
+import {
+  formatFrequency,
+  formatFrequencyPeriod,
+  Frequency,
+} from '../../../domain/entities/shared/Frequency';
 import { parseUtcDay } from '@/domain/utils/DateUtils';
 import { ScheduleDurationFields } from './ScheduleDurationFields';
 
@@ -103,6 +107,7 @@ export function SIPFormDialog({
       tag={asset.name}
       canSubmit={isFormValid}
       submitLabel="Create SIP"
+      actionsDivider
       submittingLabel="Creating..."
       isSubmitting={isSubmitting}
       onClose={onClose}
@@ -182,8 +187,8 @@ export function SIPFormDialog({
               SIP Schedule Summary:
             </Typography>
             <Typography variant="body1" fontWeight="medium">
-              {getCurrencySymbol(asset.currency)} {formatAmountText(sip.price)} per{' '}
-              {formatFrequency(sip.frequency).toLowerCase()}
+              {getCurrencySymbol(asset.currency)} {formatAmountText(sip.price)}{' '}
+              {formatFrequencyPeriod(sip.frequency)}
               {sip.quantity && ` (${formatDisplayQuantity(sip.quantity)} units)`}
             </Typography>
             {sip.startDate && (

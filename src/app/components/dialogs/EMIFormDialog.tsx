@@ -9,7 +9,11 @@ import { Schedule } from '@mui/icons-material';
 import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
 import { IEMI } from '../../../domain/entities/loans/EMI';
 import { ILoan } from '../../../domain/entities/loans/Loan';
-import { formatFrequency, Frequency } from '../../../domain/entities/shared/Frequency';
+import {
+  formatFrequency,
+  formatFrequencyPeriod,
+  Frequency,
+} from '../../../domain/entities/shared/Frequency';
 import { parseUtcDay } from '@/domain/utils/DateUtils';
 import { ScheduleDurationFields } from './ScheduleDurationFields';
 
@@ -139,8 +143,8 @@ export function EMIFormDialog({
               EMI Schedule Summary:
             </Typography>
             <Typography variant="body1" fontWeight="medium">
-              {getCurrencySymbol(loan.currency)} {formatAmountText(emi.amount)} per{' '}
-              {formatFrequency(emi.frequency).toLowerCase()}
+              {getCurrencySymbol(loan.currency)} {formatAmountText(emi.amount)}{' '}
+              {formatFrequencyPeriod(emi.frequency)}
             </Typography>
             {emi.startDate && (
               <Typography variant="body2" color="text.secondary">

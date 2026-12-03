@@ -23,7 +23,7 @@ export function PaymentViewContainer({
       [loanService, loan.id, paymentId]
     ),
     undefined,
-    'Failed to load payment:'
+    'payment'
   );
 
   return (

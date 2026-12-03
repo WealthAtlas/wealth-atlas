@@ -171,8 +171,6 @@ prompt test or nothing at all would catch.
 - **Assistant memory** — `src/domain/memory/CLAUDE.md`: never store a figure the app can compute;
   background curator; injected into the system prompt, not the snapshot.
 
-Note: `.github/domain-patterns.md` (and the README's Expenses paragraph) describe a **Scheduled Expenses** context. It is not implemented — there is no such entity, table or service. Treat those sections as aspirational.
-
 Extended domain patterns: `.github/domain-patterns.md`  
 Technical standards (lint/TS config): `.github/technical-guide.md`  
 Developer workflow: `.github/workflow-guide.md`

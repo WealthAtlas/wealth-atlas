@@ -6,6 +6,7 @@ import {
   daysBetween,
   isoDate,
   monthKey,
+  parseIsoDay,
   parseUtcDay,
   utcDay,
   utcMonthStart,
@@ -17,6 +18,15 @@ import {
 // Delhi and a laptop in New York, and a test written with local-time
 // constructors would be as zone-dependent as the code it is meant to pin. The
 // suite is run under a spread of `TZ` values; nothing below may depend on it.
+describe('parseIsoDay', () => {
+  it('accepts a real day and refuses one that would roll over', () => {
+    expect(parseIsoDay('2024-02-29')?.toISOString()).toBe('2024-02-29T00:00:00.000Z');
+    for (const bad of ['2024-02-30', '2023-02-29', '2024-04-31', '2024-13-01', '2024-2-1']) {
+      expect(parseIsoDay(bad)).toBeUndefined();
+    }
+  });
+});
+
 describe('utcDay', () => {
   it('strips the time from an instant', () => {
     expect(utcDay(new Date('2026-06-15T18:45:12.345Z')).toISOString()).toBe(

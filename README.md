@@ -15,7 +15,7 @@ Track stocks, mutual funds, fixed deposits, real estate, and gold. Each asset ty
 Define recurring investments once. On startup, pending SIPs are automatically converted into transactions so your portfolio stays current without manual entry.
 
 **Expenses**  
-Log spending with categories and an essential/non-essential flag. Scheduled (recurring) expenses are auto-generated on startup from a separate recurring-expense schedule.
+Log spending with categories and an essential/non-essential flag.
 
 **Loans**  
 Track loan payment schedules, detect overdue EMIs, and compute IRR using Newton-Raphson — useful for comparing actual loan cost against the stated rate.

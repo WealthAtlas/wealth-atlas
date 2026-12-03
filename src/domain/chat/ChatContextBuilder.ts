@@ -6,6 +6,7 @@ import { computeLoanPortfolioTotals } from '../services/LoanService';
 import { addUtcMonths, isoDate } from '../utils/DateUtils';
 import { computeUpcomingCommitments } from './ChatCommitments';
 import { ChatToolContext } from './ChatToolContext';
+import { round } from '../utils/Coercion';
 
 /**
  * The compact picture of the portfolio sent with every question, so that
@@ -98,10 +99,6 @@ export interface ChatSnapshot {
    * per currency and never converted.
    */
   unratedCurrencies: string[];
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 export async function buildChatSnapshot(ctx: ChatToolContext): Promise<ChatSnapshot> {

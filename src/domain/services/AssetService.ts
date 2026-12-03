@@ -3,6 +3,7 @@ import {
   AssetValueRefreshReport,
   emitAssetValuesRefreshed,
 } from '@/data/assetValueEvents';
+import { withTransaction } from '@/data/database';
 import { emitDatabaseReplaced } from '@/data/databaseEvents';
 import { AutoSyncService } from '@/data/sync/AutoSyncService';
 import {
@@ -15,6 +16,7 @@ import {
   shouldAttemptScript,
 } from '@/data/repositories/assets/ScriptAttemptLog';
 import { InvestmentRepository } from '@/data/repositories/assets/InvestmentRepository';
+import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { SIPRepository } from '@/data/repositories/assets/SIPRepository';
 import { Asset, IAsset, needsScriptExecution } from '../entities/assets/Asset';
 import { IInvestment, Investment } from '../entities/assets/Investment';
@@ -95,11 +97,13 @@ export class AssetService {
   private readonly assetRepository: AssetRepository;
   private readonly investmentRepository: InvestmentRepository;
   private readonly sipRepository: SIPRepository;
+  private readonly allocationRepository: AllocationRepository;
 
   constructor() {
     this.assetRepository = new AssetRepository();
     this.investmentRepository = new InvestmentRepository();
     this.sipRepository = new SIPRepository();
+    this.allocationRepository = new AllocationRepository();
   }
 
   /**
@@ -149,16 +153,24 @@ export class AssetService {
   }
 
   public async deleteAsset(id: number): Promise<void> {
-    await this.assetRepository
-      .delete(id)
-      .then(() => this.investmentRepository.deleteByAssetId(id))
-      .then(() => this.sipRepository.deleteByAssetId(id));
+    await withTransaction(async () => {
+      await this.assetRepository.delete(id);
+      await this.investmentRepository.deleteByAssetId(id);
+      await this.sipRepository.deleteByAssetId(id);
+      await this.allocationRepository.deleteByAssetId(id);
+    });
   }
 
   public async getAssetById(id: number): Promise<Asset> {
     return await this.assetRepository.getById(id).then(async asset => {
       return this.toAsset(asset);
     });
+  }
+
+  /** Like `getAssetById`, for a reference that may outlive its asset. */
+  public async findAssetById(id: number): Promise<Asset | undefined> {
+    const asset = await this.assetRepository.getById(id);
+    return asset && this.toAsset(asset);
   }
 
   public async getAssets(): Promise<Asset[]> {
@@ -212,8 +224,11 @@ export class AssetService {
   }
 
   public async updateSIP(sip: ISIP): Promise<SIP> {
-    await this.investmentRepository.deleteBySipId(sip.id!);
-    const updatedTransaction = await this.sipRepository.update(sip);
+    // One transaction: a failed update must not leave the generated rows deleted.
+    const updatedTransaction = await withTransaction(async () => {
+      await this.investmentRepository.deleteBySipId(sip.id!);
+      return this.sipRepository.update(sip);
+    });
     return new SIP({
       ...updatedTransaction,
     });
@@ -228,8 +243,10 @@ export class AssetService {
   }
 
   public async deleteSIP(id: number): Promise<void> {
-    await this.investmentRepository.deleteBySipId(id);
-    await this.sipRepository.delete(id);
+    await withTransaction(async () => {
+      await this.investmentRepository.deleteBySipId(id);
+      await this.sipRepository.delete(id);
+    });
   }
 
   /**

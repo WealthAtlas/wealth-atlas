@@ -19,7 +19,7 @@ export function SIPViewContainer({ asset, sipId, deleteSIP }: SIPViewContainerPr
       [assetService, asset.id, sipId]
     ),
     undefined,
-    'Failed to load SIP:'
+    'SIP'
   );
 
   return (

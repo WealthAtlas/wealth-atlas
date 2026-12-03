@@ -1,10 +1,11 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { AssetFormDialog } from '@/app/components/dialogs/AssetFormDialog';
 import { Asset, IAsset } from '@/domain/entities/assets/Asset';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';
 import { AssetService } from '@/domain/services/AssetService';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 export interface AssetFormContainer {
   open: boolean;
@@ -34,16 +35,9 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
     [assetToEdit, baseCurrency]
   );
 
-  const [asset, setAsset] = useState<IAsset>(initialAsset);
+  const [asset, setAsset] = useDraft(open, initialAsset);
 
   const assetService = React.useMemo(() => new AssetService(), []);
-
-  // Reset form data when assetToEdit changes or dialog opens
-  useEffect(() => {
-    if (open) {
-      setAsset(initialAsset);
-    }
-  }, [open, initialAsset]);
 
   const { isSubmitting, save } = useSave(onClose, 'asset');
 

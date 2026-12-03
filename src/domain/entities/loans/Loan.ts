@@ -2,7 +2,7 @@ import { Currency } from '../shared/Currency';
 import { IRRCalculator, Transaction } from '../shared/IRRCalculator';
 import { EMI, IEMI } from './EMI';
 import { IPayment, Payment } from './Payment';
-import { utcDay, utcToday } from '../../utils/DateUtils';
+import { addUtcDays, utcDay, utcToday } from '../../utils/DateUtils';
 
 export interface ILoan {
   id: number | undefined;
@@ -116,6 +116,12 @@ export class Loan implements ILoan {
       .flatMap(schedule => schedule.getPendingOccurrences())
       .map(occurrence => occurrence.date)
       .filter(date => date >= utcToday()).length;
+  }
+
+  /** Instalments due before today that no payment has been generated for. */
+  public getOverduePaymentsCount(): number {
+    const yesterday = addUtcDays(utcToday(), -1);
+    return this.emis.flatMap(schedule => schedule.getPendingOccurrences(yesterday)).length;
   }
 
   public getPaidPaymentsCount(): number {

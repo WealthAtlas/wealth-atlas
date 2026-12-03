@@ -24,7 +24,7 @@ export function InvestmentViewContainer({
       [assetService, asset.id, investmentId]
     ),
     undefined,
-    'Failed to load investment:'
+    'transaction'
   );
 
   return (

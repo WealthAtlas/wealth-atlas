@@ -1,9 +1,10 @@
+import { useDraft } from '@/app/utils/useDraft';
 import { useSave } from '@/app/utils/useSave';
 import { InvestmentFormDialog } from '@/app/components/dialogs/InvestmentFormDialog';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { IInvestment, Investment, InvestmentType } from '@/domain/entities/assets/Investment';
 import { AssetService } from '@/domain/services/AssetService';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 
 export interface InestmentFormContainerProps {
   open: boolean;
@@ -30,15 +31,9 @@ export function InvestmentFormContainer({
     [transactionToEdit, asset]
   );
 
-  const [investment, setInvestment] = useState<IInvestment>(initialInvestment);
+  const [investment, setInvestment] = useDraft(open, initialInvestment);
 
   const assetService = useMemo(() => new AssetService(), []);
-
-  useEffect(() => {
-    if (open) {
-      setInvestment(initialInvestment);
-    }
-  }, [open, initialInvestment]);
 
   const { isSubmitting, save } = useSave(onClose, 'transaction');
 

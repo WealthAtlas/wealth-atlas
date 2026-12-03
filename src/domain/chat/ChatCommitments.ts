@@ -1,6 +1,7 @@
 import { Payment } from '../entities/loans/Payment';
 import { addUtcMonths, isoDate } from '../utils/DateUtils';
 import { ChatToolContext } from './ChatToolContext';
+import { round } from '../utils/Coercion';
 
 /**
  * Money already committed over a coming window: scheduled SIP instalments and
@@ -32,10 +33,6 @@ export interface UpcomingCommitments {
   totalCommitment: number;
   sipInstalments: CommittedInstalment[];
   emiPayments: CommittedInstalment[];
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 export async function computeUpcomingCommitments(

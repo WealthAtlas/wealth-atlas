@@ -9,9 +9,11 @@ import {
 import { Logger } from '../../../domain/utils/Logger';
 import { DashboardPage } from '../../components/pages/DashboardPage';
 import { useCurrency } from '../../components/providers/CurrencyContext';
+import { useNotification } from '../../components/providers/NotificationContext';
 
 export function DashboardContainer() {
   const { converter, baseCurrency } = useCurrency();
+  const { notify } = useNotification();
   const [metrics, setMetrics] = React.useState<DashboardMetrics>({
     totalWealth: 0,
     totalAssetValue: 0,
@@ -69,13 +71,22 @@ export function DashboardContainer() {
         Logger.error('Failed to load timeline data:', timelineDataResult.reason);
       }
 
+      if (
+        [metricsData, monthlyData, categoryData, timelineDataResult].some(
+          result => result.status === 'rejected'
+        )
+      ) {
+        notify('Could not load all of the dashboard', 'error');
+      }
+
       Logger.info('Dashboard data loaded successfully');
     } catch (error) {
       Logger.error('Failed to load dashboard data:', error);
+      notify('Could not load the dashboard', 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [dashboardService, converter]);
+  }, [dashboardService, converter, notify]);
 
   React.useEffect(() => {
     loadDashboardData();

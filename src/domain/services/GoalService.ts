@@ -1,3 +1,4 @@
+import { withTransaction } from '@/data/database';
 import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { GoalRepository } from '@/data/repositories/goal/GoalRepository';
 import { Currency } from '../entities/shared/Currency';
@@ -124,48 +125,52 @@ export class GoalService {
     goal: IGoal,
     assetAllocations: { assetId: number; percentage: number }[] = []
   ): Promise<Goal> {
-    const createdGoal = await this.goalRepository.create(goal);
-
-    try {
-      for (const allocation of assetAllocations) {
-        await this.assetGoalAllocationRepository.create({
-          id: undefined,
-          goalId: createdGoal.id!,
-          assetId: allocation.assetId,
-          allocationPercentage: allocation.percentage,
-        });
-      }
-    } catch (error) {
-      // Undo the goal, or saving again would create a second one.
-      await this.deleteGoal(createdGoal.id!);
-      throw error;
-    }
+    // One transaction: a half-saved goal would be created a second time on retry.
+    const createdGoal = await withTransaction(async () => {
+      const created = await this.goalRepository.create(goal);
+      await this.createAllocations(created.id!, assetAllocations);
+      return created;
+    });
 
     return await this.toGoal(createdGoal);
+  }
+
+  private async createAllocations(
+    goalId: number,
+    assetAllocations: { assetId: number; percentage: number }[]
+  ): Promise<void> {
+    for (const allocation of assetAllocations) {
+      await this.assetGoalAllocationRepository.create({
+        id: undefined,
+        goalId,
+        assetId: allocation.assetId,
+        allocationPercentage: allocation.percentage,
+      });
+    }
   }
 
   private async toGoal(data: IGoal): Promise<Goal> {
     const allocationRecords = await this.assetGoalAllocationRepository.getByGoalId(data.id!);
     const allocations = await Promise.all(
       allocationRecords.map(async allocation => {
-        const asset = await this.assetService.getAssetById(allocation.assetId);
-        return new Allocation({
-          ...allocation,
-          goalId: data.id!,
-          asset,
-        });
+        const asset = await this.assetService.findAssetById(allocation.assetId);
+        // Older data can hold allocations of deleted assets. Skipped, not removed: a read never writes.
+        if (!asset) return [];
+        return [new Allocation({ ...allocation, goalId: data.id!, asset })];
       })
     );
     return new Goal({
       ...data,
-      assetAllocations: allocations,
+      assetAllocations: allocations.flat(),
       createdAt: data.createdAt || new Date(),
     });
   }
 
   public async deleteGoal(goalId: number): Promise<void> {
-    await this.assetGoalAllocationRepository.deleteByGoal(goalId);
-    await this.goalRepository.delete(goalId);
+    await withTransaction(async () => {
+      await this.assetGoalAllocationRepository.deleteByGoal(goalId);
+      await this.goalRepository.delete(goalId);
+    });
   }
 
   public async getAllGoals(): Promise<Goal[]> {
@@ -184,18 +189,13 @@ export class GoalService {
       createdAt: goalData.createdAt || new Date(),
     };
 
-    const goal = await this.goalRepository.update(updatedGoal);
-
-    // Delete existing allocations and create new ones
-    await this.assetGoalAllocationRepository.deleteByGoal(goalId);
-    for (const allocation of assetAllocations) {
-      await this.assetGoalAllocationRepository.create({
-        id: undefined,
-        goalId: goalId,
-        assetId: allocation.assetId,
-        allocationPercentage: allocation.percentage,
-      });
-    }
+    const goal = await withTransaction(async () => {
+      const saved = await this.goalRepository.update(updatedGoal);
+      // Delete existing allocations and create new ones
+      await this.assetGoalAllocationRepository.deleteByGoal(goalId);
+      await this.createAllocations(goalId, assetAllocations);
+      return saved;
+    });
 
     return await this.toGoal(goal);
   }

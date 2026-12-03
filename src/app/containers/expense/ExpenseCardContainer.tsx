@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Expense } from '../../../domain/entities/expenses/Expense';
+import { useLoaded } from '@/app/utils/useLoaded';
+import { useCallback, useMemo, useState } from 'react';
 import { ExpenseService } from '../../../domain/services/ExpenseService';
 import { ExpenseCardView } from '../../components/views/ExpenseCardView';
 
@@ -14,19 +14,14 @@ export function ExpenseCardContainer({
   deleteExpense,
   refresh,
 }: ExpenseCardContainerProps) {
-  const [expense, setExpense] = React.useState<Expense | null>(null);
   const [showExpenseEdit, setShowExpenseEdit] = useState<boolean>(false);
   const expenseService = useMemo(() => new ExpenseService(), []);
 
-  const fetchExpense = useCallback(() => {
-    expenseService.getExpenseById(expenseId).then(updatedExpense => {
-      setExpense(updatedExpense);
-    });
-  }, [expenseId, expenseService]);
-
-  useEffect(() => {
-    fetchExpense();
-  }, [expenseId, fetchExpense]);
+  const [expense, fetchExpense] = useLoaded(
+    useCallback(() => expenseService.getExpenseById(expenseId), [expenseService, expenseId]),
+    undefined,
+    'expense'
+  );
 
   return (
     <>

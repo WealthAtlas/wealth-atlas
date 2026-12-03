@@ -14,7 +14,11 @@ import { ReactNode } from 'react';
 import { EMI } from '@/domain/entities/loans/EMI';
 import { SIP } from '@/domain/entities/assets/SIP';
 import { Currency } from '@/domain/entities/shared/Currency';
-import { formatFrequency, Frequency } from '@/domain/entities/shared/Frequency';
+import {
+  formatFrequency,
+  formatFrequencyPeriod,
+  Frequency,
+} from '@/domain/entities/shared/Frequency';
 import { UIUtils } from '../../utils/UIUtils';
 
 const FREQUENCY_COLORS: Record<Frequency, ChipProps['color']> = {
@@ -108,7 +112,7 @@ export function ScheduleRowView({
             {UIUtils.formatCurrency(amount, currency)}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            per {formatFrequency(schedule.frequency).toLowerCase()}
+            {formatFrequencyPeriod(schedule.frequency)}
           </Typography>
         </Box>
       </TableCell>

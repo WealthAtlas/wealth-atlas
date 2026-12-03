@@ -1,9 +1,8 @@
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
+import { useLoaded } from '@/app/utils/useLoaded';
 import { GoalView } from '@/app/components/views/GoalView';
-import { Goal } from '@/domain/entities/goals/Goal';
 import { computeGoalProgress, GoalService } from '@/domain/services/GoalService';
-import { Logger } from '@/domain/utils/Logger';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 
 export interface GoalViewContainerProps {
   goalId: number;
@@ -13,23 +12,17 @@ export interface GoalViewContainerProps {
 
 export function GoalViewContainer({ goalId, deleteGoal, refresh }: GoalViewContainerProps) {
   const { converter, baseCurrency } = useCurrency();
-  const [goal, setGoal] = useState<Goal | null>(null);
   const [showEditGoal, setShowEditGoal] = React.useState(false);
   const goalService = React.useMemo(() => new GoalService(), []);
 
-  const loadGoal = useCallback(async () => {
-    try {
-      const goals = await goalService.getAllGoals();
-      const foundGoal = goals.find(g => g.id === goalId);
-      setGoal(foundGoal || null);
-    } catch (error) {
-      Logger.error('Failed to load goal:', error);
-    }
-  }, [goalService, goalId]);
-
-  useEffect(() => {
-    loadGoal();
-  }, [loadGoal]);
+  const [goal, loadGoal] = useLoaded(
+    useCallback(
+      async () => (await goalService.getAllGoals()).find(row => row.id === goalId),
+      [goalService, goalId]
+    ),
+    undefined,
+    'goal'
+  );
 
   if (!goal) {
     return null;

@@ -1,6 +1,7 @@
 import { Logger } from '../../utils/Logger';
 import type { TurnsChatFn } from '../ChatLoop';
 import { buildReviewRules, RuleKey } from '../ChatPromptBuilder';
+import { asRecord } from '../../utils/Coercion';
 
 /**
  * Reviews a draft answer against the rules a model is most likely to break
@@ -55,12 +56,6 @@ export function buildCriticUserPrompt(args: {
     args.consulted.length > 0 ? Array.from(new Set(args.consulted)).join(', ') : 'none';
   const untraced = args.untraced.length > 0 ? args.untraced.join(', ') : 'none';
   return `## Question\n\n${args.question}\n\n## Tools consulted\n\n${consulted}\n\n## Figures the automatic check could not trace\n\n${untraced}\n\n## Draft\n\n${args.draft}`;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
 }
 
 /** Anything short of a well-formed "revise" with at least one issue passes. */

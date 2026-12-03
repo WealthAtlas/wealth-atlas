@@ -1,6 +1,5 @@
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
-import { MonthlyExpense } from '@/domain/entities/expenses/MonthlyExpense';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import { useLoaded } from '@/app/utils/useLoaded';
+import { useCallback, useMemo } from 'react';
 import { ExpenseService } from '../../../domain/services/ExpenseService';
 import {
   MonthlyCurrencyTotals,
@@ -18,26 +17,19 @@ export function MonthlyExpenseViewContainer({
   deleteExpense,
   refresh,
 }: MonthlyExpenseViewContainerProps) {
-  const [monthlyExpense, setMonthlyExpense] = React.useState<MonthlyExpense | undefined>(undefined);
   const expenseService = useMemo(() => new ExpenseService(), []);
 
-  const fetchMonthlyExpense = useCallback(() => {
-    expenseService.getMonthlyExpenses().then(loadedExpenses => {
-      setMonthlyExpense(
-        loadedExpenses.find(
+  const [monthlyExpense, fetchMonthlyExpense] = useLoaded(
+    useCallback(
+      async () =>
+        (await expenseService.getMonthlyExpenses()).find(
           expense => new Date(expense.month).toISOString() === month.toISOString()
-        )
-      );
-    });
-  }, [expenseService, month]);
-
-  useEffect(() => {
-    fetchMonthlyExpense();
-  }, [fetchMonthlyExpense]);
-
-  // This card holds what it read on mount, and a sync pull replaces every row.
-  // It no longer re-renders off `useCurrency`, which used to hide the gap.
-  useDatabaseReplaced(fetchMonthlyExpense);
+        ),
+      [expenseService, month]
+    ),
+    undefined,
+    'expenses for this month'
+  );
 
   // One set of totals per currency spent this month. Expenses are not converted,
   // so nothing here changes when the base currency or a rate does.
