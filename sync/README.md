@@ -159,7 +159,7 @@ pnpm install
 ### Prerequisites
 - **AWS CLI** configured with deployment permissions
 - **Node.js 18+**
-- **pnpm 9.0.0** (specified in package.json)
+- **pnpm** (version pinned in the root `package.json`; install from the repo root)
 - **Serverless Framework** (`pnpm add -g serverless`)
 
 ### Local Development
@@ -172,7 +172,7 @@ pnpm run local
 # API available at http://localhost:3000/dev/data
 
 # Test locally (without deployment)
-pnpm run test:local
+pnpm test
 ```
 
 ### Available Scripts
@@ -183,11 +183,11 @@ pnpm run deploy:prod  # Deploy to production stage
 pnpm run local        # Start local development server
 pnpm run logs         # View Lambda function logs
 pnpm run remove       # Remove entire stack from AWS
-pnpm run test:local   # Test handler locally with mocks
+pnpm test             # Test the handler against a mocked DynamoDB
 ```
 
 ### Testing
-- **Local Testing**: `pnpm run test:local` - Tests handler with mocked DynamoDB
+- **Local Testing**: `pnpm test` - Tests handler with mocked DynamoDB
 - **Integration Testing**: `./test-api.sh <endpoint>` - Tests deployed API endpoints
 - **Manual Testing**: Use curl, Postman, or any HTTP client
 
@@ -357,13 +357,13 @@ Common issues:
 ## Project Structure
 ```
 ├── src/
-│   └── handler.ts          # Main Lambda handler with all endpoints
+│   ├── handler.ts          # Main Lambda handler with all endpoints
+│   └── handler.test.ts     # Tests with a mocked DynamoDB
 ├── serverless.yml          # Infrastructure configuration
 ├── package.json           # Dependencies and scripts
 ├── tsconfig.json          # TypeScript configuration
 ├── deploy.sh              # Deployment automation
 ├── test-api.sh            # API integration tests
-├── test-local.js          # Local testing with mocks
 └── README.md              # This documentation
 ```
 
@@ -371,7 +371,7 @@ Common issues:
 
 ### Development Workflow
 1. Make changes to `src/handler.ts`
-2. Test locally: `pnpm run test:local`
+2. Test locally: `pnpm test`
 3. Build: `pnpm run build`
 4. Deploy: `./deploy.sh`
 5. Test integration: `./test-api.sh <endpoint>`

@@ -35,6 +35,12 @@ jobs:
       - name: Type check, lint, format check
         run: pnpm run quality
 
+      - name: Check sync backend
+        run: |
+          pnpm --filter wealth-atlas-sync type-check
+          pnpm --filter wealth-atlas-sync test
+          pnpm --filter wealth-atlas-sync build
+
       - name: Build
         env:
           # ensure base is '/'

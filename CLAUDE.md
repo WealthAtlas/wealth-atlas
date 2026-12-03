@@ -31,6 +31,12 @@ Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: 
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
+`sync/` is the sync backend (AWS Lambda + DynamoDB, Serverless Framework), a pnpm workspace package
+imported from the former `wealth-atlas-sync` repo. The app lives at the root and shares no code with
+it; the contract between them is HTTP. Build it with `pnpm --filter wealth-atlas-sync build`, deploy
+with `./deploy.sh [stage]` from `sync/`. Root lint, type-check and tests do not cover it:
+use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
+
 ## Key Rules
 
 **Container-presentational split (strict):**

@@ -40,7 +40,7 @@ user answers, with both copies intact.
   from two ordinary edits.
 
   It is closed where it has to be, in the write itself. The push sends `expectedVersion` — the
-  version it believes it is replacing — and the backend (`../wealth-atlas-sync`) applies the write
+  version it believes it is replacing — and the backend (`sync/`) applies the write
   only if the stored version still matches, refusing with **409** otherwise. `pushSnapshot` turns
   that 409 into the same `SyncConflictError` the pre-flight check raises, so the user is asked the
   question they were always going to be asked; the difference is that nothing was destroyed to get

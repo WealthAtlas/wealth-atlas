@@ -4,7 +4,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-pnpm-lock.yaml
 .pnpm-store/
 
 # Serverless Framework
@@ -59,3 +58,6 @@ Thumbs.db
 # Test artifacts
 test-results/
 test-reports/
+
+# esbuild output
+dist/

@@ -62,6 +62,8 @@ pnpm dev          # http://localhost:3000
 
 ## Sync configuration (optional)
 
+The backend lives in [`sync/`](sync/README.md); deploy your own from there.
+
 ```bash
 cp .env.example .env.local
 # Then set in .env.local:

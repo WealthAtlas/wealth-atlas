@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Detect GitHub Pages repository name to set correct base path when building in CI.
@@ -66,6 +67,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    // sync/ runs its own tests, under Node.
+    exclude: [...configDefaults.exclude, 'sync/**'],
   },
   server: {
     port: 3000,
