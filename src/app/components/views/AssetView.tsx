@@ -31,6 +31,7 @@ import {
   Typography,
   alpha,
   useTheme,
+  Theme,
 } from '@mui/material';
 import { useState } from 'react';
 import { InvestmentListContainer } from '../../containers/assets/investment/InvestmentListContainer';
@@ -264,6 +265,8 @@ export function AssetView({
             <Box sx={{ ml: 2 }}>
               <IconButton
                 size="small"
+                aria-label={`Actions for ${asset.name}`}
+                aria-haspopup="menu"
                 onClick={handleMenuClick}
                 sx={{
                   bgcolor: 'action.hover',
@@ -285,7 +288,12 @@ export function AssetView({
                   horizontal: 'right',
                 }}
               >
-                <MenuItem onClick={() => setShowEditAsset(true)}>
+                <MenuItem
+                  onClick={() => {
+                    handleMenuClose();
+                    setShowEditAsset(true);
+                  }}
+                >
                   <Edit fontSize="small" sx={{ mr: 1 }} />
                   Edit Asset
                 </MenuItem>
@@ -379,9 +387,9 @@ export function AssetView({
             sx={{
               p: 2,
               mb: 3,
-              bgcolor: 'info.50',
+              bgcolor: (theme: Theme) => alpha(theme.palette.info.main, 0.08),
               border: '1px solid',
-              borderColor: 'info.200',
+              borderColor: (theme: Theme) => alpha(theme.palette.info.main, 0.3),
               borderRadius: 2,
             }}
           >

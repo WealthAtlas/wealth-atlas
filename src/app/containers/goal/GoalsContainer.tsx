@@ -11,7 +11,7 @@ export function GoalsContainer() {
   const { converter } = useCurrency();
   const [showAddGoal, setShowAddGoal] = React.useState(false);
   const goalService = React.useMemo(() => new GoalService(), []);
-  const [goals, loadGoals] = useLoaded(
+  const [goals, loadGoals, isLoading] = useLoaded(
     useCallback(() => goalService.getAllGoals(), [goalService]),
     [],
     'goals'
@@ -38,6 +38,7 @@ export function GoalsContainer() {
   return (
     <>
       <GoalsPage
+        isLoading={isLoading}
         goals={goals}
         goalMetrics={goalMetrics}
         showAddGoal={showAddGoal}

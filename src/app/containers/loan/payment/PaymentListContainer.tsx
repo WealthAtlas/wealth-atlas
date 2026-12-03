@@ -1,3 +1,4 @@
+import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
@@ -42,16 +43,30 @@ export function PaymentListContainer({ open, loan, onClose }: PaymentListContain
     [loanService, reload, notify]
   );
 
+  const [confirmDelete, confirmDialog] = useConfirmDelete();
+  const confirmDeletePayment = useCallback(
+    (id: number) =>
+      confirmDelete(
+        'Delete this payment?',
+        "The loan's balance is recalculated without it. This cannot be undone.",
+        () => void deletePayment(id)
+      ),
+    [confirmDelete, deletePayment]
+  );
+
   return (
-    <PaymentListDialog
-      open={open}
-      loan={currentLoan}
-      payments={payments}
-      showAddTransaction={showAddTransaction}
-      setShowAddTransaction={setShowAddTransaction}
-      deletePayment={deletePayment}
-      onClose={onClose}
-      refresh={reload}
-    />
+    <>
+      <PaymentListDialog
+        open={open}
+        loan={currentLoan}
+        payments={payments}
+        showAddTransaction={showAddTransaction}
+        setShowAddTransaction={setShowAddTransaction}
+        deletePayment={confirmDeletePayment}
+        onClose={onClose}
+        refresh={reload}
+      />
+      {confirmDialog}
+    </>
   );
 }

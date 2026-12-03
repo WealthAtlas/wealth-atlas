@@ -76,7 +76,13 @@ export function DecisionJournalPage({
     <Box>
       <AppBar position="fixed" color="primary" elevation={1}>
         <Toolbar>
-          <IconButton edge="start" color="inherit" onClick={onBack} sx={{ mr: 2 }}>
+          <IconButton
+            edge="start"
+            color="inherit"
+            onClick={onBack}
+            sx={{ mr: 2 }}
+            aria-label="Back"
+          >
             <ArrowBack />
           </IconButton>
           <Typography variant="h6" sx={{ flexGrow: 1 }}>

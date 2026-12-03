@@ -4,7 +4,6 @@ import {
   CardContent,
   Grid,
   Paper,
-  SxProps,
   Theme,
   Typography,
   TypographyProps,
@@ -30,9 +29,9 @@ export interface StatusCardProps {
   status: string;
   /** Right-hand side of the status band. */
   aside?: ReactNode;
-  /** Band that casts the hover shadow at rest and keeps the aside beside the status (goals). */
+  /** Keeps the aside beside the status rather than at the far end (goals). */
   raisedBand?: boolean;
-  /** Half-width bordered card (assets) instead of the third-width rounded one. */
+  /** Half width at lg (assets) instead of a third. */
   wide?: boolean;
   children: ReactNode;
   actions?: ReactNode;
@@ -49,44 +48,25 @@ export function StatusCard({
   actions,
 }: StatusCardProps) {
   const theme = useTheme();
-  const hoverShadow = (offset: string, opacity: number) =>
-    `${offset} ${alpha(toneColor(theme, tone), opacity)}`;
-  const cardSx: SxProps<Theme> = wide
-    ? {
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        border: '1px solid',
-        borderColor: 'grey.200',
-        '&:hover': {
-          transform: 'translateY(-2px)',
-          borderColor: tone,
-          boxShadow: hoverShadow('0 8px 25px', 0.2),
-        },
-      }
-    : {
-        display: 'flex',
-        flexDirection: 'column',
-        borderRadius: 3,
-        transition: 'all 0.3s ease-in-out',
-        '&:hover': {
-          transform: 'translateY(-4px)',
-          borderColor: tone,
-          boxShadow: hoverShadow('0 12px 32px', 0.25),
-        },
-      };
+  const color = toneColor(theme, tone);
 
+  // A tinted header rather than a solid band: the status reads in its own
+  // colour, which keeps AA contrast for every tone, and the icon a view paints
+  // in that tone stays visible instead of vanishing into a band of the same hue.
   return (
     <Grid size={wide ? { xs: 12, lg: 6 } : { xs: 12, sm: 6, md: 4 }}>
-      <Card elevation={wide ? 2 : 3} sx={{ height: '100%', overflow: 'hidden', ...cardSx }}>
+      <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
         <Box
           sx={{
-            bgcolor: tone,
-            color: 'white',
+            bgcolor: alpha(color, 0.08),
+            borderBottom: `1px solid ${alpha(color, 0.2)}`,
+            color: tone,
             py: 1,
             px: 2,
             display: 'flex',
             justifyContent: raisedBand ? 'flex-start' : 'space-between',
             alignItems: 'center',
-            boxShadow: raisedBand ? hoverShadow('0 12px 32px', 0.25) : undefined,
+            gap: 1,
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

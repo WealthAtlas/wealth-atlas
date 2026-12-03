@@ -100,7 +100,13 @@ export function SettingsPage(props: SettingsPageProps) {
     <Box>
       <AppBar position="fixed" color="primary" elevation={1}>
         <Toolbar>
-          <IconButton edge="start" color="inherit" onClick={props.onBack} sx={{ mr: 2 }}>
+          <IconButton
+            edge="start"
+            color="inherit"
+            onClick={props.onBack}
+            sx={{ mr: 2 }}
+            aria-label="Back"
+          >
             <ArrowBack />
           </IconButton>
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
@@ -194,7 +200,11 @@ export function SettingsPage(props: SettingsPageProps) {
                           <Typography variant="body2" fontFamily="monospace">
                             {props.keyId}
                           </Typography>
-                          <IconButton size="small" onClick={handleCopyKeyId}>
+                          <IconButton
+                            size="small"
+                            onClick={handleCopyKeyId}
+                            aria-label="Copy sync key ID"
+                          >
                             <ContentCopy fontSize="small" />
                           </IconButton>
                         </Stack>

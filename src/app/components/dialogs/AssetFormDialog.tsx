@@ -30,6 +30,8 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
+  alpha,
+  Theme,
 } from '@mui/material';
 import { useState } from 'react';
 import { IAsset } from '../../../domain/entities/assets/Asset';
@@ -262,7 +264,14 @@ export function AssetFormDialog({
 
             {/* Conditional Fields Based on Value Model */}
             {asset.valueModel === ValueModel.FIXED_INCOME && (
-              <Box sx={{ mt: 3, p: 2, bgcolor: 'primary.50', borderRadius: 1 }}>
+              <Box
+                sx={{
+                  mt: 3,
+                  p: 2,
+                  bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.08),
+                  borderRadius: 1,
+                }}
+              >
                 <Typography
                   variant="subtitle1"
                   gutterBottom
@@ -293,7 +302,14 @@ export function AssetFormDialog({
             )}
 
             {asset.valueModel === ValueModel.MATURITY_BASED && (
-              <Box sx={{ mt: 3, p: 2, bgcolor: 'warning.50', borderRadius: 1 }}>
+              <Box
+                sx={{
+                  mt: 3,
+                  p: 2,
+                  bgcolor: (theme: Theme) => alpha(theme.palette.warning.main, 0.08),
+                  borderRadius: 1,
+                }}
+              >
                 <Typography
                   variant="subtitle1"
                   gutterBottom
@@ -342,7 +358,14 @@ export function AssetFormDialog({
             )}
 
             {asset.valueModel === ValueModel.MARKET_BASED && (
-              <Box sx={{ mt: 3, p: 2, bgcolor: 'success.50', borderRadius: 1 }}>
+              <Box
+                sx={{
+                  mt: 3,
+                  p: 2,
+                  bgcolor: (theme: Theme) => alpha(theme.palette.success.main, 0.08),
+                  borderRadius: 1,
+                }}
+              >
                 <Typography
                   variant="subtitle1"
                   gutterBottom
@@ -428,7 +451,7 @@ export function AssetFormDialog({
                     border: 1,
                     borderColor: 'divider',
                     borderRadius: 1,
-                    bgcolor: 'grey.50',
+                    bgcolor: 'action.hover',
                   }}
                 >
                   {/* Template Selection */}

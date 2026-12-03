@@ -1,3 +1,4 @@
+import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { InvestmentListDialog } from '@/app/components/dialogs/InvestmentListDialog';
@@ -35,16 +36,30 @@ export function InvestmentListContainer({ open, asset, onClose }: InvestmentList
     [assetService, reload, notify]
   );
 
+  const [confirmDelete, confirmDialog] = useConfirmDelete();
+  const confirmDeleteInvestment = useCallback(
+    (id: number) =>
+      confirmDelete(
+        'Delete this transaction?',
+        "The asset's holdings and returns are recalculated without it. This cannot be undone.",
+        () => void deleteInvestment(id)
+      ),
+    [confirmDelete, deleteInvestment]
+  );
+
   return (
-    <InvestmentListDialog
-      open={open}
-      asset={asset}
-      investments={investments}
-      showAddTransaction={showAddTransaction}
-      setShowAddTransaction={setShowAddTransaction}
-      deleteInvestment={deleteInvestment}
-      onClose={onClose}
-      refresh={reload}
-    />
+    <>
+      <InvestmentListDialog
+        open={open}
+        asset={asset}
+        investments={investments}
+        showAddTransaction={showAddTransaction}
+        setShowAddTransaction={setShowAddTransaction}
+        deleteInvestment={confirmDeleteInvestment}
+        onClose={onClose}
+        refresh={reload}
+      />
+      {confirmDialog}
+    </>
   );
 }

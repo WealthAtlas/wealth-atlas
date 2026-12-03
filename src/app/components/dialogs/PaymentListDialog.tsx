@@ -19,6 +19,8 @@ import {
   TableHead,
   TableRow,
   Typography,
+  alpha,
+  Theme,
 } from '@mui/material';
 import { Loan } from '../../../domain/entities/loans/Loan';
 import { Payment } from '../../../domain/entities/loans/Payment';
@@ -85,7 +87,7 @@ export function PaymentListDialog({
               >
                 Add Payment
               </Button>
-              <IconButton onClick={onClose} size="small">
+              <IconButton onClick={onClose} size="small" aria-label="Close payments">
                 <Close />
               </IconButton>
             </Box>
@@ -96,7 +98,7 @@ export function PaymentListDialog({
 
         <DialogContent sx={{ pt: 2 }}>
           {payments.length === 0 ? (
-            <Card sx={{ textAlign: 'center', py: 6, backgroundColor: 'grey.50' }}>
+            <Card sx={{ textAlign: 'center', py: 6, bgcolor: 'action.hover' }}>
               <CardContent>
                 <Box sx={{ mb: 3 }}>
                   <PaymentIcon sx={{ fontSize: 64, color: 'grey.400', mb: 2 }} />
@@ -135,9 +137,9 @@ export function PaymentListDialog({
               >
                 <Card
                   sx={{
-                    backgroundColor: 'primary.50',
+                    bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.08),
                     border: '1px solid',
-                    borderColor: 'primary.200',
+                    borderColor: (theme: Theme) => alpha(theme.palette.primary.main, 0.3),
                   }}
                 >
                   <CardContent sx={{ textAlign: 'center' }}>
@@ -159,9 +161,9 @@ export function PaymentListDialog({
 
                 <Card
                   sx={{
-                    backgroundColor: 'success.50',
+                    bgcolor: (theme: Theme) => alpha(theme.palette.success.main, 0.08),
                     border: '1px solid',
-                    borderColor: 'success.200',
+                    borderColor: (theme: Theme) => alpha(theme.palette.success.main, 0.3),
                   }}
                 >
                   <CardContent sx={{ textAlign: 'center' }}>
@@ -182,7 +184,11 @@ export function PaymentListDialog({
                 </Card>
 
                 <Card
-                  sx={{ backgroundColor: 'info.50', border: '1px solid', borderColor: 'info.200' }}
+                  sx={{
+                    bgcolor: (theme: Theme) => alpha(theme.palette.info.main, 0.08),
+                    border: '1px solid',
+                    borderColor: (theme: Theme) => alpha(theme.palette.info.main, 0.3),
+                  }}
                 >
                   <CardContent sx={{ textAlign: 'center' }}>
                     <Typography
@@ -200,9 +206,9 @@ export function PaymentListDialog({
 
                 <Card
                   sx={{
-                    backgroundColor: 'warning.50',
+                    bgcolor: (theme: Theme) => alpha(theme.palette.warning.main, 0.08),
                     border: '1px solid',
-                    borderColor: 'warning.200',
+                    borderColor: (theme: Theme) => alpha(theme.palette.warning.main, 0.3),
                   }}
                 >
                   <CardContent sx={{ textAlign: 'center' }}>
@@ -248,7 +254,7 @@ export function PaymentListDialog({
                     sx={{
                       width: '100%',
                       height: 8,
-                      backgroundColor: 'grey.200',
+                      bgcolor: 'action.selected',
                       borderRadius: 4,
                       overflow: 'hidden',
                     }}
@@ -287,7 +293,7 @@ export function PaymentListDialog({
                   <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
                     <Table size="small">
                       <TableHead>
-                        <TableRow sx={{ backgroundColor: 'grey.100' }}>
+                        <TableRow sx={{ bgcolor: 'action.hover' }}>
                           <TableCell sx={{ fontWeight: 'bold', py: 2 }}>Date</TableCell>
                           <TableCell sx={{ fontWeight: 'bold', py: 2 }}>Description</TableCell>
                           <TableCell align="right" sx={{ fontWeight: 'bold', py: 2 }}>

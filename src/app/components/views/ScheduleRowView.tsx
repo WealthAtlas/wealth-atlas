@@ -55,7 +55,7 @@ export function ScheduleRowView({
   const isActive = schedule.isActive();
 
   return (
-    <TableRow sx={{ '&:hover': { backgroundColor: 'grey.50' } }}>
+    <TableRow sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
       {/* Name & Status */}
       <TableCell>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>

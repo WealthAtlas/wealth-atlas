@@ -1,3 +1,4 @@
+import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { ConfirmDeleteDialog } from '@/app/components/dialogs/ConfirmDeleteDialog';
 import { Metric, StatusCard, TintedPanel, Tone } from '@/app/components/views/StatusCard';
 import { Goal } from '@/domain/entities/goals/Goal';
@@ -14,7 +15,6 @@ import {
   Warning,
 } from '@mui/icons-material';
 import {
-  Alert,
   Box,
   CardActions,
   Chip,
@@ -170,18 +170,7 @@ export function GoalView({
         raisedBand
         aside={
           isOverdue &&
-          !isAchieved && (
-            <Chip
-              label="URGENT"
-              size="small"
-              sx={{
-                bgcolor: 'rgba(255,255,255,0.2)',
-                color: 'white',
-                fontWeight: 700,
-                fontSize: '0.7rem',
-              }}
-            />
-          )
+          !isAchieved && <Chip label="Urgent" size="small" color="error" variant="outlined" />
         }
         actions={
           <CardActions sx={{ px: 3, pb: 2, pt: 0 }}>
@@ -291,12 +280,7 @@ export function GoalView({
           </Box>
         </Box>
 
-        {unratedCurrencies.length > 0 && (
-          <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>
-            Allocated assets in {unratedCurrencies.join(', ')} are counted as zero — no exchange
-            rate set.
-          </Alert>
-        )}
+        <UnratedCurrencyAlert currencies={unratedCurrencies} subject="Allocated assets" />
 
         <Divider sx={{ mb: 2 }} />
 

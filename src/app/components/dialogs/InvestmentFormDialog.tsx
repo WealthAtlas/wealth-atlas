@@ -233,7 +233,7 @@ export function InvestmentFormDialog({
 
         {/* Calculations Card */}
         {investment.totalAmount > 0 && (investment.quantity ?? 0) > 0 && (
-          <Card variant="outlined" sx={{ bgcolor: 'grey.50' }}>
+          <Card variant="outlined" sx={{ bgcolor: 'action.hover' }}>
             <CardContent>
               <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
                 <CalculateIcon color="primary" />

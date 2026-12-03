@@ -1,12 +1,16 @@
+import { CardSkeletons } from '@/app/components/common/CardSkeletons';
+import { EmptyState } from '@/app/components/common/EmptyState';
+import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { Add, FileDownload } from '@mui/icons-material';
-import { Alert, Box, Button, Fab, Grid, Paper, Typography } from '@mui/material';
+import { Box, Button, Fab, Grid, Typography } from '@mui/material';
 import { AssetFormContainer } from '../../containers/assets/AssetFormContainer';
 import { AssetViewContainer } from '../../containers/assets/AssetViewContainer';
 import { UIUtils } from '../../utils/UIUtils';
 
 export interface AssetsPageProps {
+  isLoading: boolean;
   assets: Asset[];
   showAddAsset: boolean;
   portfolioMetrics: {
@@ -24,6 +28,7 @@ export interface AssetsPageProps {
 }
 
 export function AssetsPage({
+  isLoading,
   assets,
   showAddAsset,
   portfolioMetrics,
@@ -95,14 +100,10 @@ export function AssetsPage({
           </Button>
         </Box>
 
-        {portfolioMetrics.unratedCurrencies.length > 0 && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
-            Totals exclude assets in {portfolioMetrics.unratedCurrencies.join(', ')} — no exchange
-            rate set. Add one in Settings.
-          </Alert>
-        )}
+        <UnratedCurrencyAlert currencies={portfolioMetrics.unratedCurrencies} subject="Assets" />
 
         <Grid container spacing={3}>
+          {isLoading && <CardSkeletons wide />}
           {assets.map(asset => (
             <AssetViewContainer
               key={asset.id}
@@ -113,18 +114,14 @@ export function AssetsPage({
           ))}
         </Grid>
 
-        {assets.length === 0 && (
-          <Paper elevation={2} sx={{ p: 4, textAlign: 'center', mt: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              No assets found
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-              Start building your wealth by adding your first asset.
-            </Typography>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setShowAddAsset(true)}>
-              Add Your First Asset
-            </Button>
-          </Paper>
+        {!isLoading && assets.length === 0 && (
+          <EmptyState
+            title="No assets yet"
+            actionLabel="Add asset"
+            onAction={() => setShowAddAsset(true)}
+          >
+            Add a fund, stock, deposit or property to start tracking what you own.
+          </EmptyState>
         )}
 
         <Fab

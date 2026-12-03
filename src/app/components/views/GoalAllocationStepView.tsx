@@ -124,6 +124,7 @@ export function GoalAllocationStepView({
               )}
 
               <IconButton
+                aria-label="Remove this allocation"
                 onClick={() => onChange(allocations.filter((_, i) => i !== index))}
                 size="small"
               >

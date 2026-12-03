@@ -11,7 +11,7 @@ export function LoansContainer() {
   const { converter } = useCurrency();
   const [showAddLoan, setShowAddLoan] = React.useState(false);
   const loanService = React.useMemo(() => new LoanService(), []);
-  const [loans, loadLoans] = useLoaded(
+  const [loans, loadLoans, isLoading] = useLoaded(
     useCallback(() => loanService.getLoans(), [loanService]),
     [],
     'loans'
@@ -38,6 +38,7 @@ export function LoansContainer() {
   return (
     <>
       <LoansPage
+        isLoading={isLoading}
         loans={loans}
         portfolioMetrics={portfolioMetrics}
         showAddLoan={showAddLoan}

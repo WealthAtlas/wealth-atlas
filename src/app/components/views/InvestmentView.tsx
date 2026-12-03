@@ -92,7 +92,7 @@ export function InvestmentView({
       <TableRow
         key={investment.id}
         sx={{
-          '&:hover': { backgroundColor: 'grey.50' },
+          '&:hover': { bgcolor: 'action.hover' },
           borderLeft: `4px solid`,
           borderLeftColor: typeStyles.isBuy ? 'success.main' : 'error.main',
         }}

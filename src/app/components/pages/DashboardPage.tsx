@@ -1,6 +1,8 @@
+import { chartColors } from '@/app/theme/chartColors';
+import { EmptyState } from '@/app/components/common/EmptyState';
+import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Refresh as RefreshIcon } from '@mui/icons-material';
 import {
-  Alert,
   Box,
   Card,
   CardContent,
@@ -8,7 +10,6 @@ import {
   IconButton,
   Tooltip,
   Typography,
-  useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { BarChart, LineChart, PieChart } from '@mui/x-charts';
@@ -38,7 +39,6 @@ export function DashboardPage({
   onRefresh,
 }: DashboardPageProps) {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const formatPercentage = (percentage: number): string => {
     return `${percentage >= 0 ? '+' : ''}${percentage.toFixed(2)}%`;
@@ -59,18 +59,7 @@ export function DashboardPage({
     );
   }
 
-  const chartColors = [
-    theme.palette.primary.main,
-    theme.palette.secondary.main,
-    theme.palette.success.main,
-    theme.palette.warning.main,
-    theme.palette.error.main,
-    theme.palette.info.main,
-    theme.palette.primary.light,
-    theme.palette.secondary.light,
-    theme.palette.success.light,
-    theme.palette.warning.light,
-  ];
+  const seriesColors = chartColors(theme);
 
   return (
     <Box sx={{ p: 3 }}>
@@ -85,16 +74,7 @@ export function DashboardPage({
         )}
       </Box>
 
-      {/* An unrated currency contributes 0 to every figure below. Saying so
-          matters most for loans: a zeroed loan inflates net worth, which reads
-          as good news rather than as missing configuration. */}
-      {metrics.unratedCurrencies.length > 0 && (
-        <Alert severity="warning" sx={{ mb: 3 }}>
-          No exchange rate for {metrics.unratedCurrencies.join(', ')}. Holdings and loans in{' '}
-          {metrics.unratedCurrencies.length > 1 ? 'those currencies' : 'that currency'} are counted
-          as zero — add a rate in Settings to include them.
-        </Alert>
-      )}
+      <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Holdings and loans" />
 
       {/* Wealth Summary Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
@@ -169,23 +149,13 @@ export function DashboardPage({
         </Grid>
       </Grid>
 
-      {/* Empty State Message */}
-      {!isLoading && metrics.totalAssetValue === 0 && (
-        <Card
-          sx={{ mb: 4, bgcolor: theme.palette.info.light, color: theme.palette.info.contrastText }}
-        >
-          <CardContent sx={{ textAlign: 'center', py: 4 }}>
-            <Typography variant="h6" gutterBottom>
-              Welcome to Your Wealth Dashboard!
-            </Typography>
-            <Typography variant="body1">
-              Start by adding your first asset or investment to see your wealth analytics.
-            </Typography>
-            <Typography variant="body2" sx={{ mt: 1, opacity: 0.8 }}>
-              Navigate to the Assets tab to add your investments, stocks, or other assets.
-            </Typography>
-          </CardContent>
-        </Card>
+      {metrics.totalAssetValue === 0 && (
+        <Box sx={{ mb: 4 }}>
+          <EmptyState title="Your net worth starts with your first asset">
+            Add what you own on the Assets tab and what you owe on the Loans tab. Your net worth,
+            allocation and returns appear here.
+          </EmptyState>
+        </Box>
       )}
 
       {/* Charts Grid */}
@@ -220,7 +190,6 @@ export function DashboardPage({
                           UIUtils.formatCurrency(value as number, metrics.currency),
                       },
                     ]}
-                    width={isMobile ? 300 : 500}
                     height={300}
                     margin={{
                       top: 20,
@@ -231,17 +200,9 @@ export function DashboardPage({
                   />
                 </Box>
               ) : (
-                <Box
-                  sx={{
-                    height: 300,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  No investment data available
-                </Box>
+                <EmptyState title="No investments yet" height={300}>
+                  Monthly buys and sells appear here once you record transactions.
+                </EmptyState>
               )}
             </CardContent>
           </Card>
@@ -264,8 +225,7 @@ export function DashboardPage({
                           UIUtils.formatCurrency(value.value, metrics.currency),
                       },
                     ]}
-                    colors={chartColors}
-                    width={isMobile ? 300 : 450}
+                    colors={seriesColors}
                     height={300}
                     margin={{
                       top: 20,
@@ -276,17 +236,9 @@ export function DashboardPage({
                   />
                 </Box>
               ) : (
-                <Box
-                  sx={{
-                    height: 300,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  No asset data available
-                </Box>
+                <EmptyState title="No assets yet" height={300}>
+                  Your allocation by category appears here once you add assets.
+                </EmptyState>
               )}
             </CardContent>
           </Card>
@@ -330,7 +282,6 @@ export function DashboardPage({
                           UIUtils.formatCurrency(value as number, metrics.currency),
                       },
                     ]}
-                    width={isMobile ? 300 : 800}
                     height={400}
                     margin={{
                       top: 20,
@@ -341,17 +292,9 @@ export function DashboardPage({
                   />
                 </Box>
               ) : (
-                <Box
-                  sx={{
-                    height: 400,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  No timeline data available
-                </Box>
+                <EmptyState title="No history yet" height={400}>
+                  Invested amount and value over time appear here once you record transactions.
+                </EmptyState>
               )}
             </CardContent>
           </Card>
@@ -362,21 +305,16 @@ export function DashboardPage({
       {metrics.totalLoanAmount > 0 && (
         <Grid container spacing={3} sx={{ mt: 2 }}>
           <Grid size={12}>
-            <Card
-              sx={{
-                bgcolor: theme.palette.warning.light,
-                color: theme.palette.warning.contrastText,
-              }}
-            >
+            <Card>
               <CardContent>
                 <Typography variant="h6" gutterBottom>
                   Outstanding Loans
                 </Typography>
-                <Typography variant="h4">
+                <Typography variant="h4" color="warning.main">
                   {UIUtils.formatCurrency(metrics.totalLoanAmount, metrics.currency)}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                  This amount is deducted from your total wealth calculation
+                  Outstanding principal, deducted from your net worth
                 </Typography>
               </CardContent>
             </Card>

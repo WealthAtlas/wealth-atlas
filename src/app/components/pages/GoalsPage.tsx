@@ -1,12 +1,16 @@
+import { CardSkeletons } from '@/app/components/common/CardSkeletons';
+import { EmptyState } from '@/app/components/common/EmptyState';
+import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Goal } from '@/domain/entities/goals/Goal';
 import { Add } from '@mui/icons-material';
-import { Alert, Box, Button, Fab, Grid, Paper, Typography } from '@mui/material';
+import { Box, Fab, Grid, Typography } from '@mui/material';
 import { UIUtils } from '../../utils/UIUtils';
 import { GoalFormContainer } from '../../containers/goal/GoalFormContainer';
 import { GoalViewContainer } from '../../containers/goal/GoalViewContainer';
 
 export interface GoalsPageProps {
+  isLoading: boolean;
   goals: Goal[];
   showAddGoal: boolean;
   goalMetrics: {
@@ -23,6 +27,7 @@ export interface GoalsPageProps {
 }
 
 export function GoalsPage({
+  isLoading,
   goals,
   showAddGoal,
   goalMetrics,
@@ -86,14 +91,13 @@ export function GoalsPage({
           </Box>
         </Box>
 
-        {goalMetrics.unratedCurrencies.length > 0 && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
-            Totals exclude goals in {goalMetrics.unratedCurrencies.join(', ')} — no exchange rate
-            set. Add one in Settings.
-          </Alert>
-        )}
+        <UnratedCurrencyAlert
+          currencies={goalMetrics.unratedCurrencies}
+          subject="Assets allocated to goals"
+        />
 
         <Grid container spacing={3}>
+          {isLoading && <CardSkeletons />}
           {goals.map(goal => (
             <GoalViewContainer
               key={goal.id}
@@ -104,18 +108,14 @@ export function GoalsPage({
           ))}
         </Grid>
 
-        {goals.length === 0 && (
-          <Paper elevation={2} sx={{ p: 4, textAlign: 'center', mt: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              No goals found
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-              Start planning your financial future by setting your first goal.
-            </Typography>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setShowAddGoal(true)}>
-              Add Your First Goal
-            </Button>
-          </Paper>
+        {!isLoading && goals.length === 0 && (
+          <EmptyState
+            title="No goals yet"
+            actionLabel="Add goal"
+            onAction={() => setShowAddGoal(true)}
+          >
+            Set a target and a date, then allocate assets to see whether you are on track.
+          </EmptyState>
         )}
 
         <Fab

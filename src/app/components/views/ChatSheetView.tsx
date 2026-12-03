@@ -98,7 +98,7 @@ export function ChatSheetView(props: ChatSheetViewProps) {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: 'grey.50',
+          bgcolor: 'action.hover',
           px: 2,
           pt: 1,
           pb: 1,

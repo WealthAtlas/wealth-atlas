@@ -1,12 +1,16 @@
+import { CardSkeletons } from '@/app/components/common/CardSkeletons';
+import { EmptyState } from '@/app/components/common/EmptyState';
+import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Loan } from '@/domain/entities/loans/Loan';
 import { Add } from '@mui/icons-material';
-import { Alert, Box, Button, Fab, Grid, Paper, Typography } from '@mui/material';
+import { Box, Fab, Grid, Typography } from '@mui/material';
 import { LoanFormContainer } from '../../containers/loan/LoanFormContainer';
 import { LoanViewContainer } from '../../containers/loan/LoanViewContainer';
 import { UIUtils } from '../../utils/UIUtils';
 
 export interface LoansPageProps {
+  isLoading: boolean;
   loans: Loan[];
   showAddLoan: boolean;
   portfolioMetrics: {
@@ -23,6 +27,7 @@ export interface LoansPageProps {
 }
 
 export function LoansPage({
+  isLoading,
   loans,
   showAddLoan,
   portfolioMetrics,
@@ -87,14 +92,10 @@ export function LoansPage({
           </Box>
         </Box>
 
-        {portfolioMetrics.unratedCurrencies.length > 0 && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
-            Totals exclude loans in {portfolioMetrics.unratedCurrencies.join(', ')} — no exchange
-            rate set. Add one in Settings.
-          </Alert>
-        )}
+        <UnratedCurrencyAlert currencies={portfolioMetrics.unratedCurrencies} subject="Loans" />
 
         <Grid container spacing={3}>
+          {isLoading && <CardSkeletons />}
           {loans.map(loan => (
             <LoanViewContainer
               key={loan.id}
@@ -105,18 +106,14 @@ export function LoansPage({
           ))}
         </Grid>
 
-        {loans.length === 0 && (
-          <Paper elevation={2} sx={{ p: 4, textAlign: 'center', mt: 3 }}>
-            <Typography variant="h6" gutterBottom>
-              No loans found
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-              Track your loans and manage repayments effectively.
-            </Typography>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setShowAddLoan(true)}>
-              Add Your First Loan
-            </Button>
-          </Paper>
+        {!isLoading && loans.length === 0 && (
+          <EmptyState
+            title="No loans yet"
+            actionLabel="Add loan"
+            onAction={() => setShowAddLoan(true)}
+          >
+            Add a loan and its EMI schedule to see what you owe and what it costs.
+          </EmptyState>
         )}
 
         <Fab

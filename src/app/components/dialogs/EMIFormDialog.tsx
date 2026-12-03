@@ -138,7 +138,7 @@ export function EMIFormDialog({
 
         {/* Amount Display Helper */}
         {emi.amount > 0 && (
-          <Box sx={{ backgroundColor: 'grey.50', p: 2, borderRadius: 1 }}>
+          <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1 }}>
             <Typography variant="body2" color="text.secondary" gutterBottom>
               EMI Schedule Summary:
             </Typography>

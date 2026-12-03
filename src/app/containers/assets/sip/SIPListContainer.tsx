@@ -1,3 +1,4 @@
+import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
@@ -35,16 +36,30 @@ export function SIPListContainer({ open, asset, onClose }: SIPListContainerProps
     [assetService, reload, notify]
   );
 
+  const [confirmDelete, confirmDialog] = useConfirmDelete();
+  const confirmDeleteSIP = useCallback(
+    (id: number) =>
+      confirmDelete(
+        'Delete this SIP and its history?',
+        'Every transaction this SIP has generated is deleted with it. To stop future instalments and keep the history, edit the SIP and set an end date instead.',
+        () => void deleteSIP(id)
+      ),
+    [confirmDelete, deleteSIP]
+  );
+
   return (
-    <SIPListDialog
-      open={open}
-      asset={asset}
-      sips={sips}
-      showAddTransaction={showAddTransaction}
-      setShowAddTransaction={setShowAddTransaction}
-      deleteSIP={deleteSIP}
-      onClose={onClose}
-      refresh={reload}
-    />
+    <>
+      <SIPListDialog
+        open={open}
+        asset={asset}
+        sips={sips}
+        showAddTransaction={showAddTransaction}
+        setShowAddTransaction={setShowAddTransaction}
+        deleteSIP={confirmDeleteSIP}
+        onClose={onClose}
+        refresh={reload}
+      />
+      {confirmDialog}
+    </>
   );
 }

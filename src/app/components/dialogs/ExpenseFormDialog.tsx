@@ -191,10 +191,10 @@ export function ExpenseFormDialog({
         <Box
           sx={{
             p: 2,
-            bgcolor: 'grey.50',
+            bgcolor: 'action.hover',
             borderRadius: 1,
             border: '1px solid',
-            borderColor: 'grey.200',
+            borderColor: 'divider',
           }}
         >
           <Stack direction="row" alignItems="center" justifyContent="space-between">

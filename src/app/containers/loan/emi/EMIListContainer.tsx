@@ -1,3 +1,4 @@
+import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
@@ -35,16 +36,30 @@ export function EMIListContainer({ open, loan, onClose }: EMIListContainerProps)
     [loanService, reload, notify]
   );
 
+  const [confirmDelete, confirmDialog] = useConfirmDelete();
+  const confirmDeleteEMI = useCallback(
+    (id: number) =>
+      confirmDelete(
+        'Delete this EMI and its history?',
+        'Every payment this EMI has generated is deleted with it. To stop future instalments and keep the history, edit the EMI and set an end date instead.',
+        () => void deleteEMI(id)
+      ),
+    [confirmDelete, deleteEMI]
+  );
+
   return (
-    <EMIListDialog
-      open={open}
-      loan={loan}
-      emis={emis}
-      showAddTransaction={showAddTransaction}
-      setShowAddTransaction={setShowAddTransaction}
-      deleteEMI={deleteEMI}
-      onClose={onClose}
-      refresh={reload}
-    />
+    <>
+      <EMIListDialog
+        open={open}
+        loan={loan}
+        emis={emis}
+        showAddTransaction={showAddTransaction}
+        setShowAddTransaction={setShowAddTransaction}
+        deleteEMI={confirmDeleteEMI}
+        onClose={onClose}
+        refresh={reload}
+      />
+      {confirmDialog}
+    </>
   );
 }

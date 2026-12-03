@@ -1,3 +1,4 @@
+import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { ExpensesPage } from '@/app/components/pages/ExpensePage';
 import { useLoaded } from '@/app/utils/useLoaded';
@@ -28,6 +29,17 @@ export function ExpensesContainer() {
     [expenseService, loadExpenses, notify]
   );
 
+  const [confirmDelete, confirmDialog] = useConfirmDelete();
+  const confirmDeleteExpense = useCallback(
+    (id: number) =>
+      confirmDelete(
+        'Delete this expense?',
+        "It is removed from this month's totals. This cannot be undone.",
+        () => void deleteExpense(id)
+      ),
+    [confirmDelete, deleteExpense]
+  );
+
   // Expenses are reported in the currency they were paid in, so the page needs
   // the list of currencies rather than a base currency and a converter.
   const currencies = useMemo(() => expenseCurrencies(monthlyExpenses), [monthlyExpenses]);
@@ -39,9 +51,10 @@ export function ExpensesContainer() {
         currencies={currencies}
         showAddExpense={showAddExpense}
         setShowAddExpense={setShowAddExpense}
-        deleteExpense={deleteExpense}
+        deleteExpense={confirmDeleteExpense}
         refresh={loadExpenses}
       />
+      {confirmDialog}
     </>
   );
 }

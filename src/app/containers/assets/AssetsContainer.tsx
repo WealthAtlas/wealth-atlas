@@ -13,7 +13,7 @@ export function AssetsContainer() {
   const [showAddAsset, setShowAddAsset] = React.useState(false);
   const [showExportDialog, setShowExportDialog] = React.useState(false);
   const assetService = React.useMemo(() => new AssetService(), []);
-  const [assets, loadAssets] = useLoaded(
+  const [assets, loadAssets, isLoading] = useLoaded(
     useCallback(() => assetService.getAssets(), [assetService]),
     [],
     'assets'
@@ -40,6 +40,7 @@ export function AssetsContainer() {
   return (
     <>
       <AssetsPage
+        isLoading={isLoading}
         assets={assets}
         portfolioMetrics={portfolioMetrics}
         showAddAsset={showAddAsset}

@@ -360,7 +360,7 @@ export function LoanView({
               sx={{
                 bgcolor: alpha(theme.palette.primary.main, 0.1),
                 color: 'primary.main',
-                '&:hover': { bgcolor: 'primary.main', color: 'white' },
+                '&:hover': { bgcolor: 'primary.main', color: 'primary.contrastText' },
                 flex: 1,
                 borderRadius: 2,
                 py: 1,
@@ -379,7 +379,7 @@ export function LoanView({
               sx={{
                 bgcolor: alpha(theme.palette.secondary.main, 0.1),
                 color: 'secondary.main',
-                '&:hover': { bgcolor: 'secondary.main', color: 'white' },
+                '&:hover': { bgcolor: 'secondary.main', color: 'secondary.contrastText' },
                 flex: 1,
                 borderRadius: 2,
                 py: 1,

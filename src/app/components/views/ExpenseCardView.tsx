@@ -1,5 +1,5 @@
 import { CalendarToday, Category, Delete, Edit } from '@mui/icons-material';
-import { Box, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Box, Chip, IconButton, Stack, Tooltip, Typography, alpha, Theme } from '@mui/material';
 import { Expense } from '../../../domain/entities/expenses/Expense';
 import { ExpenseFormContainer } from '../../containers/expense/ExpenseFormContainer';
 import { UIUtils } from '../../utils/UIUtils';
@@ -103,9 +103,9 @@ export function ExpenseCardView({
                 onClick={() => setShowExpenseEdit(true)}
                 aria-label="edit expense"
                 sx={{
-                  backgroundColor: 'primary.50',
+                  bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.08),
                   '&:hover': {
-                    backgroundColor: 'primary.100',
+                    bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.14),
                     transform: 'scale(1.1)',
                   },
                 }}
@@ -120,9 +120,9 @@ export function ExpenseCardView({
                 aria-label="delete expense"
                 color="error"
                 sx={{
-                  backgroundColor: 'error.50',
+                  bgcolor: (theme: Theme) => alpha(theme.palette.error.main, 0.08),
                   '&:hover': {
-                    backgroundColor: 'error.100',
+                    bgcolor: (theme: Theme) => alpha(theme.palette.error.main, 0.14),
                     transform: 'scale(1.1)',
                   },
                 }}

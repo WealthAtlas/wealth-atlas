@@ -1,3 +1,4 @@
+import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { DecisionDraft, DecisionJournalPage } from '@/app/components/pages/DecisionJournalPage';
@@ -158,21 +159,35 @@ export function DecisionJournalContainer() {
     [journalService, load, notify]
   );
 
+  const [confirmDelete, confirmDialog] = useConfirmDelete();
+  const confirmOnDelete = useCallback(
+    (id: number) =>
+      confirmDelete(
+        'Delete this journal entry?',
+        'The decision and its review notes are deleted. This cannot be undone.',
+        () => void onDelete(id)
+      ),
+    [confirmDelete, onDelete]
+  );
+
   return (
-    <DecisionJournalPage
-      entries={entries}
-      summary={summary}
-      categories={Object.values(AssetCategory)}
-      draft={draft}
-      draftIssues={draftIssues}
-      isSaving={isSaving}
-      isLoading={isLoading}
-      currency={baseCurrency}
-      evidencePreview={evidencePreview}
-      onDraftChange={(field, value) => setDraft(current => ({ ...current, [field]: value }))}
-      onRecord={onRecord}
-      onDelete={onDelete}
-      onBack={() => navigate('/dashboard')}
-    />
+    <>
+      <DecisionJournalPage
+        entries={entries}
+        summary={summary}
+        categories={Object.values(AssetCategory)}
+        draft={draft}
+        draftIssues={draftIssues}
+        isSaving={isSaving}
+        isLoading={isLoading}
+        currency={baseCurrency}
+        evidencePreview={evidencePreview}
+        onDraftChange={(field, value) => setDraft(current => ({ ...current, [field]: value }))}
+        onRecord={onRecord}
+        onDelete={confirmOnDelete}
+        onBack={() => navigate('/dashboard')}
+      />
+      {confirmDialog}
+    </>
   );
 }

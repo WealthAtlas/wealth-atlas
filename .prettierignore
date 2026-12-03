@@ -29,3 +29,6 @@ Thumbs.db
 # Coverage reports
 coverage/
 *.lcov
+
+# Hand-wrapped prose; the format script only covers source files.
+*.md

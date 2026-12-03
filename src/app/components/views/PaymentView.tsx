@@ -95,7 +95,7 @@ export function PaymentView({
       <TableRow
         key={payment.id}
         sx={{
-          '&:hover': { backgroundColor: 'grey.50' },
+          '&:hover': { bgcolor: 'action.hover' },
           borderLeft: `4px solid`,
           borderLeftColor: 'success.main',
         }}

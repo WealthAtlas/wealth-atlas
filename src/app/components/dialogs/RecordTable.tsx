@@ -25,7 +25,7 @@ export function RecordTable({
     <TableContainer component={Paper} variant="outlined">
       <Table size="small">
         <TableHead>
-          <TableRow sx={{ backgroundColor: 'grey.50' }}>
+          <TableRow sx={{ bgcolor: 'action.hover' }}>
             {columns.map(({ label, align }) => (
               <TableCell key={label} align={align ?? 'left'} sx={{ fontWeight: 'bold' }}>
                 {label}
