@@ -174,13 +174,11 @@ export class AssetService {
   }
 
   public async getAssets(): Promise<Asset[]> {
-    const assets = (await this.assetRepository.getAll()).sort((a, b) => {
-      if (a.manualValue !== undefined && b.manualValue !== undefined) {
-        return b.manualValue - a.manualValue;
-      } else {
-        return a.name.localeCompare(b.name);
-      }
-    });
+    // By name: the old "by manual value when both have one" rule was not a
+    // consistent order, so the list could shuffle between loads.
+    const assets = (await this.assetRepository.getAll()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
     return Promise.all(
       assets.map(async asset => {
         return this.toAsset(asset);

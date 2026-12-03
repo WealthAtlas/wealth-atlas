@@ -1,0 +1,249 @@
+import { UIUtils } from '@/app/utils/UIUtils';
+import { Asset } from '@/domain/entities/assets/Asset';
+import { VALUE_MODEL_LABELS } from '@/domain/entities/assets/ValueModel';
+import { Currency } from '@/domain/entities/shared/Currency';
+import {
+  Box,
+  Card,
+  CardActionArea,
+  Link,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TableSortLabel,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import { Fragment } from 'react';
+
+export type AssetSortKey = 'name' | 'value' | 'invested' | 'gain' | 'irr';
+
+export interface AssetSort {
+  key: AssetSortKey;
+  direction: 'asc' | 'desc';
+}
+
+export interface AssetGroup {
+  category: string;
+  assets: Asset[];
+  /** The group's value in the base currency. */
+  totalValue: number;
+}
+
+export interface AssetTableViewProps {
+  groups: AssetGroup[];
+  baseCurrency: Currency;
+  sort: AssetSort;
+  onSort: (key: AssetSortKey) => void;
+  onOpen: (id: number) => void;
+}
+
+const COLUMNS: { key: AssetSortKey; label: string; numeric: boolean }[] = [
+  { key: 'name', label: 'Asset', numeric: false },
+  { key: 'value', label: 'Value', numeric: true },
+  { key: 'invested', label: 'Invested', numeric: true },
+  { key: 'gain', label: 'Gain', numeric: true },
+  { key: 'irr', label: 'IRR', numeric: true },
+];
+
+function gainColor(value: number | undefined) {
+  if (!value) return 'text.secondary';
+  return value > 0 ? 'success.main' : 'error.main';
+}
+
+function money(amount: number | undefined, currency: Currency) {
+  return amount === undefined ? '—' : UIUtils.formatCurrency(amount, currency);
+}
+
+function Gain({ asset }: { asset: Asset }) {
+  const gain = asset.getProfitLoss();
+  const percent = asset.getReturnPercent();
+  return (
+    <>
+      <Typography variant="body2" color={gainColor(gain)}>
+        {money(gain, asset.currency)}
+      </Typography>
+      {percent !== undefined && (
+        <Typography variant="caption" color="text.secondary">
+          {UIUtils.formatPercentage(percent)}
+        </Typography>
+      )}
+    </>
+  );
+}
+
+/**
+ * Holdings grouped by category. Each figure is in the asset's own currency;
+ * only the group totals are converted, so a row never shows a rate's guess.
+ */
+export function AssetTableView({
+  groups,
+  baseCurrency,
+  sort,
+  onSort,
+  onOpen,
+}: AssetTableViewProps) {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+
+  if (!isDesktop) {
+    return (
+      <Stack spacing={3}>
+        {groups.map(group => (
+          <Box key={group.category}>
+            <GroupHeading group={group} baseCurrency={baseCurrency} />
+            <Card>
+              {group.assets.map((asset, index) => (
+                <CardActionArea
+                  key={asset.id}
+                  onClick={() => onOpen(asset.id!)}
+                  sx={{
+                    px: 2,
+                    py: 1.5,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: 2,
+                    borderTop: index === 0 ? 0 : 1,
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" fontWeight={600} noWrap>
+                      {asset.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {VALUE_MODEL_LABELS[asset.valueModel]}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                    <Typography variant="body2" fontWeight={600}>
+                      {money(asset.getValue(), asset.currency)}
+                    </Typography>
+                    <Typography variant="caption" color={gainColor(asset.getProfitLoss())}>
+                      {UIUtils.formatPercentage(asset.getReturnPercent())}
+                    </Typography>
+                  </Box>
+                </CardActionArea>
+              ))}
+            </Card>
+          </Box>
+        ))}
+      </Stack>
+    );
+  }
+
+  return (
+    <Card>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              {COLUMNS.map(column => (
+                <TableCell
+                  key={column.key}
+                  align={column.numeric ? 'right' : 'left'}
+                  sortDirection={sort.key === column.key ? sort.direction : false}
+                >
+                  <TableSortLabel
+                    active={sort.key === column.key}
+                    direction={sort.key === column.key ? sort.direction : 'asc'}
+                    onClick={() => onSort(column.key)}
+                  >
+                    {column.label}
+                  </TableSortLabel>
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {groups.map(group => (
+              <Fragment key={group.category}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
+                  <TableCell colSpan={COLUMNS.length} sx={{ py: 1 }}>
+                    <GroupHeading group={group} baseCurrency={baseCurrency} />
+                  </TableCell>
+                </TableRow>
+                {group.assets.map(asset => (
+                  <TableRow
+                    key={asset.id}
+                    hover
+                    onClick={() => onOpen(asset.id!)}
+                    sx={{ cursor: 'pointer' }}
+                  >
+                    <TableCell>
+                      {/* The row is the pointer target; the link is the keyboard one. */}
+                      <Link
+                        component="button"
+                        variant="body2"
+                        underline="hover"
+                        color="text.primary"
+                        fontWeight={600}
+                        onClick={event => {
+                          event.stopPropagation();
+                          onOpen(asset.id!);
+                        }}
+                        sx={{ textAlign: 'left' }}
+                      >
+                        {asset.name}
+                      </Link>
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {VALUE_MODEL_LABELS[asset.valueModel]}
+                        {asset.currency !== baseCurrency && ` · ${asset.currency}`}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Typography variant="body2" fontWeight={600}>
+                        {money(asset.getValue(), asset.currency)}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="right">
+                      {money(asset.getTotalInvestedAmount(), asset.currency)}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Gain asset={asset} />
+                    </TableCell>
+                    <TableCell align="right">
+                      <Typography variant="body2" color={gainColor(asset.getIRR())}>
+                        {asset.getIRR() === undefined
+                          ? '—'
+                          : UIUtils.formatPercentage(asset.getIRR())}
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </Fragment>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Card>
+  );
+}
+
+function GroupHeading({ group, baseCurrency }: { group: AssetGroup; baseCurrency: Currency }) {
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        mb: { xs: 1, md: 0 },
+      }}
+    >
+      <Typography variant="subtitle2" component="h2">
+        {group.category}{' '}
+        <Typography component="span" variant="caption" color="text.secondary">
+          {group.assets.length}
+        </Typography>
+      </Typography>
+      <Typography variant="subtitle2">
+        {UIUtils.formatCurrency(group.totalValue, baseCurrency)}
+      </Typography>
+    </Box>
+  );
+}

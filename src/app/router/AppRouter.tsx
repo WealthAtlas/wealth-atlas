@@ -1,5 +1,6 @@
 import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import { MainContainer } from '../containers/MainContainer';
+import { AssetDetailContainer } from '../containers/assets/AssetDetailContainer';
 import { AssetsContainer } from '../containers/assets/AssetsContainer';
 import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
 import { ExpensesContainer } from '../containers/expense/ExpensesContainer';
@@ -20,6 +21,7 @@ export function AppRouter() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardContainer />} />
           <Route path="assets" element={<AssetsContainer />} />
+          <Route path="assets/:id" element={<AssetDetailContainer />} />
           <Route path="expenses" element={<ExpensesContainer />} />
           <Route path="loans" element={<LoansContainer />} />
           <Route path="goals" element={<GoalsContainer />} />

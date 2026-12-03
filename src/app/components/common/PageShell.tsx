@@ -1,4 +1,4 @@
-import { Add } from '@mui/icons-material';
+import { Add, ArrowBack } from '@mui/icons-material';
 import { Box, Button, Fab, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { ReactNode } from 'react';
 
@@ -14,11 +14,20 @@ export interface PageShellProps {
    * scrolls away.
    */
   primaryAction?: { label: string; onClick: () => void };
+  /** For a detail page: a link back to the list it was opened from. */
+  parent?: { label: string; onClick: () => void };
   children: ReactNode;
 }
 
 /** The frame every page sits in: one h1, its actions, and a readable max width. */
-export function PageShell({ title, subtitle, actions, primaryAction, children }: PageShellProps) {
+export function PageShell({
+  title,
+  subtitle,
+  actions,
+  primaryAction,
+  parent,
+  children,
+}: PageShellProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -43,7 +52,17 @@ export function PageShell({ title, subtitle, actions, primaryAction, children }:
         }}
       >
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="h4" component="h1">
+          {parent && (
+            <Button
+              size="small"
+              startIcon={<ArrowBack />}
+              onClick={parent.onClick}
+              sx={{ ml: -1, mb: 0.5, color: 'text.secondary' }}
+            >
+              {parent.label}
+            </Button>
+          )}
+          <Typography variant="h4" component="h1" sx={{ overflowWrap: 'anywhere' }}>
             {title}
           </Typography>
           {subtitle && (

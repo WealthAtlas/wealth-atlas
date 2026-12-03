@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Currency } from '../shared/Currency';
 import { Asset, IAsset, needsScriptExecution } from './Asset';
-import { Investment, InvestmentType } from './Investment';
+import { Investment, InvestmentType, summariseTransactions } from './Investment';
 import { ValueModel } from './ValueModel';
 
 const BASE: IAsset = {
@@ -316,5 +316,54 @@ describe('a market-based asset valued by script', () => {
     });
 
     expect(asset.getValueOn(daysAgo(10))).toBe(0);
+  });
+});
+
+describe('Asset detail figures', () => {
+  const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+  it('lists transactions newest first without reordering the entity', () => {
+    const older = tx(InvestmentType.BUY, 1, 100, day('2024-01-01'));
+    const newer = tx(InvestmentType.SELL, 1, 120, day('2024-06-01'));
+    const asset = assetWith([older, newer]);
+    expect(asset.getTransactions()).toEqual([newer, older]);
+    expect(asset.getInvestments(day('2025-01-01'), false)).toEqual([older, newer]);
+  });
+
+  it('measures maturity progress from the first investment', () => {
+    const asset = new Asset({
+      ...BASE,
+      valueModel: ValueModel.FIXED_INCOME,
+      interestRate: 7,
+      maturityDate: day('2025-01-01'),
+      investments: [tx(InvestmentType.BUY, 0, 1000, day('2023-01-01'))],
+      sips: [],
+    });
+    expect(asset.getMaturityProgress(day('2024-01-01'))).toBeCloseTo(50, 0);
+    expect(asset.getMaturityProgress(day('2026-01-01'))).toBe(100);
+  });
+
+  it('has no maturity progress before anything is invested', () => {
+    const asset = new Asset({
+      ...BASE,
+      maturityDate: day('2025-01-01'),
+      investments: [],
+      sips: [],
+    });
+    expect(asset.getMaturityProgress(day('2024-01-01'))).toBeUndefined();
+  });
+
+  it('gives no return percent with nothing invested', () => {
+    expect(assetWith([]).getReturnPercent()).toBeUndefined();
+  });
+
+  it('summarises buys and sells gross', () => {
+    expect(
+      summariseTransactions([
+        tx(InvestmentType.BUY, 1, 100),
+        tx(InvestmentType.BUY, 1, 50),
+        tx(InvestmentType.SELL, 1, 70),
+      ])
+    ).toEqual({ buys: 2, sells: 1, bought: 150, sold: 70 });
   });
 });

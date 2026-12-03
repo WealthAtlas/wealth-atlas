@@ -133,6 +133,37 @@ export class Asset implements IAsset {
     return this.getValueOn(new Date());
   }
 
+  /** The gain as a percent of the net amount invested; undefined with no value or nothing in. */
+  public getReturnPercent(): number | undefined {
+    const invested = this.getTotalInvestedAmount();
+    const profitLoss = this.getProfitLoss();
+    if (profitLoss === undefined || invested <= 0) return undefined;
+    return (profitLoss / invested) * 100;
+  }
+
+  /** Every recorded transaction, newest first. Scheduled SIP instalments not yet due are not here. */
+  public getTransactions(): Investment[] {
+    return [...this.investments].sort((a, b) => b.date.getTime() - a.date.getTime());
+  }
+
+  public getSIPs(): SIP[] {
+    return [...this.sips];
+  }
+
+  /**
+   * How far `on` is from the first investment to maturity, 0–100. Undefined
+   * without a maturity date or before anything is invested — there is no start
+   * to measure from.
+   */
+  public getMaturityProgress(on: Date): number | undefined {
+    if (!this.maturityDate) return undefined;
+    const start = this.getInvestments(on, false)[0]?.date;
+    if (!start) return undefined;
+    const span = this.maturityDate.getTime() - start.getTime();
+    if (span <= 0) return 100;
+    return Math.max(0, Math.min(100, ((on.getTime() - start.getTime()) / span) * 100));
+  }
+
   public getValueOn(date: Date, includeFutureInvestments: boolean = false): number | undefined {
     switch (this.valueModel) {
       case ValueModel.MARKET_BASED: {

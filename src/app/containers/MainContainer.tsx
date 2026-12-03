@@ -6,12 +6,17 @@ import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ChatContainer } from './chat/ChatContainer';
 
-/** The page that shows each kind of record a reply can link to. */
-const PATH_FOR_LINK: Record<LinkTarget['kind'], string> = {
-  asset: '/assets',
-  loan: '/loans',
-  goal: '/goals',
-};
+/** The page that shows a record a reply links to: its own page where it has one. */
+function pathForLink(target: LinkTarget): string {
+  switch (target.kind) {
+    case 'asset':
+      return `/assets/${target.id}`;
+    case 'loan':
+      return '/loans';
+    case 'goal':
+      return '/goals';
+  }
+}
 
 /**
  * The shell every route renders inside: navigation, the routed page, and the
@@ -29,7 +34,7 @@ export function MainContainer() {
   /** A record named in a reply: show its page. The side panel stays open beside it; the sheet would cover it. */
   const handleChatNavigate = (target: LinkTarget) => {
     if (!isDesktop) setChatOpen(false);
-    navigate(PATH_FOR_LINK[target.kind]);
+    navigate(pathForLink(target));
   };
 
   return (

@@ -60,3 +60,26 @@ export class Investment implements IInvestment {
     return this.totalAmount / (this.quantity || 1);
   }
 }
+
+export interface TransactionSummary {
+  buys: number;
+  sells: number;
+  /** Gross amount bought, before sells. */
+  bought: number;
+  /** Gross amount sold. */
+  sold: number;
+}
+
+export function summariseTransactions(investments: Investment[]): TransactionSummary {
+  const summary: TransactionSummary = { buys: 0, sells: 0, bought: 0, sold: 0 };
+  for (const investment of investments) {
+    if (investment.type === InvestmentType.BUY) {
+      summary.buys++;
+      summary.bought += investment.totalAmount;
+    } else {
+      summary.sells++;
+      summary.sold += investment.totalAmount;
+    }
+  }
+  return summary;
+}
