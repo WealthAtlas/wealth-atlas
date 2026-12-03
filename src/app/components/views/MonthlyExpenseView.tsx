@@ -99,7 +99,7 @@ function CurrencyBreakdown({
       </Box>
 
       <Grid container spacing={2} sx={{ mb: 2 }}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <Box sx={{ textAlign: 'center' }}>
             <Typography variant="h5" fontWeight="bold" color="success.main">
               {UIUtils.formatCurrency(totals.essential, totals.currency)}
@@ -109,7 +109,7 @@ function CurrencyBreakdown({
             </Typography>
           </Box>
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <Box sx={{ textAlign: 'center' }}>
             <Typography variant="h5" fontWeight="bold" color="warning.main">
               {UIUtils.formatCurrency(totals.nonEssential, totals.currency)}
@@ -199,7 +199,7 @@ function CurrencySummaryCards({
 
   return (
     <Grid container spacing={2} sx={{ mb: 3 }}>
-      <Grid item xs={12} sm={4}>
+      <Grid size={{ xs: 12, sm: 4 }}>
         <Paper
           elevation={2}
           sx={{
@@ -219,7 +219,7 @@ function CurrencySummaryCards({
           </Typography>
         </Paper>
       </Grid>
-      <Grid item xs={12} sm={4}>
+      <Grid size={{ xs: 12, sm: 4 }}>
         <Paper
           elevation={2}
           sx={{
@@ -239,7 +239,7 @@ function CurrencySummaryCards({
           </Typography>
         </Paper>
       </Grid>
-      <Grid item xs={12} sm={4}>
+      <Grid size={{ xs: 12, sm: 4 }}>
         <Paper
           elevation={2}
           sx={{

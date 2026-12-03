@@ -301,7 +301,7 @@ export function AssetView({
         {/* Financial Performance Section */}
         <StatusPanel tone={performanceStatus.color}>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Metric
                 label="Current Value"
                 variant="h5"
@@ -315,7 +315,7 @@ export function AssetView({
                 {UIUtils.formatCurrency(currentValue, asset.currency)}
               </Metric>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Metric
                 label="Total Gain/Loss"
                 variant="h6"
@@ -335,14 +335,14 @@ export function AssetView({
 
         {/* Key Metrics Grid */}
         <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={6} sm={4}>
+          <Grid size={{ xs: 6, sm: 4 }}>
             <Metric label="Total Invested">
               {UIUtils.formatCurrency(totalInvested, asset.currency)}
             </Metric>
           </Grid>
 
           {hasHoldings && (
-            <Grid item xs={6} sm={4}>
+            <Grid size={{ xs: 6, sm: 4 }}>
               <Metric label="Holdings">
                 {currentHoldings!.toLocaleString()}
                 {asset.valueModel === ValueModel.MARKET_BASED ? ' units' : ''}
@@ -351,7 +351,7 @@ export function AssetView({
           )}
 
           {irr !== undefined && (
-            <Grid item xs={6} sm={4}>
+            <Grid size={{ xs: 6, sm: 4 }}>
               <Metric
                 label="IRR (Annual)"
 
@@ -366,7 +366,7 @@ export function AssetView({
 
           {/* Asset-specific metrics */}
           {asset.valueModel === ValueModel.FIXED_INCOME && asset.interestRate && (
-            <Grid item xs={6} sm={4}>
+            <Grid size={{ xs: 6, sm: 4 }}>
               <Metric label="Interest Rate">{asset.interestRate}% p.a.</Metric>
             </Grid>
           )}

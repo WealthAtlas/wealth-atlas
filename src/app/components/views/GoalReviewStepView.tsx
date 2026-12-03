@@ -27,7 +27,7 @@ export function GoalReviewStepView({
       </Typography>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card variant="outlined">
             <CardContent>
               <Typography variant="h6" color="primary" gutterBottom>
@@ -43,7 +43,7 @@ export function GoalReviewStepView({
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card variant="outlined">
             <CardContent>
               <Typography variant="body2" color="text.secondary" gutterBottom>
@@ -83,7 +83,7 @@ export function GoalReviewStepView({
           </Box>
 
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <Typography variant="body2" color="text.secondary">
                 Current Allocated Value
               </Typography>
@@ -92,7 +92,7 @@ export function GoalReviewStepView({
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <Typography variant="body2" color="text.secondary">
                 Remaining Needed
               </Typography>
@@ -103,7 +103,7 @@ export function GoalReviewStepView({
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={4}>
+            <Grid size={{ xs: 12, sm: 4 }}>
               <Typography variant="body2" color="text.secondary">
                 Suggested Monthly SIP
               </Typography>

@@ -98,7 +98,7 @@ export function DashboardPage({
 
       {/* Wealth Summary Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} md={6} lg={3}>
+        <Grid size={{ xs: 12, md: 6, lg: 3 }}>
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
@@ -114,7 +114,7 @@ export function DashboardPage({
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={6} lg={3}>
+        <Grid size={{ xs: 12, md: 6, lg: 3 }}>
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
@@ -130,7 +130,7 @@ export function DashboardPage({
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={6} lg={3}>
+        <Grid size={{ xs: 12, md: 6, lg: 3 }}>
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
@@ -152,7 +152,7 @@ export function DashboardPage({
           </Card>
         </Grid>
 
-        <Grid item xs={12} md={6} lg={3}>
+        <Grid size={{ xs: 12, md: 6, lg: 3 }}>
           <Card>
             <CardContent>
               <Typography color="text.secondary" gutterBottom>
@@ -191,7 +191,7 @@ export function DashboardPage({
       {/* Charts Grid */}
       <Grid container spacing={3}>
         {/* Monthly Investment Chart */}
-        <Grid item xs={12} lg={6}>
+        <Grid size={{ xs: 12, lg: 6 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -248,7 +248,7 @@ export function DashboardPage({
         </Grid>
 
         {/* Asset Category Pie Chart */}
-        <Grid item xs={12} lg={6}>
+        <Grid size={{ xs: 12, lg: 6 }}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -293,7 +293,7 @@ export function DashboardPage({
         </Grid>
 
         {/* Timeline Chart */}
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Card>
             <CardContent>
               <Typography variant="h6" gutterBottom>
@@ -361,7 +361,7 @@ export function DashboardPage({
       {/* Loan Information if exists */}
       {metrics.totalLoanAmount > 0 && (
         <Grid container spacing={3} sx={{ mt: 2 }}>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Card
               sx={{
                 bgcolor: theme.palette.warning.light,

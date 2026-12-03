@@ -51,7 +51,7 @@ export function LoanFormDialog({
       onSubmit={onSubmit}
     >
       <Grid container spacing={2} sx={{ mt: 1 }}>
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             label="Loan Name"
             value={loan.name}
@@ -63,7 +63,7 @@ export function LoanFormDialog({
           />
         </Grid>
 
-        <Grid item xs={12}>
+        <Grid size={12}>
           <TextField
             label="Description"
             value={loan.description}
@@ -74,7 +74,7 @@ export function LoanFormDialog({
           />
         </Grid>
 
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField
             label="Principal Amount"
             value={UIUtils.formatNumberInput(loan.principalAmount.toString(), loan.currency)}
@@ -86,7 +86,7 @@ export function LoanFormDialog({
           />
         </Grid>
 
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <FormControl fullWidth required>
             <InputLabel>Currency</InputLabel>
             <Select
@@ -103,7 +103,7 @@ export function LoanFormDialog({
           </FormControl>
         </Grid>
 
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField
             label="Start Date"
             type="date"

@@ -75,13 +75,7 @@ export function StatusCard({
       };
 
   return (
-    <Grid
-      item
-      xs={12}
-      sm={wide ? undefined : 6}
-      md={wide ? undefined : 4}
-      lg={wide ? 6 : undefined}
-    >
+    <Grid size={wide ? { xs: 12, lg: 6 } : { xs: 12, sm: 6, md: 4 }}>
       <Card elevation={wide ? 2 : 3} sx={{ height: '100%', overflow: 'hidden', ...cardSx }}>
         <Box
           sx={{

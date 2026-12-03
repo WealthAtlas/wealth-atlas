@@ -261,7 +261,7 @@ export function LoanView({
           </Box>
 
           <Grid container spacing={2}>
-            <Grid item xs={6}>
+            <Grid size={6}>
               <Metric
                 label="Outstanding Principal"
                 variant="h6"
@@ -273,7 +273,7 @@ export function LoanView({
                 {UIUtils.formatCurrency(outstandingPrincipal, loan.currency)}
               </Metric>
             </Grid>
-            <Grid item xs={6}>
+            <Grid size={6}>
               <Metric label="Total Paid" variant="h6" fontWeight={700} color="success.main">
                 {UIUtils.formatCurrency(totalPaid, loan.currency)}
               </Metric>
@@ -283,35 +283,35 @@ export function LoanView({
 
         {/* Key Financial Metrics */}
         <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric label="Principal Amount">
               {UIUtils.formatCurrency(loan.principalAmount, loan.currency)}
             </Metric>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric label="Interest Amount" color="warning.main">
               {UIUtils.formatCurrency(loan.getInterestAmount(), loan.currency)}
             </Metric>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric label="Remaining Repayments">
               {UIUtils.formatCurrency(loan.getOutstandingAmount(), loan.currency)}
             </Metric>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric label="Start Date" fontWeight={500}>
               {UIUtils.formatDate(loan.startDate)}
             </Metric>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric label="Payments Made">{loan.payments.length}</Metric>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric
               label="IRR (Annual)"
 
@@ -321,7 +321,7 @@ export function LoanView({
             </Metric>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Metric label="Interest Rate (Overall)" color="warning.main">
               {UIUtils.formatPercentage(loan.getOverallInterestRate())}
             </Metric>

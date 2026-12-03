@@ -32,7 +32,7 @@ export function GoalBasicsStepView({
 
   return (
     <Grid container spacing={3}>
-      <Grid item xs={12}>
+      <Grid size={12}>
         <TextField
           autoFocus
           margin="dense"
@@ -48,7 +48,7 @@ export function GoalBasicsStepView({
         />
       </Grid>
 
-      <Grid item xs={12} sm={6}>
+      <Grid size={{ xs: 12, sm: 6 }}>
         <TextField
           margin="dense"
           label="Target Amount (Today's Value)"
@@ -62,7 +62,7 @@ export function GoalBasicsStepView({
         />
       </Grid>
 
-      <Grid item xs={12} sm={6}>
+      <Grid size={{ xs: 12, sm: 6 }}>
         <FormControl fullWidth variant="outlined" margin="dense">
           <InputLabel>Currency</InputLabel>
           <Select
@@ -79,7 +79,7 @@ export function GoalBasicsStepView({
         </FormControl>
       </Grid>
 
-      <Grid item xs={12} sm={6}>
+      <Grid size={{ xs: 12, sm: 6 }}>
         <TextField
           margin="dense"
           label="Target Date"
@@ -94,7 +94,7 @@ export function GoalBasicsStepView({
         />
       </Grid>
 
-      <Grid item xs={12} sm={6}>
+      <Grid size={{ xs: 12, sm: 6 }}>
         <TextField
           margin="dense"
           label="Expected Inflation Rate (%)"
@@ -110,7 +110,7 @@ export function GoalBasicsStepView({
       </Grid>
 
       {metrics.yearsToGoal > 0 && (
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Card
             variant="outlined"
             sx={{ backgroundColor: 'info.main', color: 'info.contrastText' }}
