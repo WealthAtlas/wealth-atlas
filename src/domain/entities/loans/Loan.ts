@@ -13,6 +13,34 @@ export interface ILoan {
   startDate: Date;
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The balance left right after the last of `payments`, for a loan of
+ * `principal` drawn on `startDate` that accrues at `annualRatePercent`.
+ *
+ * `payments` are already in date order. Interest compounds daily-exact on the
+ * balance between one payment and the next: (1 + rate/100)^(days/365).
+ * Do NOT clamp at zero inside the walk: the rate solver bisects on this, and
+ * needs a balance that keeps falling (past zero) as payments outweigh interest.
+ */
+function balanceAfter(
+  principal: number,
+  startDate: Date,
+  annualRatePercent: number,
+  payments: { date: Date; amount: number }[]
+): number {
+  const growth = 1 + annualRatePercent / 100;
+  let balance = principal;
+  let from = startDate.getTime();
+  for (const payment of payments) {
+    const days = Math.max(0, payment.date.getTime() - from) / MS_PER_DAY;
+    balance = balance * Math.pow(growth, days / 365) - payment.amount;
+    from = Math.max(from, payment.date.getTime());
+  }
+  return balance;
+}
+
 export class Loan implements ILoan {
   public readonly id: number | undefined;
   public readonly name: string;
@@ -79,6 +107,53 @@ export class Loan implements ILoan {
 
   public getOutstandingAmount(): number {
     return this.getTotalAmount() - this.getPaidAmount();
+  }
+
+  /**
+   * What is still owed today: the principal, grown at the loan's own rate and
+   * reduced by every payment actually made. This — not `getOutstandingAmount`,
+   * which still includes interest not yet charged — is what net worth subtracts.
+   *
+   * The rate comes from the EMI schedule alone, so a manual prepayment lowers the
+   * balance instead of being read as a cheaper loan. A loan whose schedule does
+   * not yet repay its principal has no rate to grow at; it owes principal − paid.
+   */
+  public getOutstandingPrincipal(): number {
+    const today = utcToday();
+    const paid = this.payments.filter(payment => payment.date <= today);
+    const rate = this.getScheduleRate();
+    const balance =
+      rate === undefined
+        ? this.principalAmount - paid.reduce((sum, payment) => sum + payment.amount, 0)
+        : balanceAfter(this.principalAmount, this.startDate, rate, paid);
+    // To the cent: the solved rate leaves float dust at the end of a schedule.
+    return Math.max(0, Math.round(balance * 100) / 100);
+  }
+
+  /**
+   * The annual rate (percent) at which walking the full EMI schedule ends at
+   * exactly zero — solved from the walk itself rather than taken from `getIRR()`,
+   * whose under-a-year rule would leave a balance where the schedule says none.
+   * `undefined` when the schedule does not repay the principal.
+   */
+  private getScheduleRate(): number | undefined {
+    const schedule = this.emis
+      .flatMap(emi => emi.getAllOccurrences())
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    const remaining = (rate: number) =>
+      balanceAfter(this.principalAmount, this.startDate, rate, schedule);
+
+    if (schedule.length === 0 || remaining(0) > 0) return undefined;
+    // The remaining balance rises with the rate, so bracket the root and bisect.
+    let low = 0;
+    let high = 100;
+    while (remaining(high) < 0 && high < 1e6) high *= 2;
+    for (let i = 0; i < 200; i++) {
+      const mid = (low + high) / 2;
+      if (remaining(mid) < 0) low = mid;
+      else high = mid;
+    }
+    return (low + high) / 2;
   }
 
   public getInterestAmount(): number {

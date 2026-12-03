@@ -1,14 +1,14 @@
 import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { useCallback, useMemo, useState } from 'react';
-import { ILoan } from '../../../../domain/entities/loans/Loan';
+import { Loan } from '../../../../domain/entities/loans/Loan';
 import { LoanService } from '../../../../domain/services/LoanService';
 import { Logger } from '../../../../domain/utils/Logger';
 import { PaymentListDialog } from '../../../components/dialogs/PaymentListDialog';
 
 export interface PaymentListContainerProps {
   open: boolean;
-  loan: ILoan;
+  loan: Loan;
   onClose: () => void;
 }
 
@@ -20,6 +20,13 @@ export function PaymentListContainer({ open, loan, onClose }: PaymentListContain
     useCallback(() => loanService.getPaymentsByLoan(loan.id!), [loanService, loan.id]),
     [],
     'payments'
+  );
+
+  // The loan as of the live payment list, so its balance moves as payments are
+  // added or removed here rather than only after the dialog closes.
+  const currentLoan = useMemo(
+    () => new Loan({ ...loan, payments, emis: loan.emis }),
+    [loan, payments]
   );
 
   const deletePayment = useCallback(
@@ -38,7 +45,7 @@ export function PaymentListContainer({ open, loan, onClose }: PaymentListContain
   return (
     <PaymentListDialog
       open={open}
-      loan={loan}
+      loan={currentLoan}
       payments={payments}
       showAddTransaction={showAddTransaction}
       setShowAddTransaction={setShowAddTransaction}

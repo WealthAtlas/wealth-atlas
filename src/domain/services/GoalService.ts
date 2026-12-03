@@ -6,6 +6,7 @@ import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { Allocation } from '../entities/goals/Allocation';
 import { Goal, IGoal } from '../entities/goals/Goal';
 import { AssetService } from './AssetService';
+import { validateGoalAllocations } from '../validation/EntityValidators';
 
 /**
  * Progress for one goal, every figure in the base currency.
@@ -48,7 +49,10 @@ export interface GoalPortfolioTotals {
 /** Sum of each allocation's share of its asset's value, converted to base. */
 function allocatedValue(goal: Goal, converter: CurrencyConverter, on?: Date): number {
   return goal.allocations.reduce((sum, allocation) => {
-    const assetValue = (on ? allocation.asset.getValueOn(on) : allocation.asset.getValue()) || 0;
+    // A projection counts the SIP instalments still to come before `on`: a goal
+    // funded mostly by future contributions otherwise reads as badly short.
+    const assetValue =
+      (on ? allocation.asset.getValueOn(on, true) : allocation.asset.getValue()) || 0;
     const share = (assetValue * allocation.allocationPercentage) / 100;
     return sum + converter.toBase(share, allocation.asset.currency);
   }, 0);
@@ -127,12 +131,32 @@ export class GoalService {
   ): Promise<Goal> {
     // One transaction: a half-saved goal would be created a second time on retry.
     const createdGoal = await withTransaction(async () => {
+      await this.checkAllocations(undefined, assetAllocations);
       const created = await this.goalRepository.create(goal);
       await this.createAllocations(created.id!, assetAllocations);
       return created;
     });
 
     return await this.toGoal(createdGoal);
+  }
+
+  /** Refuses allocations that would claim more than all of an asset across goals. */
+  private async checkAllocations(
+    goalId: number | undefined,
+    assetAllocations: { assetId: number; percentage: number }[]
+  ): Promise<void> {
+    const others = (await this.assetGoalAllocationRepository.getAll()).filter(
+      allocation => allocation.goalId !== goalId
+    );
+    const names = new Map(
+      (await this.assetService.getAssets()).map(asset => [asset.id, asset.name] as const)
+    );
+    const issues = validateGoalAllocations(
+      assetAllocations,
+      others,
+      assetId => names.get(assetId) ?? `asset ${assetId}`
+    );
+    if (issues.length > 0) throw new Error(issues.map(issue => issue.message).join('; '));
   }
 
   private async createAllocations(
@@ -190,6 +214,7 @@ export class GoalService {
     };
 
     const goal = await withTransaction(async () => {
+      await this.checkAllocations(goalId, assetAllocations);
       const saved = await this.goalRepository.update(updatedGoal);
       // Delete existing allocations and create new ones
       await this.assetGoalAllocationRepository.deleteByGoal(goalId);

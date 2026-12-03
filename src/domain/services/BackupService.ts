@@ -1,4 +1,4 @@
-import { db as database } from '@/data/database';
+import { db as database, withTransaction } from '@/data/database';
 import { rehydrateSnapshotDates } from '@/data/rehydrateDates';
 import { IMemory } from '@/domain/entities/memory/Memory';
 import { emitDatabaseReplaced } from '@/data/databaseEvents';
@@ -141,13 +141,14 @@ export class BackupService {
       // arriving one `bulkAdd` at a time would otherwise fire the debounced push
       // repeatedly while the store is still half-written. The restored rows
       // reach the cloud on the user's next edit.
-      await AutoSyncService.withoutScheduling(async () => {
-        // Clear all existing data
-        await this.clearAllData();
-
-        // Import the new data
-        await this.importBackupData(backupData);
-      });
+      // One transaction, so a failed `bulkAdd` rolls the wipe back instead of
+      // leaving a half-empty store — the same guarantee the sync import has.
+      await AutoSyncService.withoutScheduling(() =>
+        withTransaction(async () => {
+          await this.clearAllData();
+          await this.importBackupData(backupData);
+        })
+      );
 
       // The restored row is read from a synchronous cache; refill it so AI
       // import and the assistant see the endpoint that was just restored.

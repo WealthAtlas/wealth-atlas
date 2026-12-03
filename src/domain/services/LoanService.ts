@@ -1,6 +1,9 @@
 import { withTransaction } from '@/data/database';
 import { EMIRepository } from '@/data/repositories/loan/EMIRepository';
-import { LoanRepository } from '@/data/repositories/loan/LoanRepository';
+import {
+  hasEmbeddedLoanCollections,
+  LoanRepository,
+} from '@/data/repositories/loan/LoanRepository';
 import { PaymentRepository } from '@/data/repositories/loan/PaymentRepository';
 import { EMI, IEMI } from '../entities/loans/EMI';
 import { ILoan, Loan } from '../entities/loans/Loan';
@@ -29,7 +32,7 @@ export function computeLoanPortfolioTotals(
 ): LoanPortfolioTotals {
   return {
     totalOutstanding: loans.reduce(
-      (sum, loan) => sum + converter.toBase(loan.getOutstandingAmount(), loan.currency),
+      (sum, loan) => sum + converter.toBase(loan.getOutstandingPrincipal(), loan.currency),
       0
     ),
     totalPaid: loans.reduce(
@@ -135,6 +138,18 @@ export class LoanService {
       await this.paymentRepository.deleteByEMIId(id);
       await this.emiRepository.delete(id);
     });
+  }
+
+  /**
+   * Clears the payment/EMI copies a past form save left inside loan rows. A
+   * startup sweep rather than a schema upgrade for the reasons given on
+   * `AssetService.pruneEmbeddedCollections`; the caller suppresses scheduling.
+   */
+  async pruneEmbeddedCollections(): Promise<void> {
+    const embedded = (await this.loanRepository.getAll()).filter(hasEmbeddedLoanCollections);
+    for (const row of embedded) {
+      if (row.id !== undefined) await this.loanRepository.clearEmbeddedCollections(row.id);
+    }
   }
 
   async createEMIPayments(): Promise<void> {

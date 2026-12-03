@@ -44,6 +44,7 @@ export default function App() {
         await AutoSyncService.withoutScheduling(async () => {
           await new AssetService().createSIPInvestments();
           await new LoanService().createEMIPayments();
+          await new LoanService().pruneEmbeddedCollections();
         });
 
         // Prices last, and unawaited: they say nothing about the other devices,

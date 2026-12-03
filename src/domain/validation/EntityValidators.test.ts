@@ -10,6 +10,7 @@ import { ILoan } from '../entities/loans/Loan';
 import { IPayment } from '../entities/loans/Payment';
 import { Currency } from '../entities/shared/Currency';
 import {
+  validateGoalAllocations,
   validateAsset,
   validateDecisionEntry,
   validateExpense,
@@ -385,5 +386,44 @@ describe('validateMemory', () => {
     const broken = new Date('nonsense');
     expect(issueFor(validateMemory({ ...valid, createdAt: broken }), 'createdAt')).toBeDefined();
     expect(issueFor(validateMemory({ ...valid, updatedAt: broken }), 'updatedAt')).toBeDefined();
+  });
+});
+
+describe('validateGoalAllocations', () => {
+  const other = (assetId: number, allocationPercentage: number, goalId = 2) => ({
+    id: undefined,
+    goalId,
+    assetId,
+    allocationPercentage,
+  });
+
+  it('accepts an allocation that fits in what other goals leave free', () => {
+    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 40 }], [other(1, 60)]))).toBe(
+      true
+    );
+  });
+
+  it('accepts thirds that only miss 100 by float noise', () => {
+    const issues = validateGoalAllocations(
+      [{ assetId: 1, percentage: 33.34 }],
+      [other(1, 33.33), other(1, 33.33, 3)]
+    );
+    expect(isValid(issues)).toBe(true);
+  });
+
+  it('refuses an asset claimed past 100% across goals and says what is left', () => {
+    const issues = validateGoalAllocations(
+      [{ assetId: 1, percentage: 50 }],
+      [other(1, 60)],
+      () => 'Index Fund'
+    );
+    expect(issueFor(issues, 'allocationPercentage')).toBe(
+      'Index Fund is already 60% allocated to other goals; at most 40% is left'
+    );
+  });
+
+  it('refuses a share outside (0, 100]', () => {
+    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 0 }], []))).toBe(false);
+    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 101 }], []))).toBe(false);
   });
 });

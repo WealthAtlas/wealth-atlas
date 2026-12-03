@@ -20,7 +20,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { ILoan } from '../../../domain/entities/loans/Loan';
+import { Loan } from '../../../domain/entities/loans/Loan';
 import { Payment } from '../../../domain/entities/loans/Payment';
 import { PaymentFormContainer } from '../../containers/loan/payment/PaymentFormContainer';
 import { PaymentViewContainer } from '../../containers/loan/payment/PaymentViewContainer';
@@ -28,7 +28,7 @@ import { UIUtils } from '../../utils/UIUtils';
 
 export interface PaymentListDialogProps {
   open: boolean;
-  loan: ILoan;
+  loan: Loan;
   payments: Payment[];
   showAddTransaction: boolean;
   setShowAddTransaction: (show: boolean) => void;
@@ -217,10 +217,7 @@ export function PaymentListDialog({
                       variant="h4"
                       sx={{ fontWeight: 'bold', color: 'warning.main', mt: 1 }}
                     >
-                      {UIUtils.formatCurrency(
-                        Math.max(0, loan.principalAmount - totalPayments),
-                        loan.currency
-                      )}
+                      {UIUtils.formatCurrency(loan.getOutstandingPrincipal(), loan.currency)}
                     </Typography>
                   </CardContent>
                 </Card>

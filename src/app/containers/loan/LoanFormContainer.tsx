@@ -43,20 +43,12 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
       onClose={onClose}
       onSubmit={() =>
         save(async () => {
+          // The draft row, never a `Loan`: an entity's own `payments`/`emis`
+          // arrays would be written into the loan row (see LoanRepository).
           if (loanToEdit) {
-            const updatedLoan = new Loan({
-              ...loan,
-              payments: loanToEdit.payments,
-              emis: loanToEdit.emis,
-            });
-            await loanService.updateLoan(updatedLoan);
+            await loanService.updateLoan(loan);
           } else {
-            const newLoan = new Loan({
-              ...loan,
-              payments: [],
-              emis: [],
-            });
-            await loanService.createLoan(newLoan);
+            await loanService.createLoan(loan);
           }
         })
       }

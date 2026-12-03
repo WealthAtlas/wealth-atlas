@@ -8,6 +8,7 @@ import {
 } from '@/app/components/views/StatusCard';
 import { UIUtils } from '@/app/utils/UIUtils';
 import { Loan } from '@/domain/entities/loans/Loan';
+import { daysBetween, utcToday } from '@/domain/utils/DateUtils';
 import {
   AccessTime,
   CheckCircle,
@@ -81,6 +82,7 @@ export function LoanView({
   // Calculate repayment progress
   const totalPaid = loan.getPaidAmount();
   const totalLoanAmount = loan.getTotalAmount();
+  const outstandingPrincipal = loan.getOutstandingPrincipal();
   const repaymentProgress = totalLoanAmount > 0 ? (totalPaid / totalLoanAmount) * 100 : 0;
 
   // A loan's IRR is its cost of borrowing, so the coloring runs the opposite
@@ -102,18 +104,16 @@ export function LoanView({
   // Days until next payment
   const getDaysToNextPayment = () => {
     if (!loan.getNextPaymentDate() || loan.isFullyPaid()) return null;
-    const today = new Date();
     const nextPayment = loan.getNextPaymentDate();
     if (!nextPayment) return null;
-    const diffTime = nextPayment.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
+    return daysBetween(utcToday(), nextPayment);
   };
 
   const daysToNextPayment = getDaysToNextPayment();
 
   const getNextPaymentUrgency = (): { color: Tone; text: string } | null => {
-    if (!daysToNextPayment) return null;
+    // 0 is "due today", so test for absence rather than falsiness.
+    if (daysToNextPayment === null) return null;
     if (daysToNextPayment < 0) return { color: 'error.main', text: 'Overdue' };
     if (daysToNextPayment <= 7) return { color: 'warning.main', text: 'Due Soon' };
     return { color: 'text.secondary', text: 'Upcoming' };
@@ -263,14 +263,14 @@ export function LoanView({
           <Grid container spacing={2}>
             <Grid item xs={6}>
               <Metric
-                label="Outstanding Balance"
+                label="Outstanding Principal"
                 variant="h6"
                 fontWeight={700}
                 sx={{
-                  color: loan.getOutstandingAmount() > 0 ? 'error.main' : 'success.main',
+                  color: outstandingPrincipal > 0 ? 'error.main' : 'success.main',
                 }}
               >
-                {UIUtils.formatCurrency(loan.getOutstandingAmount(), loan.currency)}
+                {UIUtils.formatCurrency(outstandingPrincipal, loan.currency)}
               </Metric>
             </Grid>
             <Grid item xs={6}>
@@ -292,6 +292,12 @@ export function LoanView({
           <Grid item xs={6}>
             <Metric label="Interest Amount" color="warning.main">
               {UIUtils.formatCurrency(loan.getInterestAmount(), loan.currency)}
+            </Metric>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Metric label="Remaining Repayments">
+              {UIUtils.formatCurrency(loan.getOutstandingAmount(), loan.currency)}
             </Metric>
           </Grid>
 

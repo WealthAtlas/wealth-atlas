@@ -154,3 +154,67 @@ describe('Loan overdue instalments', () => {
     expect(loan.getOverduePaymentsCount()).toBe(3);
   });
 });
+
+describe('Loan outstanding principal', () => {
+  // Textbook: 10,000 at 12% a year, repaid in two annual instalments of
+  // 10000 × 0.12 / (1 − 1.12⁻²) = 5,916.98. After the first the balance is
+  // 10000 × 1.12 − 5916.98 = 5,283.02. Years of 365 days, so no leap-day skew.
+  const TEXTBOOK: ILoan = { ...BASE, startDate: new Date('2021-01-01') };
+  const annualEmi = emi({
+    amount: 5916.98,
+    frequency: Frequency.ANNUALLY,
+    startDate: new Date('2022-01-01'),
+    endDate: new Date('2023-01-01'),
+  });
+  const firstInstalment = payment({ emiId: 7, date: new Date('2022-01-01'), amount: 5916.98 });
+
+  it('matches the textbook balance after one instalment', () => {
+    const loan = new Loan({ ...TEXTBOOK, payments: [firstInstalment], emis: [annualEmi] });
+    expect(loan.getOutstandingPrincipal()).toBeCloseTo(5283.02, 1);
+  });
+
+  it('excludes interest not yet charged, unlike the remaining repayments', () => {
+    const loan = new Loan({ ...TEXTBOOK, payments: [firstInstalment], emis: [annualEmi] });
+    expect(loan.getOutstandingAmount()).toBeCloseTo(5916.98, 2);
+    expect(loan.getOutstandingPrincipal()).toBeLessThan(loan.getOutstandingAmount());
+  });
+
+  it('lowers the balance by a prepayment, rather than cancelling it out', () => {
+    const loan = new Loan({
+      ...TEXTBOOK,
+      payments: [
+        firstInstalment,
+        payment({ emiId: undefined, date: new Date('2022-01-01'), amount: 2000 }),
+      ],
+      emis: [annualEmi],
+    });
+    expect(loan.getOutstandingPrincipal()).toBeCloseTo(3283.02, 1);
+  });
+
+  it('owes nothing once every instalment is paid', () => {
+    const loan = new Loan({
+      ...TEXTBOOK,
+      payments: [
+        firstInstalment,
+        payment({ emiId: 7, date: new Date('2023-01-01'), amount: 5916.98 }),
+      ],
+      emis: [annualEmi],
+    });
+    expect(loan.getOutstandingPrincipal()).toBe(0);
+  });
+
+  it('owes principal minus payments when no schedule repays the principal', () => {
+    const noSchedule = new Loan({
+      ...BASE,
+      payments: [payment({ emiId: undefined, amount: 3000 })],
+      emis: [],
+    });
+    const shortSchedule = new Loan({
+      ...BASE,
+      payments: [payment({ emiId: 7, amount: 1000 })],
+      emis: [emi({ endDate: new Date('2020-03-01') })],
+    });
+    expect(noSchedule.getOutstandingPrincipal()).toBe(7000);
+    expect(shortSchedule.getOutstandingPrincipal()).toBe(9000);
+  });
+});

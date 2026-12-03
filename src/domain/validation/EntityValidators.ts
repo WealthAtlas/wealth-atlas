@@ -4,6 +4,7 @@ import { IInvestment, InvestmentType } from '../entities/assets/Investment';
 import { ISIP } from '../entities/assets/SIP';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { IExpense } from '../entities/expenses/Expense';
+import { IAllocation } from '../entities/goals/Allocation';
 import { IDecisionEntry } from '../entities/journal/DecisionEntry';
 import { IMemory, isMemoryKind, MEMORY_TEXT_LIMIT } from '../entities/memory/Memory';
 import { IEMI } from '../entities/loans/EMI';
@@ -295,6 +296,49 @@ export function validateTargetAllocation(targets: ICategoryTarget[]): Validation
       message: `Targets add up to ${Math.round(total * 100) / 100}%, which is more than 100%`,
     });
   }
+
+  return issues;
+}
+
+/**
+ * A goal's allocations, checked against what every *other* goal already claims.
+ * Each goal counts `value × percentage` of an asset, so two goals at 60% of the
+ * same fund would both count money that exists once — the totals double-count
+ * and every goal looks better funded than it is. `otherGoals` must exclude the
+ * goal being saved, or an edit would be measured against its own old rows.
+ */
+export function validateGoalAllocations(
+  requested: { assetId: number; percentage: number }[],
+  otherGoals: IAllocation[],
+  nameOf: (assetId: number) => string = assetId => `asset ${assetId}`
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const claimed = new Map<number, number>();
+  otherGoals.forEach(allocation =>
+    claimed.set(
+      allocation.assetId,
+      (claimed.get(allocation.assetId) ?? 0) + allocation.allocationPercentage
+    )
+  );
+
+  requested.forEach(({ assetId, percentage }) => {
+    if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100) {
+      issues.push({
+        field: 'allocationPercentage',
+        message: `Allocation of ${nameOf(assetId)} must be more than 0% and at most 100%`,
+      });
+      return;
+    }
+    const total = (claimed.get(assetId) ?? 0) + percentage;
+    // Rounded so 33.33 + 33.33 + 33.34 is not refused over float noise.
+    if (Math.round(total * 100) / 100 > 100) {
+      const free = Math.max(0, 100 - (claimed.get(assetId) ?? 0));
+      issues.push({
+        field: 'allocationPercentage',
+        message: `${nameOf(assetId)} is already ${100 - free}% allocated to other goals; at most ${free}% is left`,
+      });
+    }
+  });
 
   return issues;
 }

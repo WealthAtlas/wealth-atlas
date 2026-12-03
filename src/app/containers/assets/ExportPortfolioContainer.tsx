@@ -1,57 +1,48 @@
+import { Logger } from '@/domain/utils/Logger';
 import { PortfolioExportService } from '@/domain/services/PortfolioExportService';
-import { useState } from 'react';
-import { ExportPortfolioDialog } from '../../components/dialogs/ExportPortfolioDialog';
+import { useMemo, useState } from 'react';
+import {
+  ExportFormat,
+  ExportPortfolioDialog,
+} from '../../components/dialogs/ExportPortfolioDialog';
 import { useCurrency } from '../../components/providers/CurrencyContext';
+import { useNotification } from '../../components/providers/NotificationContext';
 
 export interface ExportPortfolioContainerProps {
   open: boolean;
   onClose: () => void;
 }
 
+const SUCCESS: Record<ExportFormat, string> = {
+  clipboard: 'Portfolio summary copied to clipboard',
+  txt: 'Markdown file downloaded',
+  json: 'JSON file downloaded',
+  csv: 'CSV file downloaded',
+};
+
 export function ExportPortfolioContainer({ open, onClose }: ExportPortfolioContainerProps) {
   const [isExporting, setIsExporting] = useState(false);
   const { converter } = useCurrency();
-  const exportService = new PortfolioExportService();
+  const { notify } = useNotification();
+  const exportService = useMemo(() => new PortfolioExportService(), []);
 
-  const handleExportClipboard = async (categories: string[]) => {
+  const handleExport = async (format: ExportFormat, categories: string[]) => {
     setIsExporting(true);
     try {
       const data = await exportService.generateExportData({ categories }, converter);
-      const markdown = exportService.toMarkdown(data);
-      await navigator.clipboard.writeText(markdown);
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const handleExportTxt = async (categories: string[]) => {
-    setIsExporting(true);
-    try {
-      const data = await exportService.generateExportData({ categories }, converter);
-      const markdown = exportService.toMarkdown(data);
-      downloadFile(markdown, 'portfolio-summary.txt', 'text/plain');
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const handleExportJson = async (categories: string[]) => {
-    setIsExporting(true);
-    try {
-      const data = await exportService.generateExportData({ categories }, converter);
-      const json = exportService.toJSON(data);
-      downloadFile(json, 'portfolio-data.json', 'application/json');
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const handleExportCsv = async (categories: string[]) => {
-    setIsExporting(true);
-    try {
-      const data = await exportService.generateExportData({ categories }, converter);
-      const csv = exportService.toCSV(data);
-      downloadFile(csv, 'portfolio-data.csv', 'text/csv');
+      if (format === 'clipboard') {
+        await navigator.clipboard.writeText(exportService.toMarkdown(data));
+      } else if (format === 'txt') {
+        downloadFile(exportService.toMarkdown(data), 'portfolio-summary.txt', 'text/plain');
+      } else if (format === 'json') {
+        downloadFile(exportService.toJSON(data), 'portfolio-data.json', 'application/json');
+      } else {
+        downloadFile(exportService.toCSV(data), 'portfolio-data.csv', 'text/csv');
+      }
+      notify(SUCCESS[format], 'success');
+    } catch (error) {
+      Logger.error('Portfolio export failed:', error);
+      notify('Export failed. Please try again.', 'error');
     } finally {
       setIsExporting(false);
     }
@@ -62,10 +53,7 @@ export function ExportPortfolioContainer({ open, onClose }: ExportPortfolioConta
       open={open}
       isExporting={isExporting}
       onClose={onClose}
-      onExportClipboard={handleExportClipboard}
-      onExportTxt={handleExportTxt}
-      onExportJson={handleExportJson}
-      onExportCsv={handleExportCsv}
+      onExport={handleExport}
     />
   );
 }

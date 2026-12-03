@@ -4,6 +4,8 @@ import { Investment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { Allocation } from '../entities/goals/Allocation';
 import { Goal } from '../entities/goals/Goal';
+import { SIP } from '../entities/assets/SIP';
+import { Frequency } from '../entities/shared/Frequency';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { computeGoalPortfolioTotals, computeGoalProgress } from './GoalService';
@@ -164,6 +166,37 @@ describe('computeGoalProgress', () => {
 
     expect(progress.targetAmount).toBe(0);
     expect(progress.unratedCurrencies).toEqual([Currency.USD]);
+  });
+
+  it('projects the SIP instalments still to come before maturity', () => {
+    // No interest, so the projection is exactly the money paid in: twelve
+    // future instalments of 1,000 and nothing recorded yet.
+    const sipFunded = new Asset({
+      ...ASSET,
+      valueModel: ValueModel.FIXED_INCOME,
+      interestRate: 0,
+      maturityDate: new Date('2031-01-01'),
+      maturityAmount: undefined,
+      investments: [],
+      sips: [
+        new SIP({
+          id: 1,
+          assetId: 1,
+          price: 1000,
+          frequency: Frequency.MONTHLY,
+          startDate: new Date('2029-01-01'),
+          endDate: new Date('2029-12-01'),
+        }),
+      ],
+    });
+
+    const progress = computeGoalProgress(
+      goal({ targetAmount: 12000, allocations: [{ asset: sipFunded, percentage: 100 }] }),
+      converter()
+    );
+
+    expect(progress.projectedValue).toBeCloseTo(12000, 0);
+    expect(progress.currentValue).toBe(0);
   });
 
   it('reports zero progress for a goal with no allocations', () => {

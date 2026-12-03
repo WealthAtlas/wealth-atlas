@@ -52,7 +52,7 @@ export interface TimelineData {
 /** Outstanding principal, or the full principal if the schedule cannot be read. */
 function outstandingAmount(loan: Loan): number {
   try {
-    return loan.getOutstandingAmount();
+    return loan.getOutstandingPrincipal();
   } catch (error) {
     Logger.error(`Failed to calculate outstanding principal for loan ${loan.id}: ${error}`);
     Logger.warn(
@@ -112,16 +112,20 @@ export function computeMonthlyInvestmentData(
   assets.forEach(asset => {
     asset.getInvestments(new Date(), false).forEach(investment => {
       const key = monthKey(investment.date);
-      const amount = converter.toBase(investment.getTotalAmount(), asset.currency);
+      // Net flow: a sell takes money out of the month, as in the timeline.
+      const amount = converter.toBase(investment.getSignedAmount(), asset.currency);
       monthlyMap.set(key, (monthlyMap.get(key) || 0) + amount);
     });
   });
 
   return Array.from(monthlyMap.entries())
     .map(([key, amount]) => {
-      const [year, month] = key.split('-');
-      const date = new Date(parseInt(year), parseInt(month) - 1, 1);
-      const monthName = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+      const date = new Date(`${key}-01T00:00:00Z`);
+      const monthName = date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      });
       return { month: monthName, amount, date };
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime())

@@ -303,6 +303,7 @@ export class PortfolioExportService {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      timeZone: 'UTC',
     });
   }
 

@@ -36,8 +36,11 @@ export function loanRow(loan: Loan, converter: CurrencyConverter) {
     name: loan.name,
     currency: loan.currency,
     principalAmount: loan.principalAmount,
-    outstanding: round(loan.getOutstandingAmount()),
-    outstandingInBase: round(converter.toBase(loan.getOutstandingAmount(), loan.currency)),
+    // Principal still owed: what net worth subtracts. `remainingRepayments`
+    // adds the interest the schedule has yet to charge.
+    outstanding: round(loan.getOutstandingPrincipal()),
+    outstandingInBase: round(converter.toBase(loan.getOutstandingPrincipal(), loan.currency)),
+    remainingRepayments: round(loan.getOutstandingAmount()),
     paid: round(loan.getPaidAmount()),
     interest: round(loan.getInterestAmount()),
     irrPercentage: round(loan.getIRR()),

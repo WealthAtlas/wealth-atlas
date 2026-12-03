@@ -230,6 +230,32 @@ describe('computeMonthlyInvestmentData', () => {
     expect(monthly).toHaveLength(1);
     expect(monthly[0].amount).toBeCloseTo(1000 + 100 * USD_RATE, 1);
   });
+
+  it('nets a sell against the month it happened in', () => {
+    const trade = (type: InvestmentType, totalAmount: number, date: string) =>
+      new Investment({
+        id: undefined,
+        assetId: 1,
+        type,
+        quantity: 1,
+        totalAmount,
+        date: new Date(date),
+      });
+    const fund = new Asset({
+      ...ASSET,
+      investments: [
+        trade(InvestmentType.BUY, 1000, '2025-03-05'),
+        trade(InvestmentType.SELL, 400, '2025-03-20'),
+      ],
+      sips: [],
+    });
+
+    const monthly = computeMonthlyInvestmentData([fund], converter({}));
+
+    expect(monthly).toHaveLength(1);
+    expect(monthly[0].amount).toBe(600);
+    expect(monthly[0].month).toBe('Mar 2025');
+  });
 });
 
 describe('computeTimelineData', () => {
