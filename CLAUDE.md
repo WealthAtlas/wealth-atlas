@@ -60,6 +60,8 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
 - No custom CSS — Material-UI components exclusively.
 - Entity validation lives in `src/domain/validation/`, never inline in a dialog — forms and the AI importer share the same rules.
 - Report user-visible failures through `useNotification()`; `Logger` is for diagnostics only. No `alert()`.
+- A form saves through `useSave` (`src/app/utils/useSave.ts`), which closes only on success, and renders
+  in `FormDialog`. `GoalFormDialog` keeps its own stepper frame but uses the same hook.
 
 **Persistence invariants:**
 - `Currency` is stored as an ISO code (`INR`), never a symbol. Symbols come from `CURRENCY_SYMBOLS`/`getCurrencySymbol`.

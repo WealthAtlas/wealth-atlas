@@ -126,14 +126,19 @@ export class GoalService {
   ): Promise<Goal> {
     const createdGoal = await this.goalRepository.create(goal);
 
-    // Create asset allocations
-    for (const allocation of assetAllocations) {
-      await this.assetGoalAllocationRepository.create({
-        id: undefined,
-        goalId: createdGoal.id!,
-        assetId: allocation.assetId,
-        allocationPercentage: allocation.percentage,
-      });
+    try {
+      for (const allocation of assetAllocations) {
+        await this.assetGoalAllocationRepository.create({
+          id: undefined,
+          goalId: createdGoal.id!,
+          assetId: allocation.assetId,
+          allocationPercentage: allocation.percentage,
+        });
+      }
+    } catch (error) {
+      // Undo the goal, or saving again would create a second one.
+      await this.deleteGoal(createdGoal.id!);
+      throw error;
     }
 
     return await this.toGoal(createdGoal);

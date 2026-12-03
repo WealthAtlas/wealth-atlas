@@ -1,4 +1,4 @@
-import { Logger } from '@/domain/utils/Logger';
+import { useSave } from '@/app/utils/useSave';
 import React, { useEffect, useMemo, useState } from 'react';
 import { IAsset } from '../../../../domain/entities/assets/Asset';
 import { ISIP, SIP } from '../../../../domain/entities/assets/SIP';
@@ -27,7 +27,6 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
   );
 
   const [sip, setSIP] = useState<ISIP>(initialSIP);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const assetService = useMemo(() => new AssetService(), []);
 
   useEffect(() => {
@@ -36,10 +35,10 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
     }
   }, [open, initialSIP]);
 
-  const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
+  const { isSubmitting, save } = useSave(onClose, 'SIP');
 
+  const handleSubmit = () =>
+    save(async () => {
       const sipEntity = new SIP({
         id: sip.id,
         assetId: sip.assetId,
@@ -54,13 +53,7 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
       } else {
         await assetService.addSIP(sipEntity);
       }
-    } catch (error) {
-      Logger.error('Failed to save SIP:', error);
-    } finally {
-      setIsSubmitting(false);
-      onClose();
-    }
-  };
+    });
 
   const title = sipToEdit ? 'Edit SIP' : 'Add New SIP';
 

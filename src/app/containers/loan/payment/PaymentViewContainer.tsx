@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useLoaded } from '@/app/utils/useLoaded';
+import { useCallback, useMemo, useState } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
-import { Payment } from '../../../../domain/entities/loans/Payment';
 import { LoanService } from '../../../../domain/services/LoanService';
-import { Logger } from '../../../../domain/utils/Logger';
 import { PaymentView } from '../../../components/views/PaymentView';
 
 export interface PaymentViewContainerProps {
@@ -16,28 +15,16 @@ export function PaymentViewContainer({
   paymentId,
   deletePayment,
 }: PaymentViewContainerProps) {
-  const loanService = React.useMemo(() => new LoanService(), []);
-  const [payment, setPayment] = React.useState<Payment | undefined>(undefined);
-  const [showTransactionEdit, setShowTransactionEdit] = useState<boolean>(false);
-
-  const loadPayment = useCallback(async () => {
-    try {
-      const payment = (await loanService.getPaymentsByLoan(loan.id!)).filter(
-        pay => pay.id === paymentId
-      )[0];
-      setPayment(payment);
-    } catch (error) {
-      Logger.error('Failed to load payment:', error);
-    }
-  }, [loanService, loan.id, paymentId]);
-
-  useEffect(() => {
-    loadPayment();
-  }, [loadPayment]);
-
-  const refresh = useCallback(() => {
-    loadPayment();
-  }, [loadPayment]);
+  const loanService = useMemo(() => new LoanService(), []);
+  const [showTransactionEdit, setShowTransactionEdit] = useState(false);
+  const [payment, reload] = useLoaded(
+    useCallback(
+      async () => (await loanService.getPaymentsByLoan(loan.id!)).find(row => row.id === paymentId),
+      [loanService, loan.id, paymentId]
+    ),
+    undefined,
+    'Failed to load payment:'
+  );
 
   return (
     <>
@@ -47,7 +34,7 @@ export function PaymentViewContainer({
           payment={payment}
           showTransactionEdit={showTransactionEdit}
           deletePayment={deletePayment}
-          refresh={refresh}
+          refresh={reload}
           setShowTransactionEdit={setShowTransactionEdit}
         />
       )}

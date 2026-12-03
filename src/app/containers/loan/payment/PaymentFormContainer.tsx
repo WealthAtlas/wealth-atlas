@@ -1,4 +1,4 @@
-import { Logger } from '@/domain/utils/Logger';
+import { useSave } from '@/app/utils/useSave';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
 import { IPayment, Payment } from '../../../../domain/entities/loans/Payment';
@@ -31,7 +31,6 @@ export function PaymentFormContainer({
 
   const [payment, setPayment] = useState<IPayment>(initialPayment);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const loanService = useMemo(() => new LoanService(), []);
 
   useEffect(() => {
@@ -40,10 +39,10 @@ export function PaymentFormContainer({
     }
   }, [open, initialPayment]);
 
-  const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
+  const { isSubmitting, save } = useSave(onClose, 'payment');
 
+  const handleSubmit = () =>
+    save(async () => {
       const paymentEntity = new Payment({
         id: payment.id,
         loanId: payment.loanId!,
@@ -57,13 +56,7 @@ export function PaymentFormContainer({
       } else {
         await loanService.createPayment(paymentEntity);
       }
-    } catch (error) {
-      Logger.error('Failed to save transaction:', error);
-    } finally {
-      setIsSubmitting(false);
-      onClose();
-    }
-  };
+    });
 
   const title = paymentToEdit ? 'Edit Transaction' : 'Add New Transaction';
 

@@ -28,7 +28,6 @@ import {
   Typography,
 } from '@mui/material';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Logger } from '../../../domain/utils/Logger';
 import { UIUtils } from '../../utils/UIUtils';
 import { parseUtcDay, utcDay } from '@/domain/utils/DateUtils';
 
@@ -45,10 +44,8 @@ export interface GoalFormDialogProps {
   converter: CurrencyConverter;
   open: boolean;
   onClose: () => void;
-  onSave: (
-    goalData: IGoal,
-    assetAllocations: { assetId: number; percentage: number }[]
-  ) => Promise<void>;
+  onSave: (goalData: IGoal, assetAllocations: { assetId: number; percentage: number }[]) => void;
+  isSubmitting: boolean;
 }
 
 interface AssetAllocation {
@@ -74,6 +71,7 @@ export function GoalFormDialog({
   open,
   onClose,
   onSave,
+  isSubmitting,
 }: GoalFormDialogProps) {
   const [activeStep, setActiveStep] = useState(0);
   const [name, setName] = useState('');
@@ -82,7 +80,6 @@ export function GoalFormDialog({
   const [inflationRate, setInflationRate] = useState<number>(6); // Default 6%
   const [currency, setCurrency] = useState<Currency>(converter.getBaseCurrency());
   const [assetAllocations, setAssetAllocations] = useState<AssetAllocation[]>([]);
-  const [loading, setLoading] = useState(false);
 
   const resetForm = useCallback(() => {
     setActiveStep(0);
@@ -191,33 +188,26 @@ export function GoalFormDialog({
     setActiveStep(prev => prev - 1);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
 
-    try {
-      const goalData: IGoal = {
-        id: goal?.id,
-        name: name.trim(),
-        targetAmount,
-        maturityDate: utcDay(new Date(maturityDate)),
-        inflationRate: inflationRate / 100, // Convert to decimal
-        currency,
-        createdAt: goal?.createdAt || new Date(),
-      };
+    const goalData: IGoal = {
+      id: goal?.id,
+      name: name.trim(),
+      targetAmount,
+      maturityDate: utcDay(new Date(maturityDate)),
+      inflationRate: inflationRate / 100, // Convert to decimal
+      currency,
+      createdAt: goal?.createdAt || new Date(),
+    };
 
-      // Convert to the format expected by the service
-      const percentageAllocations = assetAllocations.map(allocation => ({
-        assetId: allocation.assetId,
-        percentage: allocation.percentage,
-      }));
+    // Convert to the format expected by the service
+    const percentageAllocations = assetAllocations.map(allocation => ({
+      assetId: allocation.assetId,
+      percentage: allocation.percentage,
+    }));
 
-      await onSave(goalData, percentageAllocations);
-    } catch (error) {
-      Logger.error('Failed to save goal:', error);
-    } finally {
-      setLoading(false);
-    }
+    onSave(goalData, percentageAllocations);
   };
 
   const addAssetAllocation = () => {
@@ -509,8 +499,7 @@ export function GoalFormDialog({
                 {name}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Target Date:{' '}
-                {new Date(maturityDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}
+                Target Date: {UIUtils.formatDateShort(new Date(maturityDate))}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Years to Goal: {progressMetrics.yearsToGoal.toFixed(1)}
@@ -655,7 +644,7 @@ export function GoalFormDialog({
   );
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={() => !isSubmitting && onClose()} maxWidth="md" fullWidth>
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant="h5">{goal ? 'Edit Goal' : 'Create New Goal'}</Typography>
@@ -678,7 +667,9 @@ export function GoalFormDialog({
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose} disabled={isSubmitting}>
+          Cancel
+        </Button>
 
         {activeStep > 0 && <Button onClick={handleBack}>Back</Button>}
 
@@ -690,9 +681,9 @@ export function GoalFormDialog({
           <Button
             variant="contained"
             onClick={handleSubmit}
-            disabled={loading || !isStepValid(activeStep)}
+            disabled={isSubmitting || !isStepValid(activeStep)}
           >
-            {loading ? 'Saving...' : 'Save Goal'}
+            {isSubmitting ? 'Saving...' : 'Save Goal'}
           </Button>
         )}
       </DialogActions>

@@ -1,8 +1,8 @@
+import { useLoaded } from '@/app/utils/useLoaded';
 import { InvestmentListDialog } from '@/app/components/dialogs/InvestmentListDialog';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { AssetService } from '@/domain/services/AssetService';
-import React, { useCallback, useEffect } from 'react';
-import { Investment } from '../../../../domain/entities/assets/Investment';
+import { useCallback, useMemo, useState } from 'react';
 import { Logger } from '../../../../domain/utils/Logger';
 
 export interface InvestmentListContainerProps {
@@ -12,37 +12,24 @@ export interface InvestmentListContainerProps {
 }
 
 export function InvestmentListContainer({ open, asset, onClose }: InvestmentListContainerProps) {
-  const assetService = React.useMemo(() => new AssetService(), []);
-  const [investments, setInvestments] = React.useState<Investment[]>([]);
-  const [showAddTransaction, setShowAddTransaction] = React.useState<boolean>(false);
-
-  const loadInvestments = useCallback(async () => {
-    try {
-      const investments = await assetService.getInvestmentByAssetId(asset.id!);
-      setInvestments(investments);
-    } catch (error) {
-      Logger.error('Failed to load investments:', error);
-    }
-  }, [assetService, asset.id]);
-
-  useEffect(() => {
-    loadInvestments();
-  }, [loadInvestments]);
-
-  const refresh = useCallback(() => {
-    loadInvestments();
-  }, [loadInvestments]);
+  const assetService = useMemo(() => new AssetService(), []);
+  const [showAddTransaction, setShowAddTransaction] = useState(false);
+  const [investments, reload] = useLoaded(
+    useCallback(() => assetService.getInvestmentByAssetId(asset.id!), [assetService, asset.id]),
+    [],
+    'Failed to load investments:'
+  );
 
   const deleteInvestment = useCallback(
     async (id: number) => {
       try {
         await assetService.deleteInvestment(id);
-        await loadInvestments();
+        await reload();
       } catch (error) {
         Logger.error('Failed to delete investment:', error);
       }
     },
-    [assetService, loadInvestments]
+    [assetService, reload]
   );
 
   return (
@@ -54,7 +41,7 @@ export function InvestmentListContainer({ open, asset, onClose }: InvestmentList
       setShowAddTransaction={setShowAddTransaction}
       deleteInvestment={deleteInvestment}
       onClose={onClose}
-      refresh={refresh}
+      refresh={reload}
     />
   );
 }

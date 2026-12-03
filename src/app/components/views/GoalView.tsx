@@ -1,3 +1,4 @@
+import { ConfirmDeleteDialog } from '@/app/components/dialogs/ConfirmDeleteDialog';
 import { Goal } from '@/domain/entities/goals/Goal';
 import { Currency } from '@/domain/entities/shared/Currency';
 import {
@@ -14,17 +15,11 @@ import {
 import {
   Alert,
   Box,
-  Button,
   Card,
   CardActions,
   CardContent,
   Chip,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Divider,
   Grid,
   IconButton,
@@ -502,28 +497,15 @@ export function GoalView({
       </Grid>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
+      <ConfirmDeleteDialog
         open={showDeleteConfirmation}
-        onClose={handleDeleteCancel}
-        aria-labelledby="delete-goal-dialog-title"
-        aria-describedby="delete-goal-dialog-description"
+        title="Delete Goal"
+        onCancel={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
       >
-        <DialogTitle id="delete-goal-dialog-title">Delete Goal</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="delete-goal-dialog-description">
-            Are you sure you want to delete &quot;{goal.name}&quot;? This action cannot be undone
-            and will also delete all associated asset allocations and progress tracking.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel} color="primary">
-            Cancel
-          </Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained" autoFocus>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        Are you sure you want to delete &quot;{goal.name}&quot;? This action cannot be undone and
+        will also delete all associated asset allocations and progress tracking.
+      </ConfirmDeleteDialog>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { useSave } from '@/app/utils/useSave';
 import { GoalFormDialog } from '@/app/components/dialogs/GoalFormDialog';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { Asset } from '@/domain/entities/assets/Asset';
@@ -34,23 +35,17 @@ export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContain
     }
   }, [open, loadAssets]);
 
-  const handleSave = async (
+  const { isSubmitting, save } = useSave(onClose, 'goal');
+
+  const handleSave = (
     goalData: IGoal,
     assetAllocations: { assetId: number; percentage: number }[]
-  ) => {
-    try {
-      if (goalToEdit) {
-        await goalService.updateGoal(goalToEdit.id!, goalData, assetAllocations);
-      } else {
-        await goalService.createGoal(goalData, assetAllocations);
-      }
-    } catch (error) {
-      Logger.error('Failed to save goal:', error);
-      throw error;
-    } finally {
-      onClose();
-    }
-  };
+  ) =>
+    save(() =>
+      goalToEdit
+        ? goalService.updateGoal(goalToEdit.id!, goalData, assetAllocations)
+        : goalService.createGoal(goalData, assetAllocations)
+    );
 
   return (
     <GoalFormDialog
@@ -59,6 +54,7 @@ export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContain
       availableAssets={availableAssets}
       converter={converter}
       open={open}
+      isSubmitting={isSubmitting}
       onClose={onClose}
       onSave={handleSave}
     />

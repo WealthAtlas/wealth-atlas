@@ -1,8 +1,8 @@
+import { useSave } from '@/app/utils/useSave';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { LoanFormDialog } from '@/app/components/dialogs/LoanFormDialog';
 import { ILoan, Loan } from '@/domain/entities/loans/Loan';
 import { LoanService } from '@/domain/services/LoanService';
-import { Logger } from '@/domain/utils/Logger';
 import React, { useEffect, useState } from 'react';
 
 export interface LoanFormContainerProps {
@@ -26,7 +26,6 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
   );
 
   const [loan, setLoan] = useState<ILoan>(initialLoan);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const loanService = React.useMemo(() => new LoanService(), []);
 
   // Reset form data when loanToEdit changes or dialog opens
@@ -35,6 +34,8 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
       setLoan(initialLoan);
     }
   }, [open, initialLoan]);
+
+  const { isSubmitting, save } = useSave(onClose, 'loan');
 
   const title = loanToEdit ? 'Edit Loan' : 'Add New Loan';
 
@@ -46,12 +47,8 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
       loan={loan}
       isSubmitting={isSubmitting}
       onClose={onClose}
-      onSubmit={async () => {
-        if (isSubmitting) return;
-
-        try {
-          setIsSubmitting(true);
-
+      onSubmit={() =>
+        save(async () => {
           if (loanToEdit) {
             const updatedLoan = new Loan({
               ...loan,
@@ -67,13 +64,8 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
             });
             await loanService.createLoan(newLoan);
           }
-        } catch (error) {
-          Logger.error('Failed to save loan:', error);
-        } finally {
-          setIsSubmitting(false);
-          onClose();
-        }
-      }}
+        })
+      }
       onLoanChange={function (loan: ILoan): void {
         setLoan(loan);
       }}

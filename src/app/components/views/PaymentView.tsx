@@ -106,7 +106,7 @@ export function PaymentView({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <CalendarToday fontSize="small" sx={{ color: 'text.secondary' }} />
               <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                {paymentDate.toLocaleDateString(undefined, { timeZone: 'UTC' })}
+                {UIUtils.formatDateShort(paymentDate)}
               </Typography>
             </Box>
             <Typography variant="caption" color="text.secondary">

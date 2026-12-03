@@ -1,8 +1,7 @@
+import { useLoaded } from '@/app/utils/useLoaded';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { AssetService } from '@/domain/services/AssetService';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Investment } from '../../../../domain/entities/assets/Investment';
-import { Logger } from '../../../../domain/utils/Logger';
+import { useCallback, useMemo, useState } from 'react';
 import { InvestmentView } from '../../../components/views/InvestmentView';
 
 export interface InvestmentViewContainerProps {
@@ -16,28 +15,17 @@ export function InvestmentViewContainer({
   investmentId,
   deleteInvestment,
 }: InvestmentViewContainerProps) {
-  const assetService = React.useMemo(() => new AssetService(), []);
-  const [investment, setInvestment] = React.useState<Investment | undefined>(undefined);
-  const [showTransactionEdit, setShowTransactionEdit] = useState<boolean>(false);
-
-  const loadInvestment = useCallback(async () => {
-    try {
-      const investment = (await assetService.getInvestmentByAssetId(asset.id!)).filter(
-        inv => inv.id === investmentId
-      )[0];
-      setInvestment(investment);
-    } catch (error) {
-      Logger.error('Failed to load investment:', error);
-    }
-  }, [assetService, asset.id, investmentId]);
-
-  useEffect(() => {
-    loadInvestment();
-  }, [loadInvestment]);
-
-  const refresh = useCallback(() => {
-    loadInvestment();
-  }, [loadInvestment]);
+  const assetService = useMemo(() => new AssetService(), []);
+  const [showTransactionEdit, setShowTransactionEdit] = useState(false);
+  const [investment, reload] = useLoaded(
+    useCallback(
+      async () =>
+        (await assetService.getInvestmentByAssetId(asset.id!)).find(row => row.id === investmentId),
+      [assetService, asset.id, investmentId]
+    ),
+    undefined,
+    'Failed to load investment:'
+  );
 
   return (
     <>
@@ -47,7 +35,7 @@ export function InvestmentViewContainer({
           investment={investment}
           showTransactionEdit={showTransactionEdit}
           deleteInvestment={deleteInvestment}
-          refresh={refresh}
+          refresh={reload}
           setShowTransactionEdit={setShowTransactionEdit}
         />
       )}

@@ -1,3 +1,4 @@
+import { ConfirmDeleteDialog } from '@/app/components/dialogs/ConfirmDeleteDialog';
 import { AssetFormContainer } from '@/app/containers/assets/AssetFormContainer';
 import { UIUtils } from '@/app/utils/UIUtils';
 import { Asset } from '@/domain/entities/assets/Asset';
@@ -21,11 +22,6 @@ import {
   Card,
   CardContent,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Grid,
   IconButton,
   LinearProgress,
@@ -556,28 +552,15 @@ export function AssetView({
       </Grid>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
+      <ConfirmDeleteDialog
         open={showDeleteConfirmation}
-        onClose={handleDeleteCancel}
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
+        title="Delete Asset"
+        onCancel={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
       >
-        <DialogTitle id="delete-dialog-title">Delete Asset</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="delete-dialog-description">
-            Are you sure you want to delete &quot;{asset.name}&quot;? This action cannot be undone
-            and will also delete all associated investments and SIPs.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel} color="primary">
-            Cancel
-          </Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained" autoFocus>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        Are you sure you want to delete &quot;{asset.name}&quot;? This action cannot be undone and
+        will also delete all associated investments and SIPs.
+      </ConfirmDeleteDialog>
     </>
   );
 }

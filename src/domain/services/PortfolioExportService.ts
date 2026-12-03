@@ -1,7 +1,7 @@
 import { AssetCategory } from '../entities/assets/AssetCategory';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { Frequency } from '../entities/shared/Frequency';
+import { formatFrequency } from '../entities/shared/Frequency';
 import { formatMoney } from '../utils/MoneyFormat';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
 
@@ -103,7 +103,7 @@ export class PortfolioExportService {
           .filter(sip => !sip.endDate || sip.endDate > new Date())
           .map(sip => ({
             amount: sip.price,
-            frequency: this.formatFrequency(sip.frequency),
+            frequency: formatFrequency(sip.frequency),
           }));
 
         return {
@@ -289,19 +289,6 @@ export class PortfolioExportService {
       grouped.set(asset.category, existing);
     }
     return grouped;
-  }
-
-  private formatFrequency(frequency: Frequency): string {
-    const labels: Record<Frequency, string> = {
-      [Frequency.DAILY]: 'Daily',
-      [Frequency.WEEKLY]: 'Weekly',
-      [Frequency.BIWEEKLY]: 'Bi-weekly',
-      [Frequency.MONTHLY]: 'Monthly',
-      [Frequency.QUARTERLY]: 'Quarterly',
-      [Frequency.SEMI_ANNUALLY]: 'Semi-annually',
-      [Frequency.ANNUALLY]: 'Annually',
-    };
-    return labels[frequency] ?? frequency;
   }
 
   private formatPercentage(percentage: number | undefined): string {

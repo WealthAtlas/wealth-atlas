@@ -1,4 +1,4 @@
-import { Logger } from '@/domain/utils/Logger';
+import { useSave } from '@/app/utils/useSave';
 import React, { useEffect, useMemo, useState } from 'react';
 import { EMI, IEMI } from '../../../../domain/entities/loans/EMI';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
@@ -29,7 +29,6 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
 
   const [emi, setEMI] = useState<IEMI>(initialEMI);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const loanService = useMemo(() => new LoanService(), []);
 
   useEffect(() => {
@@ -38,10 +37,10 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
     }
   }, [open, initialEMI]);
 
-  const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
+  const { isSubmitting, save } = useSave(onClose, 'EMI schedule');
 
+  const handleSubmit = () =>
+    save(async () => {
       const emiEntity = new EMI({
         id: emi.id,
         loanId: emi.loanId!,
@@ -57,13 +56,7 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
       } else {
         await loanService.createEMI(emiEntity);
       }
-    } catch (error) {
-      Logger.error('Failed to save transaction:', error);
-    } finally {
-      setIsSubmitting(false);
-      onClose();
-    }
-  };
+    });
 
   const title = emiToEdit ? 'Edit Transaction' : 'Add New Transaction';
 

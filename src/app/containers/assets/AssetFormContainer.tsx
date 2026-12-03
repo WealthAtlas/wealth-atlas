@@ -1,9 +1,9 @@
+import { useSave } from '@/app/utils/useSave';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { AssetFormDialog } from '@/app/components/dialogs/AssetFormDialog';
 import { Asset, IAsset } from '@/domain/entities/assets/Asset';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';
 import { AssetService } from '@/domain/services/AssetService';
-import { Logger } from '@/domain/utils/Logger';
 import React, { useEffect, useState } from 'react';
 
 export interface AssetFormContainer {
@@ -36,7 +36,6 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
 
   const [asset, setAsset] = useState<IAsset>(initialAsset);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const assetService = React.useMemo(() => new AssetService(), []);
 
   // Reset form data when assetToEdit changes or dialog opens
@@ -45,6 +44,8 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       setAsset(initialAsset);
     }
   }, [open, initialAsset]);
+
+  const { isSubmitting, save } = useSave(onClose, 'asset');
 
   const title = assetToEdit ? 'Edit Asset' : 'Add New Asset';
 
@@ -56,24 +57,15 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       asset={asset}
       isSubmitting={isSubmitting}
       onClose={onClose}
-      onSubmit={async () => {
-        if (isSubmitting) return;
-
-        try {
-          setIsSubmitting(true);
-
+      onSubmit={() =>
+        save(async () => {
           if (assetToEdit) {
             await assetService.updateAsset(asset);
           } else {
             await assetService.createAsset(asset);
           }
-        } catch (error) {
-          Logger.error('Failed to save asset:', error);
-        } finally {
-          setIsSubmitting(false);
-          onClose();
-        }
-      }}
+        })
+      }
       onAssetChange={function (asset: IAsset): void {
         setAsset(asset);
       }}

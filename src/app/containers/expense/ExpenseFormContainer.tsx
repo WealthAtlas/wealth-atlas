@@ -1,9 +1,9 @@
+import { useSave } from '@/app/utils/useSave';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { ExpenseFormDialog } from '@/app/components/dialogs/ExpenseFormDialog';
 import { Expense, IExpense } from '@/domain/entities/expenses/Expense';
 import { ExpenseCategory } from '@/domain/entities/expenses/ExpenseCategory';
 import { ExpenseService } from '@/domain/services/ExpenseService';
-import { Logger } from '@/domain/utils/Logger';
 import { useEffect, useMemo, useState } from 'react';
 
 export interface ExpenseFormContainerProps {
@@ -28,7 +28,6 @@ export function ExpenseFormContainer({ open, expenseToEdit, onClose }: ExpenseFo
   );
 
   const [expense, setExpense] = useState<IExpense>(initialExpense);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const expenseService = useMemo(() => new ExpenseService(), []);
 
   useEffect(() => {
@@ -37,10 +36,10 @@ export function ExpenseFormContainer({ open, expenseToEdit, onClose }: ExpenseFo
     }
   }, [open, initialExpense]);
 
-  const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
+  const { isSubmitting, save } = useSave(onClose, 'expense');
 
+  const handleSubmit = () =>
+    save(async () => {
       const expenseEntity = new Expense({
         id: expense.id,
         amount: expense.amount,
@@ -56,13 +55,7 @@ export function ExpenseFormContainer({ open, expenseToEdit, onClose }: ExpenseFo
       } else {
         await expenseService.createExpense(expenseEntity);
       }
-    } catch (error) {
-      Logger.error('Failed to save expense:', error);
-    } finally {
-      setIsSubmitting(false);
-      onClose();
-    }
-  };
+    });
 
   const title = expenseToEdit ? 'Edit Expense' : 'Add Expense';
 

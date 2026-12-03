@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect } from 'react';
+import { useLoaded } from '@/app/utils/useLoaded';
+import { useCallback, useMemo, useState } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
-import { Payment } from '../../../../domain/entities/loans/Payment';
 import { LoanService } from '../../../../domain/services/LoanService';
 import { Logger } from '../../../../domain/utils/Logger';
 import { PaymentListDialog } from '../../../components/dialogs/PaymentListDialog';
@@ -12,37 +12,24 @@ export interface PaymentListContainerProps {
 }
 
 export function PaymentListContainer({ open, loan, onClose }: PaymentListContainerProps) {
-  const loanService = React.useMemo(() => new LoanService(), []);
-  const [payments, setPayments] = React.useState<Payment[]>([]);
-  const [showAddTransaction, setShowAddTransaction] = React.useState<boolean>(false);
-
-  const loadPayments = useCallback(async () => {
-    try {
-      const payments = await loanService.getPaymentsByLoan(loan.id!);
-      setPayments(payments);
-    } catch (error) {
-      Logger.error('Failed to load payments:', error);
-    }
-  }, [loanService, loan.id]);
-
-  useEffect(() => {
-    loadPayments();
-  }, [loadPayments]);
-
-  const refresh = useCallback(() => {
-    loadPayments();
-  }, [loadPayments]);
+  const loanService = useMemo(() => new LoanService(), []);
+  const [showAddTransaction, setShowAddTransaction] = useState(false);
+  const [payments, reload] = useLoaded(
+    useCallback(() => loanService.getPaymentsByLoan(loan.id!), [loanService, loan.id]),
+    [],
+    'Failed to load payments:'
+  );
 
   const deletePayment = useCallback(
     async (id: number) => {
       try {
         await loanService.deletePayment(id);
-        await loadPayments();
+        await reload();
       } catch (error) {
         Logger.error('Failed to delete payment:', error);
       }
     },
-    [loanService, loadPayments]
+    [loanService, reload]
   );
 
   return (
@@ -54,7 +41,7 @@ export function PaymentListContainer({ open, loan, onClose }: PaymentListContain
       setShowAddTransaction={setShowAddTransaction}
       deletePayment={deletePayment}
       onClose={onClose}
-      refresh={refresh}
+      refresh={reload}
     />
   );
 }

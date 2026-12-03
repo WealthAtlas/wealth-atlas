@@ -1,8 +1,8 @@
+import { useSave } from '@/app/utils/useSave';
 import { InvestmentFormDialog } from '@/app/components/dialogs/InvestmentFormDialog';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { IInvestment, Investment, InvestmentType } from '@/domain/entities/assets/Investment';
 import { AssetService } from '@/domain/services/AssetService';
-import { Logger } from '@/domain/utils/Logger';
 import React, { useEffect, useMemo, useState } from 'react';
 
 export interface InestmentFormContainerProps {
@@ -32,7 +32,6 @@ export function InvestmentFormContainer({
 
   const [investment, setInvestment] = useState<IInvestment>(initialInvestment);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const assetService = useMemo(() => new AssetService(), []);
 
   useEffect(() => {
@@ -41,10 +40,10 @@ export function InvestmentFormContainer({
     }
   }, [open, initialInvestment]);
 
-  const handleSubmit = async () => {
-    try {
-      setIsSubmitting(true);
+  const { isSubmitting, save } = useSave(onClose, 'transaction');
 
+  const handleSubmit = () =>
+    save(async () => {
       const transactionEntity = new Investment({
         id: investment.id,
         assetId: asset.id!,
@@ -59,13 +58,7 @@ export function InvestmentFormContainer({
       } else {
         await assetService.addInvestment(transactionEntity);
       }
-    } catch (error) {
-      Logger.error('Failed to save transaction:', error);
-    } finally {
-      setIsSubmitting(false);
-      onClose();
-    }
-  };
+    });
 
   const title = transactionToEdit ? 'Edit Transaction' : 'Add New Transaction';
 

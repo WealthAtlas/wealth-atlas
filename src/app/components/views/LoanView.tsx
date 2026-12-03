@@ -1,3 +1,4 @@
+import { ConfirmDeleteDialog } from '@/app/components/dialogs/ConfirmDeleteDialog';
 import { UIUtils } from '@/app/utils/UIUtils';
 import { Loan } from '@/domain/entities/loans/Loan';
 import {
@@ -14,14 +15,8 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
-  Button,
   Card,
   CardContent,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Grid,
   IconButton,
   LinearProgress,
@@ -527,28 +522,15 @@ export function LoanView({
       </Grid>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog
+      <ConfirmDeleteDialog
         open={showDeleteConfirmation}
-        onClose={handleDeleteCancel}
-        aria-labelledby="delete-loan-dialog-title"
-        aria-describedby="delete-loan-dialog-description"
+        title="Delete Loan"
+        onCancel={handleDeleteCancel}
+        onConfirm={handleDeleteConfirm}
       >
-        <DialogTitle id="delete-loan-dialog-title">Delete Loan</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="delete-loan-dialog-description">
-            Are you sure you want to delete &quot;{loan.name}&quot;? This action cannot be undone
-            and will also delete all associated EMI schedules and payment records.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel} color="primary">
-            Cancel
-          </Button>
-          <Button onClick={handleDeleteConfirm} color="error" variant="contained" autoFocus>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        Are you sure you want to delete &quot;{loan.name}&quot;? This action cannot be undone and
+        will also delete all associated EMI schedules and payment records.
+      </ConfirmDeleteDialog>
     </>
   );
 }

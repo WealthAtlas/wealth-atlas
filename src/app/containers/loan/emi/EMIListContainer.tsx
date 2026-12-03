@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect } from 'react';
-import { EMI } from '../../../../domain/entities/loans/EMI';
+import { useLoaded } from '@/app/utils/useLoaded';
+import { useCallback, useMemo, useState } from 'react';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
 import { LoanService } from '../../../../domain/services/LoanService';
 import { Logger } from '../../../../domain/utils/Logger';
@@ -12,37 +12,24 @@ export interface EMIListContainerProps {
 }
 
 export function EMIListContainer({ open, loan, onClose }: EMIListContainerProps) {
-  const loanService = React.useMemo(() => new LoanService(), []);
-  const [emis, setEMIs] = React.useState<EMI[]>([]);
-  const [showAddTransaction, setShowAddTransaction] = React.useState<boolean>(false);
-
-  const loadEMIs = useCallback(async () => {
-    try {
-      const emis = await loanService.getPaymentSchedulesByLoan(loan.id!);
-      setEMIs(emis);
-    } catch (error) {
-      Logger.error('Failed to load EMIs:', error);
-    }
-  }, [loanService, loan.id]);
-
-  useEffect(() => {
-    loadEMIs();
-  }, [loadEMIs]);
-
-  const refresh = useCallback(() => {
-    loadEMIs();
-  }, [loadEMIs]);
+  const loanService = useMemo(() => new LoanService(), []);
+  const [showAddTransaction, setShowAddTransaction] = useState(false);
+  const [emis, reload] = useLoaded(
+    useCallback(() => loanService.getPaymentSchedulesByLoan(loan.id!), [loanService, loan.id]),
+    [],
+    'Failed to load EMIs:'
+  );
 
   const deleteEMI = useCallback(
     async (id: number) => {
       try {
         await loanService.deletePaymentSchedule(id);
-        await loadEMIs();
+        await reload();
       } catch (error) {
         Logger.error('Failed to delete EMI:', error);
       }
     },
-    [loanService, loadEMIs]
+    [loanService, reload]
   );
 
   return (
@@ -54,7 +41,7 @@ export function EMIListContainer({ open, loan, onClose }: EMIListContainerProps)
       setShowAddTransaction={setShowAddTransaction}
       deleteEMI={deleteEMI}
       onClose={onClose}
-      refresh={refresh}
+      refresh={reload}
     />
   );
 }
