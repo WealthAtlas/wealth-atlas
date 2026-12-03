@@ -10,7 +10,7 @@ export function ExpensesContainer() {
   const { notify } = useNotification();
   const [showAddExpense, setShowAddExpense] = React.useState(false);
   const expenseService = React.useMemo(() => new ExpenseService(), []);
-  const [monthlyExpenses, loadExpenses] = useLoaded(
+  const [monthlyExpenses, loadExpenses, isLoading] = useLoaded(
     useCallback(() => expenseService.getMonthlyExpenses(), [expenseService]),
     [],
     'expenses'
@@ -47,6 +47,7 @@ export function ExpensesContainer() {
   return (
     <>
       <ExpensesPage
+        isLoading={isLoading}
         monthlyExpenses={monthlyExpenses}
         currencies={currencies}
         showAddExpense={showAddExpense}

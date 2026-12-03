@@ -6,10 +6,12 @@ import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
 import { BackupService } from '@/domain/services/BackupService';
 import { Logger } from '@/domain/utils/Logger';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { settingsSectionFor } from '@/app/router/navigation';
 
 export function SettingsContainer() {
   const navigate = useNavigate();
+  const section = settingsSectionFor(useParams().section);
   const { notify } = useNotification();
   const [, setStatusVersion] = useState(0); // trigger re-render only
   const status = SyncService.getStatus();
@@ -57,10 +59,6 @@ export function SettingsContainer() {
     SyncService.setAutoSyncEnabled(enabled);
     setStatusVersion(v => v + 1);
   }, []);
-
-  const onBack = useCallback(() => {
-    navigate('/dashboard');
-  }, [navigate]);
 
   const onExportData = useCallback(async () => {
     try {
@@ -116,7 +114,8 @@ export function SettingsContainer() {
       onDismissOverwrite={onDismissOverwrite}
       onExportData={onExportData}
       onImportData={onImportData}
-      onBack={onBack}
+      section={section}
+      onSectionChange={id => navigate(`/settings/${id}`)}
     />
   );
 }

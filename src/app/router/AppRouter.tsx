@@ -1,7 +1,12 @@
-import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
+import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import { MainContainer } from '../containers/MainContainer';
+import { AssetsContainer } from '../containers/assets/AssetsContainer';
+import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
+import { ExpensesContainer } from '../containers/expense/ExpensesContainer';
+import { GoalsContainer } from '../containers/goal/GoalsContainer';
 import { ImportContainer } from '../containers/import/ImportContainer';
 import { DecisionJournalContainer } from '../containers/journal/DecisionJournalContainer';
+import { LoansContainer } from '../containers/loan/LoansContainer';
 import { SettingsContainer } from '../containers/settings/SettingsContainer';
 
 export function AppRouter() {
@@ -10,15 +15,20 @@ export function AppRouter() {
   return (
     <Router basename={basename}>
       <Routes>
-        <Route path="/" element={<MainContainer />} />
-        <Route path="/dashboard" element={<MainContainer />} />
-        <Route path="/assets" element={<MainContainer />} />
-        <Route path="/loans" element={<MainContainer />} />
-        <Route path="/expenses" element={<MainContainer />} />
-        <Route path="/goals" element={<MainContainer />} />
-        <Route path="/import" element={<ImportContainer />} />
-        <Route path="/journal" element={<DecisionJournalContainer />} />
-        <Route path="/settings" element={<SettingsContainer />} />
+        {/* Every page renders inside the shell; `navigation.tsx` names the same paths. */}
+        <Route element={<MainContainer />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardContainer />} />
+          <Route path="assets" element={<AssetsContainer />} />
+          <Route path="expenses" element={<ExpensesContainer />} />
+          <Route path="loans" element={<LoansContainer />} />
+          <Route path="goals" element={<GoalsContainer />} />
+          <Route path="journal" element={<DecisionJournalContainer />} />
+          <Route path="import" element={<ImportContainer />} />
+          <Route path="settings" element={<SettingsContainer />} />
+          <Route path="settings/:section" element={<SettingsContainer />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Route>
       </Routes>
     </Router>
   );

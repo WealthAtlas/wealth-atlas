@@ -41,11 +41,11 @@ export function AiProviderSettingsView(props: AiProviderSettingsViewProps) {
   const selectedPreset = props.presets.find(preset => preset.id === props.presetId);
 
   return (
-    <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
+    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <AutoAwesome color="primary" />
-          <Typography variant="h6">AI Import</Typography>
+          <Typography variant="h6">AI provider</Typography>
           {props.configured ? (
             <Chip size="small" color="success" label="Configured" />
           ) : (

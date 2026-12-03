@@ -1,5 +1,13 @@
 import { Close, RestartAlt } from '@mui/icons-material';
-import { Box, IconButton, SwipeableDrawer, Tooltip, Typography } from '@mui/material';
+import {
+  Box,
+  IconButton,
+  SwipeableDrawer,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { ReactNode } from 'react';
 
 export interface ChatSheetViewProps {
@@ -14,7 +22,7 @@ export interface ChatSheetViewProps {
 }
 
 /**
- * The assistant as a near-full-height bottom sheet.
+ * The assistant: a side panel on a wide screen, a near-full-height bottom sheet on a phone.
  *
  * Near-full rather than partial on purpose: chat is sustained typing, and a
  * half-height sheet leaves the composer fighting the on-screen keyboard. At
@@ -27,30 +35,11 @@ export interface ChatSheetViewProps {
  * accidental swipe over a list should not launch it.
  */
 export function ChatSheetView(props: ChatSheetViewProps) {
-  return (
-    <SwipeableDrawer
-      anchor="bottom"
-      open={props.open}
-      onClose={props.onClose}
-      onOpen={() => {}}
-      disableSwipeToOpen
-      // Keeps the conversation alive while the sheet is shut, so reopening
-      // resumes the thread instead of starting over.
-      ModalProps={{ keepMounted: true }}
-      PaperProps={{
-        sx: {
-          height: '92dvh',
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 16,
-          display: 'flex',
-          flexDirection: 'column',
-        },
-      }}
-    >
-      <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.5 }}>
-        <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
-      </Box>
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
+  const content = (
+    <>
       <Box
         sx={{
           display: 'flex',
@@ -106,6 +95,58 @@ export function ChatSheetView(props: ChatSheetViewProps) {
       >
         {props.children}
       </Box>
+    </>
+  );
+
+  if (isDesktop) {
+    // Beside the page rather than over it: on a wide screen the figures being
+    // asked about stay readable while the answer comes in. Hidden, not
+    // unmounted, so closing keeps the thread and the draft, as the sheet does.
+    return (
+      <Box
+        component="aside"
+        aria-label="Assistant"
+        sx={{
+          display: props.open ? 'flex' : 'none',
+          flexDirection: 'column',
+          width: 420,
+          flexShrink: 0,
+          height: '100dvh',
+          pt: 1.5,
+          borderLeft: 1,
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        {content}
+      </Box>
+    );
+  }
+
+  return (
+    <SwipeableDrawer
+      anchor="bottom"
+      open={props.open}
+      onClose={props.onClose}
+      onOpen={() => {}}
+      disableSwipeToOpen
+      // Keeps the conversation alive while the sheet is shut, so reopening
+      // resumes the thread instead of starting over.
+      ModalProps={{ keepMounted: true }}
+      PaperProps={{
+        sx: {
+          height: '92dvh',
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 16,
+          display: 'flex',
+          flexDirection: 'column',
+        },
+      }}
+    >
+      <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.5 }}>
+        <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
+      </Box>
+      {content}
     </SwipeableDrawer>
   );
 }

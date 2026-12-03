@@ -1,5 +1,6 @@
-import { Add as AddIcon } from '@mui/icons-material';
-import { Box, Card, CardContent, Fab, List, Typography } from '@mui/material';
+import { EmptyState } from '@/app/components/common/EmptyState';
+import { PageShell } from '@/app/components/common/PageShell';
+import { Box, Card, CardContent, Skeleton, Typography } from '@mui/material';
 import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
 import { Currency } from '../../../domain/entities/shared/Currency';
 import { ExpenseFormContainer } from '../../containers/expense/ExpenseFormContainer';
@@ -7,6 +8,7 @@ import { MonthlyExpenseViewContainer } from '../../containers/expense/MonthlyExp
 import { ExpenseChartsView } from '../views/ExpenseChartsView';
 
 export interface ExpensesPageProps {
+  isLoading: boolean;
   monthlyExpenses: MonthlyExpense[];
   /**
    * Every currency spent in, largest first. Expenses are never converted, so the
@@ -20,6 +22,7 @@ export interface ExpensesPageProps {
 }
 
 export function ExpensesPage({
+  isLoading,
   monthlyExpenses,
   currencies,
   showAddExpense,
@@ -37,50 +40,44 @@ export function ExpensesPage({
           refresh();
         }}
       />
-      <Box sx={{ p: 3, pb: 10 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Typography variant="h4">Expenses</Typography>
-        </Box>
+      <PageShell
+        title="Expenses"
+        primaryAction={{ label: 'Add expense', onClick: () => setShowAddExpense(true) }}
+      >
+        {isLoading ? (
+          <Skeleton variant="rounded" height={360} sx={{ borderRadius: 3 }} />
+        ) : monthlyExpenses.length === 0 ? (
+          <EmptyState
+            title="No expenses yet"
+            actionLabel="Add expense"
+            onAction={() => setShowAddExpense(true)}
+          >
+            Record what you spend to see monthly totals, the essential share and where it goes.
+          </EmptyState>
+        ) : (
+          <>
+            <Card sx={{ mb: 3 }}>
+              <CardContent>
+                <ExpenseChartsView monthlyExpenses={monthlyExpenses} currencies={currencies} />
+              </CardContent>
+            </Card>
 
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <ExpenseChartsView monthlyExpenses={monthlyExpenses} currencies={currencies} />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent>
-            <Typography variant="h6" gutterBottom>
-              Expenses by Month
+            <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+              By month
             </Typography>
-            {monthlyExpenses.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                <Typography variant="body1">No expenses recorded yet.</Typography>
-              </Box>
-            ) : (
-              <List>
-                {monthlyExpenses.map(monthlyExpense => (
-                  <MonthlyExpenseViewContainer
-                    key={monthlyExpense.month.toISOString()}
-                    month={monthlyExpense.month}
-                    deleteExpense={deleteExpense}
-                    refresh={refresh}
-                  />
-                ))}
-              </List>
-            )}
-          </CardContent>
-        </Card>
-
-        <Fab
-          color="primary"
-          aria-label="add expense"
-          onClick={() => setShowAddExpense(true)}
-          sx={{ position: 'fixed', bottom: 80, right: 16 }}
-        >
-          <AddIcon />
-        </Fab>
-      </Box>
+            <Box>
+              {monthlyExpenses.map(monthlyExpense => (
+                <MonthlyExpenseViewContainer
+                  key={monthlyExpense.month.toISOString()}
+                  month={monthlyExpense.month}
+                  deleteExpense={deleteExpense}
+                  refresh={refresh}
+                />
+              ))}
+            </Box>
+          </>
+        )}
+      </PageShell>
     </>
   );
 }

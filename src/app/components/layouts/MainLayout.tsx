@@ -1,22 +1,18 @@
-import {
-  AccountBalance,
-  Assessment,
-  AutoAwesome,
-  CreditCard,
-  Dashboard,
-  MoreVert,
-  Receipt,
-  TrendingUp,
-} from '@mui/icons-material';
+import { NAV_ITEMS, NavItem } from '@/app/router/navigation';
+import { AutoAwesome, Explore, MoreHoriz } from '@mui/icons-material';
 import {
   AppBar,
   BottomNavigation,
   BottomNavigationAction,
   Box,
-  Fab,
+  Button,
+  Drawer,
   IconButton,
-  Menu,
-  MenuItem,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  ListSubheader,
   Toolbar,
   Typography,
   useMediaQuery,
@@ -24,147 +20,196 @@ import {
 } from '@mui/material';
 import { ReactNode } from 'react';
 
+const SIDEBAR_WIDTH = 248;
+const MORE = 'more';
+
 interface MainLayoutProps {
   children: ReactNode;
-  currentTab: number;
-  onTabChange: (newValue: number) => void;
-  anchorEl: HTMLElement | null;
-  onMenuOpen: (event: React.MouseEvent<HTMLElement>) => void;
-  onMenuClose: () => void;
-  onSettingsClick: () => void;
-  onJournalClick: () => void;
-  onImportClick: () => void;
+  current: NavItem;
+  onNavigate: (path: string) => void;
+  /** The assistant, rendered beside the page on desktop and as a sheet on a phone. */
+  assistant: ReactNode;
   onAssistantClick: () => void;
-  /**
-   * Whether the tab on show has its own primary FAB. Assets, Expenses, Loans
-   * and Goals each have an "add" FAB in the bottom-right corner, so the
-   * assistant sits one slot above it there and takes the corner on the
-   * Dashboard, which has none.
-   */
-  hasPageFab: boolean;
+  moreOpen: boolean;
+  onMoreOpen: () => void;
+  onMoreClose: () => void;
+}
+
+function Brand() {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+      <Explore color="primary" />
+      <Typography variant="h6" component="span" sx={{ fontWeight: 700, letterSpacing: '-0.01em' }}>
+        Wealth Atlas
+      </Typography>
+    </Box>
+  );
+}
+
+function NavList({
+  items,
+  current,
+  onNavigate,
+  grouped,
+}: {
+  items: NavItem[];
+  current: NavItem;
+  onNavigate: (path: string) => void;
+  grouped: boolean;
+}) {
+  const groups = grouped ? Array.from(new Set(items.map(item => item.group))) : [undefined];
+  return (
+    <>
+      {groups.map(group => (
+        <List
+          key={group ?? 'all'}
+          dense
+          subheader={
+            group && (
+              <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>
+                {group}
+              </ListSubheader>
+            )
+          }
+          sx={{ px: 1 }}
+        >
+          {items
+            .filter(item => !group || item.group === group)
+            .map(item => (
+              <ListItemButton
+                key={item.path}
+                selected={item.path === current.path}
+                aria-current={item.path === current.path ? 'page' : undefined}
+                onClick={() => onNavigate(item.path)}
+                sx={{ borderRadius: 2, mb: 0.25 }}
+              >
+                <ListItemIcon sx={{ minWidth: 36 }}>
+                  <item.icon />
+                </ListItemIcon>
+                <ListItemText primary={item.label} />
+              </ListItemButton>
+            ))}
+        </List>
+      ))}
+    </>
+  );
 }
 
 export function MainLayout({
   children,
-  currentTab,
-  onTabChange,
-  anchorEl,
-  onMenuOpen,
-  onMenuClose,
-  onSettingsClick,
-  onJournalClick,
-  onImportClick,
+  current,
+  onNavigate,
+  assistant,
   onAssistantClick,
-  hasPageFab,
+  moreOpen,
+  onMoreOpen,
+  onMoreClose,
 }: MainLayoutProps) {
   const theme = useTheme();
-  const isTablet = useMediaQuery(theme.breakpoints.up('md'));
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
-  const navigationItems = [
-    { label: 'Dashboard', icon: <Dashboard />, value: 0 },
-    { label: 'Assets', icon: <AccountBalance />, value: 1 },
-    { label: 'Expenses', icon: <Receipt />, value: 2 },
-    { label: 'Loans', icon: <CreditCard />, value: 3 },
-    { label: 'Goals', icon: <TrendingUp />, value: 4 },
-  ];
+  if (isDesktop) {
+    return (
+      <Box sx={{ display: 'flex', height: '100dvh' }}>
+        <Drawer
+          variant="permanent"
+          component="nav"
+          aria-label="Main"
+          sx={{
+            width: SIDEBAR_WIDTH,
+            flexShrink: 0,
+            '& .MuiDrawer-paper': {
+              width: SIDEBAR_WIDTH,
+              boxSizing: 'border-box',
+              bgcolor: 'background.default',
+            },
+          }}
+        >
+          <Box sx={{ px: 2.5, py: 2.5 }}>
+            <Brand />
+          </Box>
+          <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
+            <NavList items={NAV_ITEMS} current={current} onNavigate={onNavigate} grouped />
+          </Box>
+          <Box sx={{ p: 2 }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<AutoAwesome />}
+              onClick={onAssistantClick}
+            >
+              Ask the assistant
+            </Button>
+          </Box>
+        </Drawer>
+        <Box component="main" sx={{ flexGrow: 1, minWidth: 0, overflowY: 'auto' }}>
+          {children}
+        </Box>
+        {assistant}
+      </Box>
+    );
+  }
+
+  const primary = NAV_ITEMS.filter(item => item.primaryOnMobile);
+  const others = NAV_ITEMS.filter(item => !item.primaryOnMobile);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      {/* Top App Bar */}
-      <AppBar position="static" elevation={1}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+      <AppBar position="static" sx={{ pt: 'env(safe-area-inset-top)' }}>
         <Toolbar>
-          <Assessment sx={{ mr: 2 }} />
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            Wealth Atlas
-          </Typography>
-          <IconButton
-            size="large"
-            edge="end"
-            color="inherit"
-            aria-label="more options"
-            aria-controls="app-menu"
-            aria-haspopup="true"
-            onClick={onMenuOpen}
-          >
-            <MoreVert />
+          <Box sx={{ flexGrow: 1 }}>
+            <Brand />
+          </Box>
+          <IconButton edge="end" aria-label="Ask the assistant" onClick={onAssistantClick}>
+            <AutoAwesome color="primary" />
           </IconButton>
-          <Menu
-            id="app-menu"
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl)}
-            onClose={onMenuClose}
-            anchorOrigin={{
-              vertical: 'bottom',
-              horizontal: 'right',
-            }}
-            transformOrigin={{
-              vertical: 'top',
-              horizontal: 'right',
-            }}
-          >
-            <MenuItem onClick={onImportClick}>Import Statement</MenuItem>
-            <MenuItem onClick={onJournalClick}>Decision Journal</MenuItem>
-            <MenuItem onClick={onSettingsClick}>Settings</MenuItem>
-          </Menu>
         </Toolbar>
       </AppBar>
 
-      {/* Main Content Area */}
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          overflow: 'auto',
-          pb: isTablet ? 0 : 7, // Add padding bottom on mobile for bottom nav
-        }}
-      >
+      <Box component="main" sx={{ flexGrow: 1, overflowY: 'auto' }}>
         {children}
       </Box>
 
-      {/*
-        Extended rather than circular, and labelled: the pages it floats over
-        already have a circular primary FAB, and a second round button would
-        read as another "add" rather than as the assistant.
-      */}
-      <Fab
-        variant="extended"
-        color="primary"
-        aria-label="Ask the assistant"
-        onClick={onAssistantClick}
-        sx={{
-          position: 'fixed',
-          bottom: hasPageFab ? 148 : 80,
-          right: 16,
-        }}
-      >
-        <AutoAwesome sx={{ mr: 1 }} />
-        Ask
-      </Fab>
-
-      {/* Bottom Navigation for Mobile/Tablet */}
       <BottomNavigation
-        value={currentTab}
-        onChange={(_, newValue) => onTabChange(newValue)}
+        component="nav"
+        aria-label="Main"
+        value={current.primaryOnMobile ? current.path : MORE}
+        onChange={(_, value: string) => (value === MORE ? onMoreOpen() : onNavigate(value))}
         showLabels
         sx={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 1000,
+          flexShrink: 0,
           borderTop: 1,
           borderColor: 'divider',
+          height: 'calc(64px + env(safe-area-inset-bottom))',
+          pb: 'env(safe-area-inset-bottom)',
         }}
       >
-        {navigationItems.map(item => (
+        {primary.map(item => (
           <BottomNavigationAction
-            key={item.value}
+            key={item.path}
             label={item.label}
-            icon={item.icon}
-            value={item.value}
+            icon={<item.icon />}
+            value={item.path}
           />
         ))}
+        <BottomNavigationAction label="More" icon={<MoreHoriz />} value={MORE} />
       </BottomNavigation>
+
+      <Drawer anchor="bottom" open={moreOpen} onClose={onMoreClose}>
+        <Box sx={{ pb: 'calc(8px + env(safe-area-inset-bottom))', pt: 1 }}>
+          <NavList
+            items={others}
+            current={current}
+            onNavigate={path => {
+              onMoreClose();
+              onNavigate(path);
+            }}
+            grouped={false}
+          />
+        </Box>
+      </Drawer>
+
+      {assistant}
     </Box>
   );
 }

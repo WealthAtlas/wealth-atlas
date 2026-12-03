@@ -1,10 +1,12 @@
+import { PageShell } from '@/app/components/common/PageShell';
+import { StatRow } from '@/app/components/common/StatRow';
 import { CardSkeletons } from '@/app/components/common/CardSkeletons';
 import { EmptyState } from '@/app/components/common/EmptyState';
 import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Loan } from '@/domain/entities/loans/Loan';
-import { Add } from '@mui/icons-material';
-import { Box, Fab, Grid, Typography } from '@mui/material';
+
+import { Grid } from '@mui/material';
 import { LoanFormContainer } from '../../containers/loan/LoanFormContainer';
 import { LoanViewContainer } from '../../containers/loan/LoanViewContainer';
 import { UIUtils } from '../../utils/UIUtils';
@@ -45,52 +47,34 @@ export function LoansPage({
         }}
         open={showAddLoan}
       />
-      <Box sx={{ p: 3, pb: 10 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Box>
-            <Typography variant="h4" component="h1" gutterBottom>
-              Loans
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total Outstanding
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(
-                    portfolioMetrics.totalOutstanding,
-                    portfolioMetrics.currency
-                  )}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total Paid
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(portfolioMetrics.totalPaid, portfolioMetrics.currency)}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Interest Amount
-                </Typography>
-                <Typography variant="h6" color="warning.main">
-                  {UIUtils.formatCurrency(
-                    portfolioMetrics.totalInterestAmount,
-                    portfolioMetrics.currency
-                  )}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total Loans
-                </Typography>
-                <Typography variant="h6">{portfolioMetrics.totalLoans}</Typography>
-              </Box>
-            </Box>
-          </Box>
-        </Box>
+      <PageShell
+        title="Loans"
+        primaryAction={{ label: 'Add loan', onClick: () => setShowAddLoan(true) }}
+      >
+        <StatRow
+          stats={[
+            {
+              label: 'Outstanding principal',
+              value: UIUtils.formatCurrency(
+                portfolioMetrics.totalOutstanding,
+                portfolioMetrics.currency
+              ),
+            },
+            {
+              label: 'Paid so far',
+              value: UIUtils.formatCurrency(portfolioMetrics.totalPaid, portfolioMetrics.currency),
+            },
+            {
+              label: 'Total interest',
+              color: 'warning.main',
+              value: UIUtils.formatCurrency(
+                portfolioMetrics.totalInterestAmount,
+                portfolioMetrics.currency
+              ),
+            },
+            { label: 'Loans', value: portfolioMetrics.totalLoans },
+          ]}
+        />
 
         <UnratedCurrencyAlert currencies={portfolioMetrics.unratedCurrencies} subject="Loans" />
 
@@ -115,20 +99,7 @@ export function LoansPage({
             Add a loan and its EMI schedule to see what you owe and what it costs.
           </EmptyState>
         )}
-
-        <Fab
-          color="primary"
-          aria-label="add loan"
-          onClick={() => setShowAddLoan(true)}
-          sx={{
-            position: 'fixed',
-            bottom: 80,
-            right: 16,
-          }}
-        >
-          <Add />
-        </Fab>
-      </Box>
+      </PageShell>
     </>
   );
 }

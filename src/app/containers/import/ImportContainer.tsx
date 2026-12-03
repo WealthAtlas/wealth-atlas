@@ -160,7 +160,6 @@ export function ImportContainer() {
     <ImportPage
       step={step}
       providerHost={importService.getProviderHost()}
-      onBack={handleBack}
       onCancelAnalysis={handleCancelAnalysis}
     >
       {step === 'source' && (
@@ -173,7 +172,7 @@ export function ImportContainer() {
           onFileSelected={handleFileSelected}
           onPastedTextChange={handlePastedTextChange}
           onAnalyse={handleAnalyse}
-          onOpenSettings={() => navigate('/settings')}
+          onOpenSettings={() => navigate('/settings/ai')}
         />
       )}
 

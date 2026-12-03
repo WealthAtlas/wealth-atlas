@@ -233,7 +233,7 @@ export function ChatContainer({ open, onClose, onNavigate }: ChatContainerProps)
               variant="contained"
               onClick={() => {
                 onClose();
-                navigate('/settings');
+                navigate('/settings/ai');
               }}
             >
               Open Settings

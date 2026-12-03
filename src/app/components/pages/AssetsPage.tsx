@@ -1,10 +1,12 @@
+import { PageShell } from '@/app/components/common/PageShell';
+import { StatRow } from '@/app/components/common/StatRow';
 import { CardSkeletons } from '@/app/components/common/CardSkeletons';
 import { EmptyState } from '@/app/components/common/EmptyState';
 import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Asset } from '@/domain/entities/assets/Asset';
-import { Add, FileDownload } from '@mui/icons-material';
-import { Box, Button, Fab, Grid, Typography } from '@mui/material';
+import { FileDownload } from '@mui/icons-material';
+import { Button, Grid } from '@mui/material';
 import { AssetFormContainer } from '../../containers/assets/AssetFormContainer';
 import { AssetViewContainer } from '../../containers/assets/AssetViewContainer';
 import { UIUtils } from '../../utils/UIUtils';
@@ -47,58 +49,42 @@ export function AssetsPage({
         }}
         open={showAddAsset}
       />
-      <Box sx={{ p: 3, pb: 10 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Box>
-            <Typography variant="h4" component="h1" gutterBottom>
-              Assets
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total Value
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(portfolioMetrics.totalValue, portfolioMetrics.currency)}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total Invested
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(
-                    portfolioMetrics.totalInvested,
-                    portfolioMetrics.currency
-                  )}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total P&L
-                </Typography>
-                <Typography
-                  variant="h6"
-                  color={portfolioMetrics.totalProfitLoss >= 0 ? 'success.main' : 'error.main'}
-                >
-                  {UIUtils.formatCurrency(
-                    portfolioMetrics.totalProfitLoss,
-                    portfolioMetrics.currency
-                  )}{' '}
-                  ({UIUtils.formatPercentage(portfolioMetrics.totalProfitLossPercentage)})
-                </Typography>
-              </Box>
-            </Box>
-          </Box>
+      <PageShell
+        title="Assets"
+        actions={
           <Button
             variant="outlined"
             startIcon={<FileDownload />}
             onClick={() => setShowExportDialog(true)}
-            sx={{ alignSelf: 'flex-start' }}
           >
-            Export for Analysis
+            Export for analysis
           </Button>
-        </Box>
+        }
+        primaryAction={{ label: 'Add asset', onClick: () => setShowAddAsset(true) }}
+      >
+        <StatRow
+          stats={[
+            {
+              label: 'Value',
+              value: UIUtils.formatCurrency(portfolioMetrics.totalValue, portfolioMetrics.currency),
+            },
+            {
+              label: 'Invested',
+              value: UIUtils.formatCurrency(
+                portfolioMetrics.totalInvested,
+                portfolioMetrics.currency
+              ),
+            },
+            {
+              label: 'Gain',
+              color: portfolioMetrics.totalProfitLoss >= 0 ? 'success.main' : 'error.main',
+              value: `${UIUtils.formatCurrency(
+                portfolioMetrics.totalProfitLoss,
+                portfolioMetrics.currency
+              )} (${UIUtils.formatPercentage(portfolioMetrics.totalProfitLossPercentage)})`,
+            },
+          ]}
+        />
 
         <UnratedCurrencyAlert currencies={portfolioMetrics.unratedCurrencies} subject="Assets" />
 
@@ -123,20 +109,7 @@ export function AssetsPage({
             Add a fund, stock, deposit or property to start tracking what you own.
           </EmptyState>
         )}
-
-        <Fab
-          color="primary"
-          aria-label="add asset"
-          onClick={() => setShowAddAsset(true)}
-          sx={{
-            position: 'fixed',
-            bottom: 80,
-            right: 16,
-          }}
-        >
-          <Add />
-        </Fab>
-      </Box>
+      </PageShell>
     </>
   );
 }

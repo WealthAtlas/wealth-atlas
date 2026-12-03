@@ -1,10 +1,12 @@
+import { PageShell } from '@/app/components/common/PageShell';
+import { StatRow } from '@/app/components/common/StatRow';
 import { CardSkeletons } from '@/app/components/common/CardSkeletons';
 import { EmptyState } from '@/app/components/common/EmptyState';
 import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Goal } from '@/domain/entities/goals/Goal';
-import { Add } from '@mui/icons-material';
-import { Box, Fab, Grid, Typography } from '@mui/material';
+
+import { Grid } from '@mui/material';
 import { UIUtils } from '../../utils/UIUtils';
 import { GoalFormContainer } from '../../containers/goal/GoalFormContainer';
 import { GoalViewContainer } from '../../containers/goal/GoalViewContainer';
@@ -45,51 +47,33 @@ export function GoalsPage({
         }}
         open={showAddGoal}
       />
-      <Box sx={{ p: 3, pb: 10 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Box>
-            <Typography variant="h4" component="h1" gutterBottom>
-              Goals
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total Target
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(goalMetrics.totalTargetAmount, goalMetrics.currency)}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Inflation Adjusted
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(
-                    goalMetrics.totalInflationAdjustedTarget,
-                    goalMetrics.currency
-                  )}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Current Value
-                </Typography>
-                <Typography variant="h6">
-                  {UIUtils.formatCurrency(goalMetrics.totalCurrentValue, goalMetrics.currency)}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Avg. Years to Maturity
-                </Typography>
-                <Typography variant="h6">
-                  {goalMetrics.averageYearsToMaturity.toFixed(1)} years
-                </Typography>
-              </Box>
-            </Box>
-          </Box>
-        </Box>
+      <PageShell
+        title="Goals"
+        primaryAction={{ label: 'Add goal', onClick: () => setShowAddGoal(true) }}
+      >
+        <StatRow
+          stats={[
+            {
+              label: 'Target',
+              value: UIUtils.formatCurrency(goalMetrics.totalTargetAmount, goalMetrics.currency),
+            },
+            {
+              label: 'Target after inflation',
+              value: UIUtils.formatCurrency(
+                goalMetrics.totalInflationAdjustedTarget,
+                goalMetrics.currency
+              ),
+            },
+            {
+              label: 'Allocated today',
+              value: UIUtils.formatCurrency(goalMetrics.totalCurrentValue, goalMetrics.currency),
+            },
+            {
+              label: 'Average time left',
+              value: `${goalMetrics.averageYearsToMaturity.toFixed(1)} years`,
+            },
+          ]}
+        />
 
         <UnratedCurrencyAlert
           currencies={goalMetrics.unratedCurrencies}
@@ -117,20 +101,7 @@ export function GoalsPage({
             Set a target and a date, then allocate assets to see whether you are on track.
           </EmptyState>
         )}
-
-        <Fab
-          color="primary"
-          aria-label="add goal"
-          onClick={() => setShowAddGoal(true)}
-          sx={{
-            position: 'fixed',
-            bottom: 80,
-            right: 16,
-          }}
-        >
-          <Add />
-        </Fab>
-      </Box>
+      </PageShell>
     </>
   );
 }

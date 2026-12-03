@@ -18,7 +18,6 @@ import { JournalSummary, summariseJournal } from '@/domain/journal/DecisionRevie
 import { Logger } from '@/domain/utils/Logger';
 import { validateDecisionEntry } from '@/domain/validation/EntityValidators';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 const EMPTY_DRAFT: DecisionDraft = {
   category: AssetCategory.INDEX_FUND,
@@ -29,7 +28,6 @@ const EMPTY_DRAFT: DecisionDraft = {
 };
 
 export function DecisionJournalContainer() {
-  const navigate = useNavigate();
   const { converter, baseCurrency } = useCurrency();
   const { notify } = useNotification();
 
@@ -185,7 +183,6 @@ export function DecisionJournalContainer() {
         onDraftChange={(field, value) => setDraft(current => ({ ...current, [field]: value }))}
         onRecord={onRecord}
         onDelete={confirmOnDelete}
-        onBack={() => navigate('/dashboard')}
       />
       {confirmDialog}
     </>

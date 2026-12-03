@@ -23,7 +23,7 @@ export function NewsProviderSettingsView({
   onTest,
 }: NewsProviderSettingsViewProps) {
   return (
-    <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
+    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <Newspaper />
