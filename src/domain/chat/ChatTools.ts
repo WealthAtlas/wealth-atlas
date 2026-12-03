@@ -200,7 +200,7 @@ export const CHAT_TOOLS: ChatTool[] = [
           }))
         ),
         activeSIPs: sips
-          .filter(sip => !sip.endDate || sip.endDate > ctx.today)
+          .filter(sip => !sip.hasEnded(ctx.today))
           .map(sip => ({
             amountPerInstalment: sip.price,
             quantityPerInstalment: sip.quantity,

@@ -1,4 +1,5 @@
 import { Currency } from '../shared/Currency';
+import { normaliseExpenseCategory } from './ExpenseCategory';
 import { utcDay } from '../../utils/DateUtils';
 
 export interface IExpense {
@@ -25,7 +26,7 @@ export class Expense implements IExpense {
     this.amount = amount;
     this.currency = currency;
     this.date = utcDay(date);
-    this.category = category;
+    this.category = normaliseExpenseCategory(category);
     this.isEssential = isEssential;
     this.description = description;
   }

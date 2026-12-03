@@ -48,8 +48,7 @@ export function ScheduleRowView({
   onEdit,
   onDelete,
 }: ScheduleRowViewProps) {
-  const now = new Date();
-  const isActive = schedule.startDate <= now && (!schedule.endDate || now <= schedule.endDate);
+  const isActive = schedule.isActive();
 
   return (
     <TableRow sx={{ '&:hover': { backgroundColor: 'grey.50' } }}>

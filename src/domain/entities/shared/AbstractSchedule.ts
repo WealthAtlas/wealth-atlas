@@ -114,6 +114,15 @@ export abstract class AbstractSchedule<T> implements IScheduleBase {
     this.lastGeneratedDate = lastGeneratedDate ? utcDay(lastGeneratedDate) : undefined;
   }
 
+  /** `endDate` is inclusive, so a schedule has not ended on that day. */
+  public hasEnded(today: Date = utcToday()): boolean {
+    return this.endDate != null && today > this.endDate;
+  }
+
+  public isActive(today: Date = utcToday()): boolean {
+    return this.startDate <= today && !this.hasEnded(today);
+  }
+
   /**
    * Returns the next occurrence date after lastGeneratedDate (or startDate if never generated).
    */

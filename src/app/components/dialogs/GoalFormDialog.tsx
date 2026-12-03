@@ -130,7 +130,7 @@ export function GoalFormDialog({
       if (!asset) return sum;
 
       const assetValue = converter.convert(
-        asset.getValueOn(goal!.maturityDate, true) || 0,
+        asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true) || 0,
         asset.currency,
         currency
       );
@@ -175,7 +175,6 @@ export function GoalFormDialog({
     inflationRate,
     assetAllocations,
     availableAssets,
-    goal,
     converter,
     currency,
   ]);
@@ -228,7 +227,7 @@ export function GoalFormDialog({
     const asset = availableAssets.find(a => a.id === allocation.assetId);
     if (!asset) return sum;
     const assetValue = converter.convert(
-      asset.getValueOn(goal!.maturityDate, true) || 0,
+      asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true) || 0,
       asset.currency,
       currency
     );
@@ -609,7 +608,7 @@ export function GoalFormDialog({
         if (!asset) return null;
 
         const assetValue = converter.convert(
-          asset.getValueOn(goal!.maturityDate, true) || 0,
+          asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true) || 0,
           asset.currency,
           currency
         );

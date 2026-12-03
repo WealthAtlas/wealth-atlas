@@ -17,3 +17,8 @@ export enum ExpenseCategory {
   PETS = 'Pets',
   OTHER = 'Other',
 }
+
+/** Rows written by an earlier picker hold the enum key (`GROCERIES`) instead of the label. */
+export function normaliseExpenseCategory(category: string): string {
+  return Object.entries(ExpenseCategory).find(([key]) => key === category)?.[1] ?? category;
+}

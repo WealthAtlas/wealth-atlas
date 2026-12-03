@@ -103,3 +103,23 @@ describe('Loan cost of borrowing', () => {
     expect(loan.getIRR()).toBeCloseTo(0, 0);
   });
 });
+
+describe('Loan without a complete schedule', () => {
+  it('owes the whole principal when nothing is scheduled or paid', () => {
+    const loan = new Loan({ ...BASE, payments: [], emis: [] });
+
+    expect(loan.isFullyPaid()).toBe(false);
+    expect(loan.getOutstandingAmount()).toBe(10000);
+    expect(loan.getInterestAmount()).toBe(0);
+    expect(loan.getIRR()).toBe(0);
+  });
+
+  it('counts manual payments against the principal', () => {
+    const part = new Loan({ ...BASE, payments: [payment({ amount: 2500 })], emis: [] });
+    const full = new Loan({ ...BASE, payments: [payment({ amount: 10000 })], emis: [] });
+
+    expect(part.getOutstandingAmount()).toBe(7500);
+    expect(part.isFullyPaid()).toBe(false);
+    expect(full.isFullyPaid()).toBe(true);
+  });
+});

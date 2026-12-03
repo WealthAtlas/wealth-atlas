@@ -179,9 +179,9 @@ export function ExpenseFormDialog({
               </InputAdornment>
             }
           >
-            {Object.entries(ExpenseCategory).map(([value, label]) => (
-              <MenuItem key={value} value={value}>
-                {label}
+            {Object.values(ExpenseCategory).map(category => (
+              <MenuItem key={category} value={category}>
+                {category}
               </MenuItem>
             ))}
           </Select>

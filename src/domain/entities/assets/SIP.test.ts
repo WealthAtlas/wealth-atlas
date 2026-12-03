@@ -108,3 +108,21 @@ describe('the SIP end date', () => {
     ]);
   });
 });
+
+describe('SIP status', () => {
+  const sip = new SIP({
+    id: 1,
+    assetId: 1,
+    price: 100,
+    frequency: Frequency.MONTHLY,
+    startDate: new Date('2026-01-01'),
+    endDate: new Date('2026-03-01'),
+  });
+
+  it('is active from its start date through its end date, inclusive', () => {
+    expect(sip.isActive(new Date('2025-12-31'))).toBe(false);
+    expect(sip.isActive(new Date('2026-01-01'))).toBe(true);
+    expect(sip.isActive(new Date('2026-03-01'))).toBe(true);
+    expect(sip.isActive(new Date('2026-03-02'))).toBe(false);
+  });
+});

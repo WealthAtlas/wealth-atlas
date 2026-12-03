@@ -44,6 +44,9 @@ export class Loan implements ILoan {
   }
 
   public getIRR(): number {
+    // A schedule that does not yet repay the principal has no meaningful rate.
+    if (this.getScheduledTotal() < this.principalAmount) return 0;
+
     const transactions: Transaction[] = this.getScheduledPayments().map(payment => ({
       date: new Date(payment.date),
       amount: payment.amount,
@@ -57,7 +60,16 @@ export class Loan implements ILoan {
     });
   }
 
+  /**
+   * What the loan costs to repay: the scheduled total, but never less than the
+   * principal. A loan whose EMIs are not entered yet, or only partly, still
+   * owes what was borrowed -- without the floor a new one read as fully paid.
+   */
   public getTotalAmount(): number {
+    return Math.max(this.getScheduledTotal(), this.principalAmount);
+  }
+
+  private getScheduledTotal(): number {
     return this.getScheduledPayments().reduce((sum, payment) => sum + payment.amount, 0);
   }
 

@@ -100,7 +100,7 @@ export class PortfolioExportService {
         // Get SIPs for this asset
         const sips = await this.assetService.getSIPsByAssetId(asset.id!);
         const activeSIPs: SIPExportData[] = sips
-          .filter(sip => !sip.endDate || sip.endDate > new Date())
+          .filter(sip => !sip.hasEnded())
           .map(sip => ({
             amount: sip.price,
             frequency: formatFrequency(sip.frequency),
