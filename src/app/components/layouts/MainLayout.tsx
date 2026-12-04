@@ -1,13 +1,11 @@
 import { NAV_ITEMS, NavItem } from '@/app/router/navigation';
-import { AutoAwesome, Explore, MoreHoriz } from '@mui/icons-material';
+import { Explore, MoreHoriz } from '@mui/icons-material';
 import {
   AppBar,
   BottomNavigation,
   BottomNavigationAction,
   Box,
-  Button,
   Drawer,
-  IconButton,
   List,
   ListItemButton,
   ListItemIcon,
@@ -27,9 +25,6 @@ interface MainLayoutProps {
   children: ReactNode;
   current: NavItem;
   onNavigate: (path: string) => void;
-  /** The assistant, rendered beside the page on desktop and as a sheet on a phone. */
-  assistant: ReactNode;
-  onAssistantClick: () => void;
   moreOpen: boolean;
   onMoreOpen: () => void;
   onMoreClose: () => void;
@@ -99,8 +94,6 @@ export function MainLayout({
   children,
   current,
   onNavigate,
-  assistant,
-  onAssistantClick,
   moreOpen,
   onMoreOpen,
   onMoreClose,
@@ -131,21 +124,10 @@ export function MainLayout({
           <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
             <NavList items={NAV_ITEMS} current={current} onNavigate={onNavigate} grouped />
           </Box>
-          <Box sx={{ p: 2 }}>
-            <Button
-              fullWidth
-              variant="outlined"
-              startIcon={<AutoAwesome />}
-              onClick={onAssistantClick}
-            >
-              Ask the assistant
-            </Button>
-          </Box>
         </Drawer>
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0, overflowY: 'auto' }}>
           {children}
         </Box>
-        {assistant}
       </Box>
     );
   }
@@ -160,9 +142,6 @@ export function MainLayout({
           <Box sx={{ flexGrow: 1 }}>
             <Brand />
           </Box>
-          <IconButton edge="end" aria-label="Ask the assistant" onClick={onAssistantClick}>
-            <AutoAwesome color="primary" />
-          </IconButton>
         </Toolbar>
       </AppBar>
 
@@ -208,8 +187,6 @@ export function MainLayout({
           />
         </Box>
       </Drawer>
-
-      {assistant}
     </Box>
   );
 }

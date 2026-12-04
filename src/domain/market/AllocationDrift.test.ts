@@ -1,15 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { asset, converter, USD_RATE } from '../chat/ChatFixtures';
+import { Asset, IAsset } from '../entities/assets/Asset';
 import { AssetCategory } from '../entities/assets/AssetCategory';
+import { Investment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { Currency } from '../entities/shared/Currency';
+import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { computeAllocationDrift } from './AllocationDrift';
+
+const USD_RATE = 88;
+
+function converter(rates: Partial<Record<Currency, number>> = {}): CurrencyConverter {
+  return new CurrencyConverter(
+    Currency.INR,
+    new Map(Object.entries(rates) as [Currency, number][])
+  );
+}
+
+function asset(overrides: Partial<IAsset> & { invested: number }): Asset {
+  const { invested, ...fields } = overrides;
+  return new Asset({
+    id: 1,
+    name: 'Holding',
+    description: '',
+    category: 'Index Fund',
+    currency: Currency.INR,
+    valueModel: ValueModel.FIXED_INCOME,
+    interestRate: 0,
+    maturityDate: undefined,
+    maturityAmount: undefined,
+    manualValue: undefined,
+    manualValueUpdatedAt: undefined,
+    script: undefined,
+    scriptValue: undefined,
+    scriptValueUpdatedAt: undefined,
+    ...fields,
+    investments: [
+      new Investment({
+        id: undefined,
+        assetId: fields.id ?? 1,
+        type: InvestmentType.BUY,
+        quantity: 100,
+        totalAmount: invested,
+        date: new Date('2025-08-20'),
+      }),
+    ],
+    sips: [],
+  });
+}
 
 /**
  * A holding worth exactly `value`, whatever day the suite runs on.
  *
- * The fixture's default MARKET_BASED model solves an IRR and projects it to
- * `new Date()`, so its value drifts with the clock. FIXED_INCOME at 0% just
+ * A MARKET_BASED model solves an IRR and projects it to `new Date()`, so its
+ * value drifts with the clock. FIXED_INCOME at 0% just
  * carries the invested amount forward unchanged, which is what a drift test
  * needs: the arithmetic under test is the share of the total, not the
  * valuation.
