@@ -1,11 +1,11 @@
 import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import { MainContainer } from '../containers/MainContainer';
 import { AssetDetailContainer, AssetsContainer, GoalsContainer } from '@/features/wealth';
-import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
+import { DashboardContainer } from '@/features/dashboard';
 import { ExpensesContainer } from '@/features/expense';
 import { DecisionJournalContainer } from '@/features/journal';
 import { LoanDetailContainer, LoansContainer } from '@/features/loan';
-import { SettingsContainer } from '../containers/settings/SettingsContainer';
+import { SettingsContainer } from '@/features/settings';
 
 export function AppRouter() {
   // Vite exposes the configured base as import.meta.env.BASE_URL; use it for GH Pages routing

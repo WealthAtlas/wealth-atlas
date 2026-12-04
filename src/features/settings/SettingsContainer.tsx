@@ -1,4 +1,4 @@
-import { SettingsPage } from '@/app/components/pages/SettingsPage';
+import { SettingsPage } from './SettingsPage';
 import { useNotification } from '@/ui/NotificationContext';
 import { onSyncConflictChanged } from '@/platform/sync/conflict';
 import { SyncService } from '@/platform/sync/Syncer';
@@ -7,7 +7,10 @@ import { BackupService } from '@/platform/BackupService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { settingsSectionFor } from '@/app/router/navigation';
+import { settingsSectionFor } from './settingsSections';
+import { ClaudeSettingsContainer } from './ClaudeSettingsContainer';
+import { CurrencySettingsContainer } from './CurrencySettingsContainer';
+import { TargetAllocationSettingsContainer } from './TargetAllocationSettingsContainer';
 
 export function SettingsContainer() {
   const navigate = useNavigate();
@@ -101,6 +104,15 @@ export function SettingsContainer() {
 
   return (
     <SettingsPage
+      sectionContent={
+        section === 'currency' ? (
+          <CurrencySettingsContainer />
+        ) : section === 'allocation' ? (
+          <TargetAllocationSettingsContainer />
+        ) : section === 'claude' ? (
+          <ClaudeSettingsContainer />
+        ) : undefined
+      }
       keyId={status.keyId}
       lastSyncAt={status.lastSyncAt}
       autoSyncEnabled={status.autoSyncEnabled}

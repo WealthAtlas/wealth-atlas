@@ -1,4 +1,4 @@
-import { BridgeStatus } from '@/domain/services/BridgeConnectionService';
+import { BridgeStatus } from '@/features/bridge';
 import { Chip, FormControlLabel, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 
 export interface ClaudeSettingsViewProps {

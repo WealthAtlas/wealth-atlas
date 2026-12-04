@@ -82,9 +82,6 @@ On a loan's detail page: "pay X extra on date Y" shows the interest saved and th
 
 ## Refactors deferred
 
-- `ChatContainer`, `ImportContainer` and `SettingsContainer` still import `@/data` (sync events, the
-  `LlmError` type). Route them through services like `AiProviderService` did.
-- `AutoSyncService.startListening()` still names each table by hand; drive it from `ALL_TABLES` too.
 - `AssetFormDialog` is 551 lines. The plan was to split it into basics, valuation and script
   sections, move script-test state into its own container, move `validateScript` into
   its feature folder, and use `AmountField` for its raw number fields.

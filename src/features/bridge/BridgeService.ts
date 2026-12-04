@@ -15,7 +15,7 @@ import {
 import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
-import { DashboardService } from './DashboardService';
+import { DashboardService } from '@/features/dashboard';
 import { DecisionJournalService, validateDecisionEntry } from '@/features/journal';
 import { ExpenseService, validateExpense } from '@/features/expense';
 import { LoanService, validateEMI, validateLoan, validatePayment } from '@/features/loan';

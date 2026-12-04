@@ -1,5 +1,5 @@
-import { ClaudeSettingsView } from '@/app/components/views/ClaudeSettingsView';
-import { BridgeConfig, BridgeConnectionService } from '@/domain/services/BridgeConnectionService';
+import { ClaudeSettingsView } from './ClaudeSettingsView';
+import { BridgeConfig, BridgeConnectionService } from '@/features/bridge';
 import { useEffect, useMemo, useState } from 'react';
 
 export function ClaudeSettingsContainer() {

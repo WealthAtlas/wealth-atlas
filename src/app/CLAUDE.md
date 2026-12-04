@@ -28,9 +28,7 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
 
 - Services are plain classes, created per container with `useMemo(() => new XService(), [])`;
   each service `new`s its own repositories. There is no DI container — don't add one.
-- Domain code may import `@/data` **only** from `src/domain/services/` (repositories,
-  `withTransaction`) and the orchestrators that already do (`ScheduleProcessor`). Entities and
-  validation stay pure.
+- Only services touch repositories and `withTransaction`; entities and validators stay pure.
 - Use the shared hooks in `utils/` rather than hand-rolled `useEffect` loading:
   - `useLoaded(load, initial, subject)` — read-only data; reloads on `load` change and after a
     sync pull/restore; failures go to a notification. Wrap `load` in `useCallback`.
@@ -41,7 +39,7 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
   - `useSavedDraft(load, initial, subject, same?)` — a settings form: the saved value
     (via `useLoaded`) plus a draft that follows a reload only while unedited. Save, then
     `reloadAndReset()` to show what was stored. Settings containers reach services, not
-    `@/data`.
+    repositories.
   - `useLoaded` also returns `loading`, true until the first load settles: render
     `common/CardSkeletons` (not the empty state) while it is.
   - `useConfirmDelete()` — every delete is confirmed. The container wraps the callback it hands

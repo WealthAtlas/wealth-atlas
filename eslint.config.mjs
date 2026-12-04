@@ -94,17 +94,15 @@ export default tseslint.config(
     '@/platform/*',
     '@/ui/*',
     '@/features/*',
-    '@/domain/*',
-    '@/data/*',
     '@/app/*',
     '../*',
   ]),
   boundary(
     'src/platform/**',
     ['@/ui/*', '@/app/*', '@/features/*/*', '../../*'],
-    ['@/domain/*', '@/data/*', '@/features/*']
+    ['@/features/*']
   ),
-  boundary('src/ui/**', ['@/features/*', '@/domain/*', '@/data/*', '@/app/*', '../*']),
+  boundary('src/ui/**', ['@/features/*', '@/app/*', '../*']),
   boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
   // The core features never import one another; only the aggregators (dashboard,
   // settings, bridge) and app combine them. The journal reads the drift from wealth.
@@ -116,7 +114,7 @@ export default tseslint.config(
     '@/features/*/*',
     '../*',
   ]),
-  boundary('src/{app,domain,data}/**', ['@/features/*/*']),
+  boundary('src/app/**', ['@/features/*/*']),
   {
     // Expenses are never converted: a settled outflow restated at today's rate is a
     // figure the user never paid. Spending is reported once per currency instead.

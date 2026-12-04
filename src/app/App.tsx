@@ -1,4 +1,4 @@
-import { BridgeConnectionService } from '@/domain/services/BridgeConnectionService';
+import { BridgeConnectionService } from '@/features/bridge';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { SyncService } from '@/platform/sync/Syncer';
 import { AssetService } from '@/features/wealth';

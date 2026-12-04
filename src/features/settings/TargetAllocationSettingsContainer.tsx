@@ -1,9 +1,6 @@
 import { useCurrency } from '@/ui/CurrencyContext';
 import { useNotification } from '@/ui/NotificationContext';
-import {
-  TargetAllocationRow,
-  TargetAllocationSettingsView,
-} from '@/app/components/views/TargetAllocationSettingsView';
+import { TargetAllocationRow, TargetAllocationSettingsView } from './TargetAllocationSettingsView';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSavedDraft } from '@/ui/useSavedDraft';
 import { AssetCategory } from '@/shared/AssetCategory';

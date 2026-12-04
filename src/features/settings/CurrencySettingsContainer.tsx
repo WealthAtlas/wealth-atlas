@@ -1,6 +1,6 @@
 import { useCurrency } from '@/ui/CurrencyContext';
 import { useNotification } from '@/ui/NotificationContext';
-import { CurrencySettingsView } from '@/app/components/views/CurrencySettingsView';
+import { CurrencySettingsView } from './CurrencySettingsView';
 import { Currency } from '@/shared/Currency';
 import { parseCurrencyConfig, serializeCurrencyConfig } from '@/shared/CurrencyConfig';
 import { CurrencyService } from '@/platform/CurrencyService';

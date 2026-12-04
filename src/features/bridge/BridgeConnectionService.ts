@@ -1,4 +1,4 @@
-import { BridgeClient, BridgeConfig, BridgeStatus } from '@/data/bridge/BridgeClient';
+import { BridgeClient, BridgeConfig, BridgeStatus } from './BridgeClient';
 import { BridgeService } from './BridgeService';
 
 export type { BridgeConfig, BridgeStatus };

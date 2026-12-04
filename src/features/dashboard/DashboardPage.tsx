@@ -20,7 +20,7 @@ import {
 } from '@mui/material';
 import { BarChart, LineChart, PieChart } from '@mui/x-charts';
 import { ReactNode } from 'react';
-import { Dashboard, UPCOMING_DAYS } from '../../../domain/services/DashboardService';
+import { Dashboard, UPCOMING_DAYS } from './DashboardService';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalStatusChip } from '@/features/wealth';
 

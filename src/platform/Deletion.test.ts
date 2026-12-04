@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALL_TABLES, db } from '@/platform/database';
+import { ALL_TABLES, db } from './database';
 import { AllocationRepository } from '@/features/wealth/AllocationRepository';
 import { GoalRepository } from '@/features/wealth/GoalRepository';
 import { EMIRepository } from '@/features/loan/EMIRepository';

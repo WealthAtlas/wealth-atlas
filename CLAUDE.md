@@ -23,13 +23,15 @@ for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:r
 
 ## Architecture
 
-Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: Vite, TypeScript, Material-UI, Dexie (IndexedDB). Strict DDD with three layers:
+Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: Vite, TypeScript, Material-UI, Dexie (IndexedDB). Feature modules:
 
-- `src/domain/` — Pure business logic. Entities (`entities/`), domain services (`services/`), validation (`validation/`), utilities. No external dependencies.
-- `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
-- `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
+- `src/shared/` — the pure kernel (dates, currency, IRR, schedules, Logger). Imports nothing else.
+- `src/platform/` — the Dexie store, table registry, sync (to `VITE_SYNC_API_URL`), backup, currency and settings services.
+- `src/ui/` — shared components, providers and hooks.
+- `src/features/<x>/` — one flat folder per feature, public API in `index.ts`. Core features (`expense`, `loan`, `wealth`, `journal`) never import one another, except journal → wealth; aggregators (`dashboard`, `settings`, `bridge`) combine them.
+- `src/app/` — the shell: `App.tsx`, router, layout.
 
-Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal, expense, loan, wealth so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
+`boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← features ← app.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
@@ -130,12 +132,7 @@ sync replaces a whole database and every push is a compare-and-swap against `las
 `SyncConflict` the user resolves; there are no manual Push/Pull buttons. Read that file before
 touching anything under `src/platform/sync/`, `AutoSyncService`, `BackupService` or the startup pull order.
 
-**Claude bridge (`mcp/`, `BridgeService`, `data/bridge/`)** — the app has no AI; a Claude Code
-session reads and writes the open tab over a loopback socket. `mcp/` is a relay with no domain
-logic. `BridgeService` writes only through the services and validators, all or nothing; preview is
-the same run rolled back. Value scripts are never read or written over it. A new entity or field is
-invisible to Claude until it is added to `KINDS` there and to the field list in `mcp/server.js`.
-Test the server with `pnpm --filter wealth-atlas-mcp test`.
+**Claude bridge** — see `src/features/bridge/CLAUDE.md`.
 
 **Starting up (`src/app/containers/shell/CLAUDE.md`)** — the app must never show a blank page,
 because a user's only unaided remedy is clearing site data, which deletes every record. Both failure
@@ -162,7 +159,7 @@ catch.
 - **Shared kernel** — `src/shared/CLAUDE.md`: `IRRCalculator` behaviour, SIP/EMI schedule
   materialisation, `CurrencyConverter` (unknown rate → 0).
 - **App layer** — `src/app/CLAUDE.md`: routing/tabs, startup order, services per container,
-  `useLoaded`/`useDraft`/`useSave`, which domain code may import `@/data`.
+  `useLoaded`/`useDraft`/`useSave`.
 - **Sync backend** — `sync/CLAUDE.md`: commands, two-item storage, server-owned version counter,
   conditional PUT → 409.
 

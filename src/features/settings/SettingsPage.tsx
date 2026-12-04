@@ -31,12 +31,9 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { ClaudeSettingsContainer } from '@/app/containers/settings/ClaudeSettingsContainer';
-import { CurrencySettingsContainer } from '@/app/containers/settings/CurrencySettingsContainer';
-import { TargetAllocationSettingsContainer } from '@/app/containers/settings/TargetAllocationSettingsContainer';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { PageShell } from '@/ui/PageShell';
-import { SETTINGS_SECTIONS, SettingsSection } from '@/app/router/navigation';
+import { SETTINGS_SECTIONS, SettingsSection } from './settingsSections';
 import type { SyncConflict, SyncOverwrite } from '@/platform/sync/conflict';
 import { Logger } from '@/shared/Logger';
 
@@ -62,6 +59,8 @@ export interface SettingsPageProps {
   onImportData: (file: File) => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
+  /** A section with its own container (currency, allocation, Claude), rendered as given. */
+  sectionContent?: ReactNode;
 }
 
 /**
@@ -352,9 +351,7 @@ export function SettingsPage(props: SettingsPageProps) {
               </Stack>
             </Paper>
           )}
-          {props.section === 'currency' && <CurrencySettingsContainer />}
-          {props.section === 'claude' && <ClaudeSettingsContainer />}
-          {props.section === 'allocation' && <TargetAllocationSettingsContainer />}
+          {props.sectionContent}
           {props.section === 'backup' && (
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
               <Stack spacing={2}>
