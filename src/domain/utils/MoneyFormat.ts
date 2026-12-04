@@ -25,11 +25,8 @@ function formatterFor(currency: Currency): Intl.NumberFormat {
 }
 
 /**
- * The one place an amount becomes a string, so a figure in an export reads the
- * same as the page it was copied from — and, more importantly, is labelled with
- * the same currency. This used to live in `UIUtils` (app layer), which is why
- * `PortfolioExportService` could not reach it and grew its own hardcoded-rupee
- * copy instead.
+ * The one place an amount becomes a string, so every figure is labelled with the
+ * same currency.
  *
  * `currency` is required on purpose: an amount whose currency the caller cannot
  * name should not compile.

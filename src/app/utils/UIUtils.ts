@@ -11,7 +11,7 @@ export class UIUtils {
    * the rupee symbol, which is how cross-currency totals ended up rendered as
    * INR — an amount whose currency the caller cannot name should not compile.
    *
-   * The formatting itself lives in `domain/utils/MoneyFormat` so the exports can
+   * The formatting itself lives in `domain/utils/MoneyFormat` so any caller can
    * share it; this adds only the `undefined` handling the UI needs.
    */
   public static formatCurrency(amount: number | undefined, currency: Currency): string {

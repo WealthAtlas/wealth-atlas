@@ -7,7 +7,6 @@ import { AssetService, computeAssetPortfolioTotals } from '@/domain/services/Ass
 import { CurrencyConverter } from '@/domain/entities/shared/CurrencyConverter';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ExportPortfolioContainer } from './ExportPortfolioContainer';
 
 /** Money columns compare in the base currency, so a large INR holding does not outrank a USD one by its digits. */
 function sortKey(asset: Asset, key: AssetSortKey, converter: CurrencyConverter): number | string {
@@ -30,7 +29,6 @@ export function AssetsContainer() {
   const { converter } = useCurrency();
   const assetService = useMemo(() => new AssetService(), []);
   const [showAddAsset, setShowAddAsset] = useState(false);
-  const [showExportDialog, setShowExportDialog] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState<AssetSort>({ key: 'value', direction: 'desc' });
@@ -91,29 +89,22 @@ export function AssetsContainer() {
   );
 
   return (
-    <>
-      <AssetsPage
-        isLoading={isLoading}
-        hasAssets={assets.length > 0}
-        groups={groups}
-        portfolioMetrics={portfolioMetrics}
-        categories={categories}
-        category={category}
-        search={search}
-        sort={sort}
-        showAddAsset={showAddAsset}
-        onCategoryChange={setCategory}
-        onSearchChange={setSearch}
-        onSort={onSort}
-        onOpen={id => navigate(`/assets/${id}`)}
-        refresh={loadAssets}
-        setShowAddAsset={setShowAddAsset}
-        setShowExportDialog={setShowExportDialog}
-      />
-      <ExportPortfolioContainer
-        open={showExportDialog}
-        onClose={() => setShowExportDialog(false)}
-      />
-    </>
+    <AssetsPage
+      isLoading={isLoading}
+      hasAssets={assets.length > 0}
+      groups={groups}
+      portfolioMetrics={portfolioMetrics}
+      categories={categories}
+      category={category}
+      search={search}
+      sort={sort}
+      showAddAsset={showAddAsset}
+      onCategoryChange={setCategory}
+      onSearchChange={setSearch}
+      onSort={onSort}
+      onOpen={id => navigate(`/assets/${id}`)}
+      refresh={loadAssets}
+      setShowAddAsset={setShowAddAsset}
+    />
   );
 }

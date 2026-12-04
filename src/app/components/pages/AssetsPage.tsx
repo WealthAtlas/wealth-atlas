@@ -9,8 +9,8 @@ import {
   AssetTableView,
 } from '@/app/components/views/AssetTableView';
 import { AssetPortfolioTotals } from '@/domain/services/AssetService';
-import { FileDownload, Search } from '@mui/icons-material';
-import { Box, Button, Chip, InputAdornment, Skeleton, Stack, TextField } from '@mui/material';
+import { Search } from '@mui/icons-material';
+import { Box, Chip, InputAdornment, Skeleton, Stack, TextField } from '@mui/material';
 import { AssetFormContainer } from '../../containers/assets/AssetFormContainer';
 import { UIUtils } from '../../utils/UIUtils';
 
@@ -32,7 +32,6 @@ export interface AssetsPageProps {
   onOpen: (id: number) => void;
   refresh: () => void;
   setShowAddAsset: (show: boolean) => void;
-  setShowExportDialog: (show: boolean) => void;
 }
 
 export function AssetsPage(props: AssetsPageProps) {
@@ -50,15 +49,6 @@ export function AssetsPage(props: AssetsPageProps) {
       />
       <PageShell
         title="Assets"
-        actions={
-          <Button
-            variant="outlined"
-            startIcon={<FileDownload />}
-            onClick={() => props.setShowExportDialog(true)}
-          >
-            Export for analysis
-          </Button>
-        }
         primaryAction={{ label: 'Add asset', onClick: () => props.setShowAddAsset(true) }}
       >
         <StatRow
