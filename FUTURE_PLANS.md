@@ -64,7 +64,7 @@ The stored `category` is already free text; only the form's fixed list restricts
 On a loan's detail page: "pay X extra on date Y" shows the interest saved and the new payoff date.
 
 - **Touches:** domain only, beside `Loan.getOutstandingPrincipal` and `getAmortisation` (same
-  schedule rate, same balance walk; see `src/domain/entities/CLAUDE.md`, Loans). Nothing stored. A
+  schedule rate, same balance walk; see `src/features/loan/CLAUDE.md`). Nothing stored. A
   new tab or panel on `LoanDetailPage`.
 
 ### 6. Smaller items

@@ -6,8 +6,7 @@ import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
 import { ExpensesContainer } from '@/features/expense';
 import { GoalsContainer } from '../containers/goal/GoalsContainer';
 import { DecisionJournalContainer } from '@/features/journal';
-import { LoanDetailContainer } from '../containers/loan/LoanDetailContainer';
-import { LoansContainer } from '../containers/loan/LoansContainer';
+import { LoanDetailContainer, LoansContainer } from '@/features/loan';
 import { SettingsContainer } from '../containers/settings/SettingsContainer';
 
 export function AppRouter() {

@@ -2,7 +2,7 @@ import { BridgeConnectionService } from '@/domain/services/BridgeConnectionServi
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { SyncService } from '@/platform/sync/Syncer';
 import { AssetService } from '@/domain/services/AssetService';
-import { LoanService } from '@/domain/services/LoanService';
+import { LoanService } from '@/features/loan';
 import { Logger } from '@/shared/Logger';
 import { useEffect } from 'react';
 import { CurrencyProvider } from '@/ui/CurrencyProvider';

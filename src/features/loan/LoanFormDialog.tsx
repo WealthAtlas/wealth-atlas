@@ -1,8 +1,8 @@
 import { FormDialog } from '@/ui/FormDialog';
-import { validateLoan } from '@/domain/validation/EntityValidators';
+import { validateLoan } from './Loan';
 import { isValid } from '@/shared/ValidationIssue';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
-import { ILoan } from '@/domain/entities/loans/Loan';
+import { ILoan } from './Loan';
 import { Save } from '@mui/icons-material';
 import { FormControl, Grid, InputLabel, MenuItem, Select, TextField } from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';

@@ -1,5 +1,5 @@
 import { UIUtils } from '@/ui/UIUtils';
-import { Loan } from '@/domain/entities/loans/Loan';
+import { Loan } from './Loan';
 import { daysBetween, utcToday } from '@/shared/DateUtils';
 import {
   Box,

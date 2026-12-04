@@ -29,7 +29,7 @@ Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: 
 - `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
 - `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
 
-Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal, expense so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
+Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal, expense, loan so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
@@ -157,6 +157,8 @@ catch.
 - **Target allocation** — `src/domain/market/CLAUDE.md`: `AllocationDrift`,
   `ISettings.targetAllocation` (no default; empty ≠ on target; 0% is meaningful).
 - **Decision journal** — `src/features/journal/CLAUDE.md`: a plain log of reasoning.
+- **Loans** — `src/features/loan/CLAUDE.md`: cost vs. schedule, the two "outstanding" figures,
+  amortisation.
 - **Financial model** — `src/domain/entities/CLAUDE.md`: the three asset value models, value
   scripts, `IRRCalculator` behaviour, SIP/EMI schedule materialisation, loan cost vs. schedule,
   goal progress, and units (`interestRate` is percent, `Goal.inflationRate` is a fraction).

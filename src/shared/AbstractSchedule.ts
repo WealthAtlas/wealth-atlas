@@ -1,5 +1,6 @@
 import { addUtcDays, addUtcMonths, addUtcYears, utcDay, utcToday } from './DateUtils';
 import { Frequency } from './Frequency';
+import { isUsableDate, ValidationIssue } from './ValidationIssue';
 
 /**
  * Abstract base class for all scheduled entities (Expense, AssetTransaction, LoanPayment, etc).
@@ -201,4 +202,25 @@ export abstract class AbstractSchedule<T> implements IScheduleBase {
   }
 
   protected abstract createDataForOccurrence(date: Date): T;
+}
+
+function isKnownFrequency(value: unknown): boolean {
+  return (Object.values(Frequency) as unknown[]).includes(value);
+}
+
+/** The checks every schedule (SIP, EMI) shares. */
+export function validateSchedule(schedule: IScheduleBase, issues: ValidationIssue[]): void {
+  if (!isUsableDate(schedule.startDate)) {
+    issues.push({ field: 'startDate', message: 'A valid start date is required' });
+  }
+  if (!isKnownFrequency(schedule.frequency)) {
+    issues.push({ field: 'frequency', message: 'A valid frequency is required' });
+  }
+  if (schedule.endDate !== undefined) {
+    if (!isUsableDate(schedule.endDate)) {
+      issues.push({ field: 'endDate', message: 'End date is not a valid date' });
+    } else if (isUsableDate(schedule.startDate) && schedule.endDate < schedule.startDate) {
+      issues.push({ field: 'endDate', message: 'End date must be on or after the start date' });
+    }
+  }
 }

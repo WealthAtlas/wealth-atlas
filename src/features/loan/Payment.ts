@@ -1,3 +1,4 @@
+import { isPositiveNumber, isUsableDate, ValidationIssue } from '@/shared/ValidationIssue';
 import { utcDay } from '@/shared/DateUtils';
 export interface IPayment {
   id: number | undefined;
@@ -24,4 +25,20 @@ export class Payment implements IPayment {
     this.amount = amount;
     this.description = description;
   }
+}
+
+export function validatePayment(payment: IPayment): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!isPositiveNumber(payment.amount)) {
+    issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
+  }
+  if (!isUsableDate(payment.date)) {
+    issues.push({ field: 'date', message: 'A valid date is required' });
+  }
+  if (!payment.loanId) {
+    issues.push({ field: 'loanId', message: 'Payment must belong to a loan' });
+  }
+
+  return issues;
 }

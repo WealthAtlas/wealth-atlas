@@ -1,3 +1,9 @@
+import {
+  isPositiveNumber,
+  isUsableDate,
+  validateCurrency,
+  ValidationIssue,
+} from '@/shared/ValidationIssue';
 import { Currency } from '@/shared/Currency';
 import { IRRCalculator, Transaction } from '@/shared/IRRCalculator';
 import { EMI, IEMI } from './EMI';
@@ -264,4 +270,21 @@ export class Loan implements ILoan {
     const emiPayments = this.emis.flatMap(emi => emi.getAllOccurrences());
     return manualPayments.concat(emiPayments).sort((a, b) => a.date.getTime() - b.date.getTime());
   }
+}
+
+export function validateLoan(loan: ILoan): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!loan.name || loan.name.trim() === '') {
+    issues.push({ field: 'name', message: 'Name is required' });
+  }
+  if (!isPositiveNumber(loan.principalAmount)) {
+    issues.push({ field: 'principalAmount', message: 'Principal must be greater than 0' });
+  }
+  validateCurrency(loan.currency, issues);
+  if (!isUsableDate(loan.startDate)) {
+    issues.push({ field: 'startDate', message: 'A valid start date is required' });
+  }
+
+  return issues;
 }

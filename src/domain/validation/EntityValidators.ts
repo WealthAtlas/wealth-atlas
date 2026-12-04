@@ -5,12 +5,8 @@ import { ISIP } from '../entities/assets/SIP';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { IAllocation } from '../entities/goals/Allocation';
 import { IGoal } from '../entities/goals/Goal';
-import { IEMI } from '../entities/loans/EMI';
-import { ILoan } from '../entities/loans/Loan';
-import { IPayment } from '../entities/loans/Payment';
 import { ICategoryTarget } from '@/shared/Settings';
-import { Frequency } from '@/shared/Frequency';
-import { IScheduleBase } from '@/shared/AbstractSchedule';
+import { validateSchedule } from '@/shared/AbstractSchedule';
 import {
   isPositiveNumber,
   isUsableDate,
@@ -25,26 +21,6 @@ import {
  * These are pure functions returning issues rather than throwing, so a caller
  * can render them inline or ignore them.
  */
-
-function isKnownFrequency(value: unknown): boolean {
-  return (Object.values(Frequency) as unknown[]).includes(value);
-}
-
-function validateSchedule(schedule: IScheduleBase, issues: ValidationIssue[]): void {
-  if (!isUsableDate(schedule.startDate)) {
-    issues.push({ field: 'startDate', message: 'A valid start date is required' });
-  }
-  if (!isKnownFrequency(schedule.frequency)) {
-    issues.push({ field: 'frequency', message: 'A valid frequency is required' });
-  }
-  if (schedule.endDate !== undefined) {
-    if (!isUsableDate(schedule.endDate)) {
-      issues.push({ field: 'endDate', message: 'End date is not a valid date' });
-    } else if (isUsableDate(schedule.startDate) && schedule.endDate < schedule.startDate) {
-      issues.push({ field: 'endDate', message: 'End date must be on or after the start date' });
-    }
-  }
-}
 
 export function validateAsset(asset: IAsset): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -142,56 +118,6 @@ export function validateGoal(goal: IGoal): ValidationIssue[] {
     issues.push({ field: 'inflationRate', message: 'Inflation is a fraction, such as 0.06' });
   }
   validateCurrency(goal.currency, issues);
-
-  return issues;
-}
-
-export function validateLoan(loan: ILoan): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
-
-  if (!loan.name || loan.name.trim() === '') {
-    issues.push({ field: 'name', message: 'Name is required' });
-  }
-  if (!isPositiveNumber(loan.principalAmount)) {
-    issues.push({ field: 'principalAmount', message: 'Principal must be greater than 0' });
-  }
-  validateCurrency(loan.currency, issues);
-  if (!isUsableDate(loan.startDate)) {
-    issues.push({ field: 'startDate', message: 'A valid start date is required' });
-  }
-
-  return issues;
-}
-
-export function validatePayment(payment: IPayment): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
-
-  if (!isPositiveNumber(payment.amount)) {
-    issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
-  }
-  if (!isUsableDate(payment.date)) {
-    issues.push({ field: 'date', message: 'A valid date is required' });
-  }
-  if (!payment.loanId) {
-    issues.push({ field: 'loanId', message: 'Payment must belong to a loan' });
-  }
-
-  return issues;
-}
-
-export function validateEMI(emi: IEMI): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
-
-  if (!emi.name || emi.name.trim() === '') {
-    issues.push({ field: 'name', message: 'Name is required' });
-  }
-  if (!isPositiveNumber(emi.amount)) {
-    issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
-  }
-  if (!emi.loanId) {
-    issues.push({ field: 'loanId', message: 'Schedule must belong to a loan' });
-  }
-  validateSchedule(emi, issues);
 
   return issues;
 }

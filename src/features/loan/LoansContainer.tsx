@@ -1,7 +1,8 @@
 import { useCurrency } from '@/ui/CurrencyContext';
 import { useLoaded } from '@/ui/useLoaded';
-import { LoansPage } from '@/app/components/pages/LoansPage';
-import { computeLoanPortfolioTotals, LoanService } from '@/domain/services/LoanService';
+import { LoanFormContainer } from './LoanFormContainer';
+import { LoansPage } from './LoansPage';
+import { computeLoanPortfolioTotals, LoanService } from './LoanService';
 import React, { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -34,10 +35,16 @@ export function LoansContainer() {
         isLoading={isLoading}
         loans={sortedLoans}
         portfolioMetrics={portfolioMetrics}
-        showAddLoan={showAddLoan}
-        refresh={loadLoans}
         onOpen={id => navigate(`/loans/${id}`)}
-        setShowAddLoan={setShowAddLoan}
+        onAdd={() => setShowAddLoan(true)}
+      />
+      <LoanFormContainer
+        open={showAddLoan}
+        loanToEdit={undefined}
+        onClose={() => {
+          setShowAddLoan(false);
+          void loadLoans();
+        }}
       />
     </>
   );

@@ -1,4 +1,4 @@
-import { IPayment } from '../../../domain/entities/loans/Payment';
+import { IPayment } from './Payment';
 import { db } from '@/platform/database';
 
 export class PaymentRepository {

@@ -1,13 +1,10 @@
 import { withTransaction } from '@/platform/database';
-import { EMIRepository } from '@/data/repositories/loan/EMIRepository';
-import {
-  hasEmbeddedLoanCollections,
-  LoanRepository,
-} from '@/data/repositories/loan/LoanRepository';
-import { PaymentRepository } from '@/data/repositories/loan/PaymentRepository';
-import { EMI, IEMI } from '../entities/loans/EMI';
-import { ILoan, Loan } from '../entities/loans/Loan';
-import { IPayment, Payment } from '../entities/loans/Payment';
+import { EMIRepository } from './EMIRepository';
+import { hasEmbeddedLoanCollections, LoanRepository } from './LoanRepository';
+import { PaymentRepository } from './PaymentRepository';
+import { EMI, IEMI } from './EMI';
+import { ILoan, Loan } from './Loan';
+import { IPayment, Payment } from './Payment';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { processSchedules } from '@/platform/ScheduleProcessor';

@@ -1,9 +1,9 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
 import { useCurrency } from '@/ui/CurrencyContext';
-import { LoanFormDialog } from '@/app/components/dialogs/LoanFormDialog';
-import { ILoan, Loan } from '@/domain/entities/loans/Loan';
-import { LoanService } from '@/domain/services/LoanService';
+import { LoanFormDialog } from './LoanFormDialog';
+import { ILoan, Loan } from './Loan';
+import { LoanService } from './LoanService';
 import React from 'react';
 
 export interface LoanFormContainerProps {

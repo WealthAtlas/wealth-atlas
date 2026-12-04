@@ -1,10 +1,10 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
 import React, { useMemo } from 'react';
-import { ILoan } from '../../../../domain/entities/loans/Loan';
-import { IPayment, Payment } from '../../../../domain/entities/loans/Payment';
-import { LoanService } from '../../../../domain/services/LoanService';
-import { PaymentFormDialog } from '../../../components/dialogs/PaymentFormDialog';
+import { ILoan } from './Loan';
+import { IPayment, Payment } from './Payment';
+import { LoanService } from './LoanService';
+import { PaymentFormDialog } from './PaymentFormDialog';
 
 export interface PaymentFormContainerProps {
   open: boolean;

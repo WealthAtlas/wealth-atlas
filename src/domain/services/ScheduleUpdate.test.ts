@@ -2,9 +2,9 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { db } from '@/platform/database';
 import type { ISIP } from '../entities/assets/SIP';
-import type { IEMI } from '../entities/loans/EMI';
+import type { IEMI } from '@/features/loan/EMI';
 import { AssetService } from './AssetService';
-import { LoanService } from './LoanService';
+import { LoanService } from '@/features/loan/LoanService';
 
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 

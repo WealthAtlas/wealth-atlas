@@ -3,15 +3,11 @@ import { IAsset } from '../entities/assets/Asset';
 import { AssetCategory } from '@/shared/AssetCategory';
 import { IInvestment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
-import { ILoan } from '../entities/loans/Loan';
-import { IPayment } from '../entities/loans/Payment';
 import { Currency } from '@/shared/Currency';
 import {
   validateGoalAllocations,
   validateAsset,
   validateInvestment,
-  validateLoan,
-  validatePayment,
   validateTargetAllocation,
 } from './EntityValidators';
 import { issueFor, isValid } from '@/shared/ValidationIssue';
@@ -112,53 +108,6 @@ describe('validateInvestment', () => {
 
   it('requires an owning asset', () => {
     expect(issueFor(validateInvestment({ ...BUY, assetId: 0 }), 'assetId')).toBeDefined();
-  });
-});
-
-describe('validateLoan', () => {
-  const LOAN: ILoan = {
-    id: undefined,
-    name: 'Home Loan',
-    description: '',
-    principalAmount: 5_000_000,
-    currency: Currency.INR,
-    startDate: new Date('2022-06-01'),
-  };
-
-  it('accepts a well-formed loan', () => {
-    expect(validateLoan(LOAN)).toEqual([]);
-  });
-
-  it('rejects a non-positive principal', () => {
-    expect(
-      issueFor(validateLoan({ ...LOAN, principalAmount: 0 }), 'principalAmount')
-    ).toBeDefined();
-  });
-
-  it('rejects a missing name', () => {
-    expect(issueFor(validateLoan({ ...LOAN, name: '' }), 'name')).toBeDefined();
-  });
-});
-
-describe('validatePayment', () => {
-  const PAYMENT: IPayment = {
-    id: undefined,
-    loanId: 3,
-    description: 'EMI',
-    date: new Date('2024-03-05'),
-    amount: 42_000,
-  };
-
-  it('accepts a well-formed payment', () => {
-    expect(validatePayment(PAYMENT)).toEqual([]);
-  });
-
-  it('requires an owning loan', () => {
-    expect(issueFor(validatePayment({ ...PAYMENT, loanId: 0 }), 'loanId')).toBeDefined();
-  });
-
-  it('rejects a non-positive amount', () => {
-    expect(issueFor(validatePayment({ ...PAYMENT, amount: -1 }), 'amount')).toBeDefined();
   });
 });
 

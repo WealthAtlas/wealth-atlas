@@ -1,4 +1,4 @@
-import { IEMI } from '../../../domain/entities/loans/EMI';
+import { IEMI } from './EMI';
 import { db } from '@/platform/database';
 
 export class EMIRepository {

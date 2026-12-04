@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_TABLES, db } from '@/platform/database';
 import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { GoalRepository } from '@/data/repositories/goal/GoalRepository';
-import { EMIRepository } from '@/data/repositories/loan/EMIRepository';
-import { PaymentRepository } from '@/data/repositories/loan/PaymentRepository';
+import { EMIRepository } from '@/features/loan/EMIRepository';
+import { PaymentRepository } from '@/features/loan/PaymentRepository';
 import { SIPRepository } from '@/data/repositories/assets/SIPRepository';
 import type { IGoal } from '../entities/goals/Goal';
 import { Frequency } from '@/shared/Frequency';
 import { AssetService } from './AssetService';
 import { GoalService } from './GoalService';
-import { LoanService } from './LoanService';
+import { LoanService } from '@/features/loan/LoanService';
 
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 

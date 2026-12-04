@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Currency } from '@/shared/Currency';
 import { Frequency } from '@/shared/Frequency';
 import { IEMI } from './EMI';
-import { IPayment } from './Payment';
-import { ILoan, Loan } from './Loan';
+import { IPayment, validatePayment } from './Payment';
+import { issueFor } from '@/shared/ValidationIssue';
+import { ILoan, Loan, validateLoan } from './Loan';
 
 const BASE: ILoan = {
   id: 1,
@@ -238,5 +239,52 @@ describe('Loan outstanding principal', () => {
     });
     expect(noSchedule.getOutstandingPrincipal()).toBe(7000);
     expect(shortSchedule.getOutstandingPrincipal()).toBe(9000);
+  });
+});
+
+describe('validateLoan', () => {
+  const LOAN: ILoan = {
+    id: undefined,
+    name: 'Home Loan',
+    description: '',
+    principalAmount: 5_000_000,
+    currency: Currency.INR,
+    startDate: new Date('2022-06-01'),
+  };
+
+  it('accepts a well-formed loan', () => {
+    expect(validateLoan(LOAN)).toEqual([]);
+  });
+
+  it('rejects a non-positive principal', () => {
+    expect(
+      issueFor(validateLoan({ ...LOAN, principalAmount: 0 }), 'principalAmount')
+    ).toBeDefined();
+  });
+
+  it('rejects a missing name', () => {
+    expect(issueFor(validateLoan({ ...LOAN, name: '' }), 'name')).toBeDefined();
+  });
+});
+
+describe('validatePayment', () => {
+  const PAYMENT: IPayment = {
+    id: undefined,
+    loanId: 3,
+    description: 'EMI',
+    date: new Date('2024-03-05'),
+    amount: 42_000,
+  };
+
+  it('accepts a well-formed payment', () => {
+    expect(validatePayment(PAYMENT)).toEqual([]);
+  });
+
+  it('requires an owning loan', () => {
+    expect(issueFor(validatePayment({ ...PAYMENT, loanId: 0 }), 'loanId')).toBeDefined();
+  });
+
+  it('rejects a non-positive amount', () => {
+    expect(issueFor(validatePayment({ ...PAYMENT, amount: -1 }), 'amount')).toBeDefined();
   });
 });

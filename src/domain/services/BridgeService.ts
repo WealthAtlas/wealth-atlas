@@ -6,11 +6,8 @@ import { isoDate, parseIsoDay } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
 import {
   validateAsset,
-  validateEMI,
   validateGoal,
   validateInvestment,
-  validateLoan,
-  validatePayment,
   validateSIP,
 } from '../validation/EntityValidators';
 import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
@@ -21,7 +18,7 @@ import { DashboardService } from './DashboardService';
 import { DecisionJournalService, validateDecisionEntry } from '@/features/journal';
 import { ExpenseService, validateExpense } from '@/features/expense';
 import { computeGoalProgress, GoalService } from './GoalService';
-import { LoanService } from './LoanService';
+import { LoanService, validateEMI, validateLoan, validatePayment } from '@/features/loan';
 
 /**
  * What an outside Claude session may do with this database, over the bridge

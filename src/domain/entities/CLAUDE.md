@@ -61,25 +61,7 @@ carry `sipId`/`emiId`, which is how editing or deleting a schedule cascades to i
 
 ## Loans
 
-- Cost is measured against the **whole schedule** (`getScheduledPayments`: every EMI occurrence
-  start→end plus manual payments with no `emiId`), not against generated `Payment` rows — so the
-  figures do not drift as instalments materialise.
-- `getTotalAmount()` is floored at `principalAmount`, so a loan with no EMIs yet is not "paid".
-- `getIRR()` is the negated IRR of the repayments against the principal; `0` until the schedule
-  repays the principal. `getOverallInterestRate()` is total interest / principal, not annualised.
-- Overdue = occurrences dated before today that no payment row exists for.
-- **Two "outstanding" figures, not interchangeable.** `getOutstandingPrincipal()` is what is owed
-  today — principal grown at the schedule's own rate, minus each payment made — and is what net
-  worth and loan totals subtract. `getOutstandingAmount()` (scheduled total − paid)
-  still includes interest not yet charged; show it as "remaining repayments", never subtract it
-  from wealth. The principal's rate is solved so that walking the EMI schedule ends at exactly 0
-  (`getScheduleRate`, bisection) rather than taken from `getIRR()`, whose under-a-year rule would
-  leave a balance at the end of a schedule; manual payments are excluded from the rate, so a
-  prepayment lowers the balance instead of reading as a cheaper loan.
-- `getAmortisation()` walks the same EMI schedule at the same rate, so its rows split each
-  instalment the way `getOutstandingPrincipal` would and its last balance is 0. It lists the
-  lender's schedule, not what was paid: manual prepayments are not rows, and after one the real
-  balance runs below the table's. With no rate every instalment is all principal.
+Moved to `src/features/loan/CLAUDE.md`.
 
 ## Goals
 

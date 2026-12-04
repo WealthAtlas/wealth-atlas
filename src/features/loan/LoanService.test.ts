@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { IEMI } from '../entities/loans/EMI';
-import { ILoan, Loan } from '../entities/loans/Loan';
-import { IPayment } from '../entities/loans/Payment';
+import { IEMI } from './EMI';
+import { ILoan, Loan } from './Loan';
+import { IPayment } from './Payment';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Frequency } from '@/shared/Frequency';

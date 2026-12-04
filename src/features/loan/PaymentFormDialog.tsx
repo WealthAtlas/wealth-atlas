@@ -1,7 +1,7 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { formatAmountText } from '@/ui/AmountText';
-import { validatePayment } from '@/domain/validation/EntityValidators';
+import { validatePayment } from './Payment';
 import { isValid } from '@/shared/ValidationIssue';
 import { getCurrencySymbol } from '@/shared/Currency';
 import {
@@ -9,8 +9,8 @@ import {
   AccountBalance as InvestmentIcon,
 } from '@mui/icons-material';
 import { Alert, Box, InputAdornment, Stack, TextField, Typography } from '@mui/material';
-import { ILoan } from '../../../domain/entities/loans/Loan';
-import { IPayment } from '../../../domain/entities/loans/Payment';
+import { ILoan } from './Loan';
+import { IPayment } from './Payment';
 import { UIUtils } from '@/ui/UIUtils';
 
 export interface PaymentFormDialogProps {

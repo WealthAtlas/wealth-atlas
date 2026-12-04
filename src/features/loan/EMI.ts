@@ -1,4 +1,5 @@
-import { AbstractSchedule, IScheduleBase } from '@/shared/AbstractSchedule';
+import { AbstractSchedule, IScheduleBase, validateSchedule } from '@/shared/AbstractSchedule';
+import { isPositiveNumber, ValidationIssue } from '@/shared/ValidationIssue';
 import { Payment } from './Payment';
 
 export interface IEMI extends IScheduleBase {
@@ -43,4 +44,21 @@ export class EMI extends AbstractSchedule<Payment> implements IEMI {
       loanId: this.loanId,
     });
   }
+}
+
+export function validateEMI(emi: IEMI): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!emi.name || emi.name.trim() === '') {
+    issues.push({ field: 'name', message: 'Name is required' });
+  }
+  if (!isPositiveNumber(emi.amount)) {
+    issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
+  }
+  if (!emi.loanId) {
+    issues.push({ field: 'loanId', message: 'Schedule must belong to a loan' });
+  }
+  validateSchedule(emi, issues);
+
+  return issues;
 }

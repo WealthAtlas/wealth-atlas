@@ -1,16 +1,16 @@
-import { LoanDetailPage, LoanDetailTab } from '@/app/components/pages/LoanDetailPage';
+import { LoanDetailPage, LoanDetailTab } from './LoanDetailPage';
 import { useNotification } from '@/ui/NotificationContext';
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useLoaded } from '@/ui/useLoaded';
-import { EMI } from '@/domain/entities/loans/EMI';
-import { Payment } from '@/domain/entities/loans/Payment';
-import { LoanService } from '@/domain/services/LoanService';
+import { EMI } from './EMI';
+import { Payment } from './Payment';
+import { LoanService } from './LoanService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { EMIFormContainer } from './emi/EMIFormContainer';
+import { EMIFormContainer } from './EMIFormContainer';
 import { LoanFormContainer } from './LoanFormContainer';
-import { PaymentFormContainer } from './payment/PaymentFormContainer';
+import { PaymentFormContainer } from './PaymentFormContainer';
 
 /** `/loans/:id`: one loan, its payments, EMIs and schedule, loaded once and passed down. */
 export function LoanDetailContainer() {

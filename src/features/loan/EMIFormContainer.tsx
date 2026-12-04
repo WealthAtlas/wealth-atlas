@@ -1,11 +1,11 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
 import React, { useMemo } from 'react';
-import { EMI, IEMI } from '../../../../domain/entities/loans/EMI';
-import { ILoan } from '../../../../domain/entities/loans/Loan';
+import { EMI, IEMI } from './EMI';
+import { ILoan } from './Loan';
 import { Frequency } from '@/shared/Frequency';
-import { LoanService } from '../../../../domain/services/LoanService';
-import { EMIFormDialog } from '../../../components/dialogs/EMIFormDialog';
+import { LoanService } from './LoanService';
+import { EMIFormDialog } from './EMIFormDialog';
 
 export interface EMIFormContainerProps {
   open: boolean;

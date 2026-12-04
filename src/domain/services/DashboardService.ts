@@ -1,5 +1,5 @@
 import { Asset } from '../entities/assets/Asset';
-import { Loan } from '../entities/loans/Loan';
+import { Loan, LoanService } from '@/features/loan';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Logger } from '@/shared/Logger';
@@ -12,7 +12,6 @@ import {
   utcToday,
 } from '@/shared/DateUtils';
 import { AssetService } from './AssetService';
-import { LoanService } from './LoanService';
 import { Goal } from '../entities/goals/Goal';
 import { ICategoryTarget } from '@/shared/Settings';
 import {

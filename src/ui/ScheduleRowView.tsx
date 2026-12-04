@@ -11,11 +11,10 @@ import {
   Typography,
 } from '@mui/material';
 import { ReactNode } from 'react';
-import { EMI } from '@/domain/entities/loans/EMI';
-import { SIP } from '@/domain/entities/assets/SIP';
+import { AbstractSchedule } from '@/shared/AbstractSchedule';
 import { Currency } from '@/shared/Currency';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
-import { UIUtils } from '@/ui/UIUtils';
+import { UIUtils } from './UIUtils';
 
 const FREQUENCY_COLORS: Record<Frequency, ChipProps['color']> = {
   [Frequency.DAILY]: 'default',
@@ -31,7 +30,7 @@ export interface ScheduleRowViewProps {
   noun: 'SIP' | 'EMI';
   icon: ReactNode;
   title: string;
-  schedule: SIP | EMI;
+  schedule: AbstractSchedule<unknown>;
   amount: number;
   currency: Currency;
   onEdit: () => void;

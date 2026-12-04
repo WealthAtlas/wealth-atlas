@@ -1,6 +1,6 @@
 import { Delete, Edit } from '@mui/icons-material';
 import { Chip, IconButton, TableCell, TableRow, Tooltip, Typography } from '@mui/material';
-import { Payment } from '../../../domain/entities/loans/Payment';
+import { Payment } from './Payment';
 import { Currency } from '@/shared/Currency';
 import { UIUtils } from '@/ui/UIUtils';
 

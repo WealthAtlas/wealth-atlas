@@ -1,4 +1,4 @@
-import { ILoan } from '../../../domain/entities/loans/Loan';
+import { ILoan } from './Loan';
 import { db } from '@/platform/database';
 
 /**

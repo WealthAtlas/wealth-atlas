@@ -3,7 +3,7 @@ import { PageShell } from '@/ui/PageShell';
 import { Stat, StatRow } from '@/ui/StatRow';
 import { RecordTable } from '@/ui/RecordTable';
 import { InvestmentView } from '@/app/components/views/InvestmentView';
-import { ScheduleRowView } from '@/app/components/views/ScheduleRowView';
+import { ScheduleRowView } from '@/ui/ScheduleRowView';
 import { UIUtils } from '@/ui/UIUtils';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { Investment, summariseTransactions } from '@/domain/entities/assets/Investment';
