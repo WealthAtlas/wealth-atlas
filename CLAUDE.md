@@ -52,6 +52,16 @@ the one exception). Data flows Container → Service → Repository → entity; 
 Tests cover domain logic only (Vitest). No UI or repository tests, except the real-Dexie tests in
 `src/platform/` (`fake-indexeddb`).
 
+## Working on it
+
+- A Stop hook (`.claude/hooks/quality-gate.sh`) runs type-check, lint and `test:changed` when `src/`
+  has uncommitted changes, and sends failures back to fix.
+- Before committing a change to `src/platform/`, a row shape, a write path or a container, run the
+  `invariant-reviewer` agent on the diff.
+- Parallel sessions: one git worktree per feature, each checked with
+  `pnpm test:run src/features/<x>`. Two sessions in one feature, or in `shared`/`platform`/`ui`,
+  will conflict; sequence those.
+
 ## Where the rest lives
 
 Each `CLAUDE.md` loads when you work in its directory; read it before changing that code.
