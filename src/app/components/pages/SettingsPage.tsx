@@ -48,6 +48,8 @@ export interface SettingsPageProps {
   conflict?: SyncConflict;
   /** A push that replaced another device's work. A report, not a question. */
   overwrite?: SyncOverwrite;
+  /** Why pushes are being refused for size. */
+  tooLarge?: string;
   // Handlers
   onSetup: (passphrase: string) => void;
   onLink: (keyId: string, passphrase: string) => void;
@@ -114,7 +116,7 @@ export function SettingsPage(props: SettingsPageProps) {
         <SettingsSectionNav
           section={props.section}
           onSectionChange={props.onSectionChange}
-          syncNeedsAttention={Boolean(props.conflict || props.overwrite)}
+          syncNeedsAttention={Boolean(props.conflict || props.overwrite || props.tooLarge)}
         />
         <Box sx={{ maxWidth: 760, minWidth: 0 }}>
           {props.section === 'sync' && (
@@ -167,6 +169,13 @@ export function SettingsPage(props: SettingsPageProps) {
                             Use the cloud copy
                           </Button>
                         </Stack>
+                      </Alert>
+                    )}
+
+                    {props.tooLarge && (
+                      <Alert severity="error">
+                        <AlertTitle>Sync has stopped saving</AlertTitle>
+                        <Typography variant="body2">{props.tooLarge}</Typography>
                       </Alert>
                     )}
 

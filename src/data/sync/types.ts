@@ -29,6 +29,8 @@ export interface SyncStatus {
   conflict?: SyncConflict;
   /** A push that replaced another device's push. A report, not a question. */
   overwrite?: SyncOverwrite;
+  /** Why this device's data no longer fits in the cloud. */
+  tooLarge?: string;
 }
 
 export interface RemoteDataResponse<TMeta = unknown> {

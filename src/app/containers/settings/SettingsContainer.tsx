@@ -106,6 +106,7 @@ export function SettingsContainer() {
       autoSyncEnabled={status.autoSyncEnabled}
       conflict={status.conflict}
       overwrite={status.overwrite}
+      tooLarge={status.tooLarge}
       onSetup={onSetup}
       onLink={onLink}
       onUnlink={onUnlink}

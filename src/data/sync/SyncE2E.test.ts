@@ -592,3 +592,22 @@ describe('a snapshot from a build that is not this one', () => {
     expect(await expenseDescriptions()).toEqual(['Only on A']);
   });
 });
+
+describe('a database too large for the backend to store', () => {
+  it('is refused before the write, said so, and cleared once it fits again', async () => {
+    await SyncService.setupSync(PASSPHRASE, true);
+    const noise = () => Array.from(crypto.getRandomValues(new Uint8Array(30_000)), String).join('');
+    await AutoSyncService.withoutScheduling(async () => {
+      for (let i = 0; i < 20; i++) await expenses.create(expense(noise()));
+    });
+    const before = puts;
+
+    await expect(SyncService.push()).rejects.toThrow(/too large to sync/);
+    expect(puts).toBe(before);
+    expect(SyncService.getStatus().tooLarge).toMatch(/too large to sync/);
+
+    await AutoSyncService.withoutScheduling(() => db.expenses.clear());
+    await SyncService.push();
+    expect(SyncService.getStatus().tooLarge).toBeUndefined();
+  });
+});

@@ -8,6 +8,8 @@ export interface CryptoMeta {
   salt: string; // base64
   iv: string; // base64
   schemaVersion: number;
+  /** Absent on blobs written before the plaintext was compressed. */
+  compression?: 'gzip';
 }
 
 function getSubtle(): SubtleCrypto {
@@ -45,6 +47,17 @@ function fromBase64(base64: string): Uint8Array {
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
+}
+
+async function pipeBytes(
+  bytes: ArrayBuffer,
+  transform: CompressionStream | DecompressionStream
+): Promise<ArrayBuffer> {
+  const writer = transform.writable.getWriter();
+  // Not awaited: they only settle once the readable side below is drained.
+  void writer.write(new Uint8Array(bytes));
+  void writer.close();
+  return new Response(transform.readable).arrayBuffer();
 }
 
 async function importKeyFromPassphrase(passphrase: string): Promise<CryptoKey> {
@@ -87,11 +100,14 @@ export async function encryptJson<T>(
   const salt = randomBytes(16);
   const iv = randomBytes(12);
   const key = await deriveAesKey(passphrase, salt, iterations);
-  const plaintext = utf8Encode(JSON.stringify(data));
+  const plaintext = await pipeBytes(
+    bufferSlice(utf8Encode(JSON.stringify(data))),
+    new CompressionStream('gzip')
+  );
   const ciphertext = await getSubtle().encrypt(
     { name: 'AES-GCM', iv: bufferSlice(iv) },
     key,
-    bufferSlice(plaintext)
+    plaintext
   );
   const meta: CryptoMeta = {
     enc: 'AES-GCM',
@@ -100,6 +116,7 @@ export async function encryptJson<T>(
     salt: toBase64(salt),
     iv: toBase64(iv),
     schemaVersion,
+    compression: 'gzip',
   };
   return { payload: toBase64(ciphertext), meta };
 }
@@ -118,6 +135,10 @@ export async function decryptJson<T = unknown>(
     key,
     bufferSlice(ciphertext)
   );
-  const json = utf8Decode(plaintext);
+  const json = utf8Decode(
+    meta.compression === 'gzip'
+      ? await pipeBytes(plaintext, new DecompressionStream('gzip'))
+      : plaintext
+  );
   return JSON.parse(json) as T;
 }

@@ -221,6 +221,23 @@ export function clearSyncOverwrite(): void {
   notify(getSyncConflict());
 }
 
+/**
+ * Why the last push was too large to store, until a push fits again. Persisted
+ * like a conflict: the push that finds out runs in the background.
+ */
+const TOO_LARGE_KEY = 'sync.tooLarge';
+
+export function getSyncTooLarge(): string | undefined {
+  return localStorage.getItem(TOO_LARGE_KEY) || undefined;
+}
+
+export function setSyncTooLarge(message: string | undefined): void {
+  if (message) localStorage.setItem(TOO_LARGE_KEY, message);
+  else if (localStorage.getItem(TOO_LARGE_KEY)) localStorage.removeItem(TOO_LARGE_KEY);
+  else return;
+  notify(getSyncConflict());
+}
+
 /** Returns its own unsubscribe, so a React effect can return it directly. */
 export function onSyncConflictChanged(listener: Listener): () => void {
   listeners.add(listener);

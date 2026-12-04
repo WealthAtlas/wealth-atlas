@@ -11,6 +11,8 @@ import {
   decidePull,
   decidePush,
   getSyncConflict,
+  getSyncTooLarge,
+  setSyncTooLarge,
   getSyncOverwrite,
   setSyncConflict,
   setSyncOverwrite,
@@ -133,6 +135,31 @@ function rehydrateSnapshot(snapshot: Snapshot): void {
   rehydrateSnapshotDates(snapshot.data as unknown as Record<string, Record<string, unknown>[]>);
 }
 
+/**
+ * The backend keeps a snapshot in one DynamoDB item, capped at 400 KB; this
+ * leaves room for the key and metadata beside the payload.
+ *
+ * shortcut: one item per dataset; split the payload or move it to S3 when this
+ * limit is reached.
+ */
+const MAX_PAYLOAD_CHARS = 380_000;
+
+/** Encrypts a snapshot, refusing one the backend would fail to store. */
+async function sealSnapshot(snapshot: Snapshot, passphrase: string) {
+  const sealed = await encryptJson(snapshot, passphrase, snapshot.schemaVersion);
+  if (sealed.payload.length > MAX_PAYLOAD_CHARS) {
+    const kb = (chars: number) => Math.ceil(chars / 1000);
+    throw new SnapshotTooLargeError(
+      `Your data is too large to sync (${kb(sealed.payload.length)} KB of a ` +
+        `${kb(MAX_PAYLOAD_CHARS)} KB limit). Changes stay on this device only; ` +
+        'export a backup to keep a second copy.'
+    );
+  }
+  return sealed;
+}
+
+class SnapshotTooLargeError extends Error {}
+
 async function exportSnapshot(): Promise<Snapshot> {
   return {
     schemaVersion: getSchemaVersion(),
@@ -235,6 +262,7 @@ async function importSnapshot(incoming: Snapshot): Promise<void> {
   // nothing left to disagree about.
   clearPendingChange();
   clearSyncConflict();
+  setSyncTooLarge(undefined);
 
   // Views hold what they read on mount, so without this the pull is invisible
   // until the user navigates away and back.
@@ -265,7 +293,10 @@ async function pushSnapshot(
   }
 
   const snapshot = await exportSnapshot();
-  const { payload, meta } = await encryptJson(snapshot, actualPassphrase, snapshot.schemaVersion);
+  const { payload, meta } = await sealSnapshot(snapshot, actualPassphrase).catch(error => {
+    if (error instanceof SnapshotTooLargeError) setSyncTooLarge(error.message);
+    throw error;
+  });
 
   // And checked again by the server, atomically, which is the half the check
   // above cannot do. Reading the version and then writing leaves a round trip in
@@ -303,6 +334,7 @@ async function pushSnapshot(
   // holding work the cloud has not seen, which is what stops the next pull.
   clearPendingChange();
   clearSyncConflict();
+  setSyncTooLarge(undefined);
 
   // A backstop, and with `expectedVersion` honoured it should never fire: the
   // server only accepts a write from the version we named, so the version we get
@@ -425,6 +457,7 @@ export class SyncService {
       pendingChangeSince: getPendingChangeSince(),
       conflict: getSyncConflict(),
       overwrite: getSyncOverwrite(),
+      tooLarge: getSyncTooLarge(),
     };
   }
 
@@ -434,7 +467,7 @@ export class SyncService {
   ): Promise<{ keyId: string; version: number }> {
     return runExclusive(async () => {
       const snapshot = await exportSnapshot();
-      const { payload, meta } = await encryptJson(snapshot, passphrase, snapshot.schemaVersion);
+      const { payload, meta } = await sealSnapshot(snapshot, passphrase);
       const resp = await api<RemoteDataResponse<CryptoMeta>>('/data', {
         method: 'POST',
         body: JSON.stringify({ payload, meta }),
@@ -446,6 +479,7 @@ export class SyncService {
       // owing before it was linked.
       clearPendingChange();
       clearSyncConflict();
+      setSyncTooLarge(undefined);
 
       if (enableAutoSync) {
         setPassphrase(passphrase);
@@ -528,6 +562,7 @@ export class SyncService {
     // asking the user to resolve against a key this device no longer has.
     clearPendingChange();
     clearSyncConflict();
+    setSyncTooLarge(undefined);
     clearSyncOverwrite();
   }
 
