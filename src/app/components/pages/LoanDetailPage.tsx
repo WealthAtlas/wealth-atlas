@@ -1,15 +1,15 @@
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { PageShell } from '@/app/components/common/PageShell';
-import { StatRow } from '@/app/components/common/StatRow';
-import { RecordTable } from '@/app/components/dialogs/RecordTable';
+import { EmptyState } from '@/ui/EmptyState';
+import { PageShell } from '@/ui/PageShell';
+import { StatRow } from '@/ui/StatRow';
+import { RecordTable } from '@/ui/RecordTable';
 import { LoanRate, LoanStatusChip, NextPayment } from '@/app/components/views/LoanTableView';
 import { PaymentView } from '@/app/components/views/PaymentView';
 import { ScheduleRowView } from '@/app/components/views/ScheduleRowView';
-import { UIUtils } from '@/app/utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { EMI } from '@/domain/entities/loans/EMI';
 import { Loan } from '@/domain/entities/loans/Loan';
 import { Payment } from '@/domain/entities/loans/Payment';
-import { utcToday } from '@/domain/utils/DateUtils';
+import { utcToday } from '@/shared/DateUtils';
 import { Delete, Edit, EventRepeat } from '@mui/icons-material';
 import {
   Box,

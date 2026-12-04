@@ -1,8 +1,8 @@
-import { SettingsRepository } from '@/data/repositories/settings/SettingsRepository';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { ICategoryTarget, normaliseTargetAllocation } from '../entities/shared/Settings';
+import { SettingsRepository } from '@/platform/SettingsRepository';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { ICategoryTarget, normaliseTargetAllocation } from '@/shared/Settings';
 import { AllocationDrift, computeAllocationDrift } from '../market/AllocationDrift';
-import { summariseIssues } from '../validation/ValidationIssue';
+import { summariseIssues } from '@/shared/ValidationIssue';
 import { validateTargetAllocation } from '../validation/EntityValidators';
 import { AssetService } from './AssetService';
 

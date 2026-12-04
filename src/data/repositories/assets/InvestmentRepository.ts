@@ -1,5 +1,5 @@
 import { IInvestment } from '../../../domain/entities/assets/Investment';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 export class InvestmentRepository {
   async create(transaction: IInvestment): Promise<IInvestment> {

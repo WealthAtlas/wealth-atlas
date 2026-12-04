@@ -1,4 +1,4 @@
-import { withTransaction } from '@/data/database';
+import { withTransaction } from '@/platform/database';
 import { EMIRepository } from '@/data/repositories/loan/EMIRepository';
 import {
   hasEmbeddedLoanCollections,
@@ -8,9 +8,9 @@ import { PaymentRepository } from '@/data/repositories/loan/PaymentRepository';
 import { EMI, IEMI } from '../entities/loans/EMI';
 import { ILoan, Loan } from '../entities/loans/Loan';
 import { IPayment, Payment } from '../entities/loans/Payment';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { processSchedules } from '../utils/ScheduleProcessor';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { processSchedules } from '@/platform/ScheduleProcessor';
 
 /**
  * Totals across loans that may each be in a different currency, so every amount

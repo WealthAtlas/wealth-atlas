@@ -1,6 +1,6 @@
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { PageShell } from '@/app/components/common/PageShell';
-import { StatRow } from '@/app/components/common/StatRow';
+import { EmptyState } from '@/ui/EmptyState';
+import { PageShell } from '@/ui/PageShell';
+import { StatRow } from '@/ui/StatRow';
 import { Search } from '@mui/icons-material';
 import {
   Box,
@@ -16,9 +16,9 @@ import {
 import { ReactNode } from 'react';
 import { Expense } from '../../../domain/entities/expenses/Expense';
 import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
-import { Currency } from '../../../domain/entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { ExpenseFormContainer } from '../../containers/expense/ExpenseFormContainer';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { ExpenseChartsView } from '../views/ExpenseChartsView';
 import { MonthlyExpenseView } from '../views/MonthlyExpenseView';
 

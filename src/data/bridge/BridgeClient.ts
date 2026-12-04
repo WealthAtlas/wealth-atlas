@@ -1,4 +1,4 @@
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 
 /**
  * The app's end of the Claude bridge: a socket out to the MCP server on this

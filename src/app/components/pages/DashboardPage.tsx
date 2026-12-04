@@ -1,7 +1,7 @@
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { PageShell } from '@/app/components/common/PageShell';
-import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
-import { chartColors } from '@/app/theme/chartColors';
+import { EmptyState } from '@/ui/EmptyState';
+import { PageShell } from '@/ui/PageShell';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
+import { chartColors } from '@/ui/chartColors';
 import { Refresh as RefreshIcon } from '@mui/icons-material';
 import {
   Alert,
@@ -21,7 +21,7 @@ import {
 import { BarChart, LineChart, PieChart } from '@mui/x-charts';
 import { ReactNode } from 'react';
 import { Dashboard, UPCOMING_DAYS } from '../../../domain/services/DashboardService';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { GoalStatusChip } from '../views/GoalView';
 
 export interface DashboardPageProps {

@@ -1,8 +1,8 @@
 import { ExpenseRepository } from '@/data/repositories/expense/ExpenseRepository';
 import { currenciesByTotal, Expense, IExpense } from '../entities/expenses/Expense';
 import { MonthlyExpense } from '../entities/expenses/MonthlyExpense';
-import { Currency } from '../entities/shared/Currency';
-import { monthKey, utcMonthStart } from '../utils/DateUtils';
+import { Currency } from '@/shared/Currency';
+import { monthKey, utcMonthStart } from '@/shared/DateUtils';
 
 /**
  * Spending over a date range, reported once per currency spent in.

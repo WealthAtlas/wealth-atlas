@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Expense, IExpense } from '../entities/expenses/Expense';
 
-import { Currency } from '../entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { computeExpenseBreakdown, expenseCurrencies, groupByMonth } from './ExpenseService';
 
 const EXPENSE: IExpense = {

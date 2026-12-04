@@ -1,4 +1,4 @@
-import { AbstractSchedule, IScheduleBase } from '../shared/AbstractSchedule';
+import { AbstractSchedule, IScheduleBase } from '@/shared/AbstractSchedule';
 import { Investment, InvestmentType } from './Investment';
 
 export interface ISIP extends IScheduleBase {

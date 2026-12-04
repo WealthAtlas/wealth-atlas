@@ -5,9 +5,9 @@ import { ValueModel } from '../entities/assets/ValueModel';
 import { Allocation } from '../entities/goals/Allocation';
 import { Goal } from '../entities/goals/Goal';
 import { SIP } from '../entities/assets/SIP';
-import { Frequency } from '../entities/shared/Frequency';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
+import { Frequency } from '@/shared/Frequency';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import {
   computeGoalPortfolioTotals,
   computeGoalProgress,

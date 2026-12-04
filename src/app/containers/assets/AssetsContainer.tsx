@@ -1,10 +1,10 @@
 import { AssetsPage } from '@/app/components/pages/AssetsPage';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetGroup, AssetSort, AssetSortKey } from '@/app/components/views/AssetTableView';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useLoaded } from '@/ui/useLoaded';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { AssetService, computeAssetPortfolioTotals } from '@/domain/services/AssetService';
-import { CurrencyConverter } from '@/domain/entities/shared/CurrencyConverter';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 

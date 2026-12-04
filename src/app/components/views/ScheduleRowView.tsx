@@ -13,13 +13,9 @@ import {
 import { ReactNode } from 'react';
 import { EMI } from '@/domain/entities/loans/EMI';
 import { SIP } from '@/domain/entities/assets/SIP';
-import { Currency } from '@/domain/entities/shared/Currency';
-import {
-  formatFrequency,
-  formatFrequencyPeriod,
-  Frequency,
-} from '@/domain/entities/shared/Frequency';
-import { UIUtils } from '../../utils/UIUtils';
+import { Currency } from '@/shared/Currency';
+import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
+import { UIUtils } from '@/ui/UIUtils';
 
 const FREQUENCY_COLORS: Record<Frequency, ChipProps['color']> = {
   [Frequency.DAILY]: 'default',

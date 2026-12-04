@@ -1,6 +1,6 @@
 import { AppFailureView, type AppFailureKind } from '@/app/components/views/AppFailureView';
-import { openDatabase } from '@/data/database';
-import { Logger } from '@/domain/utils/Logger';
+import { openDatabase } from '@/platform/database';
+import { Logger } from '@/shared/Logger';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 /**

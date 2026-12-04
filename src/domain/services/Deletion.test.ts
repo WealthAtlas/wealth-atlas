@@ -1,13 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALL_TABLES, db } from '@/data/database';
+import { ALL_TABLES, db } from '@/platform/database';
 import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { GoalRepository } from '@/data/repositories/goal/GoalRepository';
 import { EMIRepository } from '@/data/repositories/loan/EMIRepository';
 import { PaymentRepository } from '@/data/repositories/loan/PaymentRepository';
 import { SIPRepository } from '@/data/repositories/assets/SIPRepository';
 import type { IGoal } from '../entities/goals/Goal';
-import { Frequency } from '../entities/shared/Frequency';
+import { Frequency } from '@/shared/Frequency';
 import { AssetService } from './AssetService';
 import { GoalService } from './GoalService';
 import { LoanService } from './LoanService';

@@ -1,7 +1,7 @@
-import { PageShell } from '@/app/components/common/PageShell';
-import { UIUtils } from '@/app/utils/UIUtils';
+import { PageShell } from '@/ui/PageShell';
+import { UIUtils } from '@/ui/UIUtils';
 import { DecisionAction, DecisionStatus } from '@/domain/entities/journal/DecisionEntry';
-import { Currency } from '@/domain/entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { DecisionEntry } from '@/domain/entities/journal/DecisionEntry';
 import { Delete } from '@mui/icons-material';
 import {

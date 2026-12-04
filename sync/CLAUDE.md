@@ -2,7 +2,7 @@
 
 Loaded when working in `sync/`. A pnpm workspace package that shares no code with the app; the
 contract is HTTP, documented endpoint by endpoint in `README.md`. The client side and *why* the
-protocol looks like this are in `src/data/sync/CLAUDE.md` — read it before changing semantics.
+protocol looks like this are in `src/platform/sync/CLAUDE.md` — read it before changing semantics.
 
 ```bash
 pnpm --filter wealth-atlas-sync type-check

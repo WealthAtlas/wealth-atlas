@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import { db } from '@/data/database';
+import { db } from '@/platform/database';
 import type { ISIP } from '../entities/assets/SIP';
 import type { IEMI } from '../entities/loans/EMI';
 import { AssetService } from './AssetService';

@@ -1,11 +1,11 @@
 import { AssetDetailPage, AssetDetailTab } from '@/app/components/pages/AssetDetailPage';
-import { useNotification } from '@/app/components/providers/NotificationContext';
-import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useNotification } from '@/ui/NotificationContext';
+import { useConfirmDelete } from '@/ui/useConfirmDelete';
+import { useLoaded } from '@/ui/useLoaded';
 import { Investment } from '@/domain/entities/assets/Investment';
 import { SIP } from '@/domain/entities/assets/SIP';
 import { AssetService } from '@/domain/services/AssetService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AssetFormContainer } from './AssetFormContainer';

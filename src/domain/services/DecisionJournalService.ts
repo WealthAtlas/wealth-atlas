@@ -5,7 +5,7 @@ import {
   IDecisionEvidence,
 } from '../entities/journal/DecisionEntry';
 import { validateDecisionEntry } from '../validation/EntityValidators';
-import { summariseIssues } from '../validation/ValidationIssue';
+import { summariseIssues } from '@/shared/ValidationIssue';
 
 /** The decision journal: record a decision with the evidence behind it. */
 export class DecisionJournalService {

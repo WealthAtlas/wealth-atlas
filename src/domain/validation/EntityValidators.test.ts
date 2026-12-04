@@ -7,7 +7,7 @@ import { ValueModel } from '../entities/assets/ValueModel';
 import { IExpense } from '../entities/expenses/Expense';
 import { ILoan } from '../entities/loans/Loan';
 import { IPayment } from '../entities/loans/Payment';
-import { Currency } from '../entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import {
   validateGoalAllocations,
   validateAsset,
@@ -18,7 +18,7 @@ import {
   validatePayment,
   validateTargetAllocation,
 } from './EntityValidators';
-import { issueFor, isValid } from './ValidationIssue';
+import { issueFor, isValid } from '@/shared/ValidationIssue';
 
 const MARKET_ASSET: IAsset = {
   id: 1,

@@ -1,8 +1,8 @@
 import { Delete, Edit } from '@mui/icons-material';
 import { Chip, IconButton, TableCell, TableRow, Tooltip, Typography } from '@mui/material';
 import { Payment } from '../../../domain/entities/loans/Payment';
-import { Currency } from '../../../domain/entities/shared/Currency';
-import { UIUtils } from '../../utils/UIUtils';
+import { Currency } from '@/shared/Currency';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface PaymentViewProps {
   payment: Payment;

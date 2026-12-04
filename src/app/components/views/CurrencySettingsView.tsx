@@ -1,4 +1,4 @@
-import { Currency } from '@/domain/entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { CurrencyExchange } from '@mui/icons-material';
 import {
   Alert,

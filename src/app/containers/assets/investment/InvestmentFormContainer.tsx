@@ -1,5 +1,5 @@
-import { useDraft } from '@/app/utils/useDraft';
-import { useSave } from '@/app/utils/useSave';
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
 import { InvestmentFormDialog } from '@/app/components/dialogs/InvestmentFormDialog';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { IInvestment, Investment, InvestmentType } from '@/domain/entities/assets/Investment';

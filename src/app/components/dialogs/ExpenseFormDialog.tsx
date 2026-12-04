@@ -1,11 +1,11 @@
-import { FormDialog } from './FormDialog';
-import { AmountField } from './AmountField';
-import { formatAmountText } from '@/app/utils/AmountText';
-import { UIUtils } from '@/app/utils/UIUtils';
+import { FormDialog } from '@/ui/FormDialog';
+import { AmountField } from '@/ui/AmountField';
+import { formatAmountText } from '@/ui/AmountText';
+import { UIUtils } from '@/ui/UIUtils';
 import { validateExpense } from '@/domain/validation/EntityValidators';
-import { isValid } from '@/domain/validation/ValidationIssue';
+import { isValid } from '@/shared/ValidationIssue';
 import { ExpenseCategory } from '@/domain/entities/expenses/ExpenseCategory';
-import { Currency, getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import {
   CalendarToday as CalendarIcon,
   Category as CategoryIcon,
@@ -29,7 +29,7 @@ import {
 import { SelectChangeEvent } from '@mui/material/Select';
 import { ChangeEvent } from 'react';
 import { IExpense } from '../../../domain/entities/expenses/Expense';
-import { utcDay } from '@/domain/utils/DateUtils';
+import { utcDay } from '@/shared/DateUtils';
 
 interface ExpenseFormDialogProps {
   open: boolean;

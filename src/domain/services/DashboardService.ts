@@ -1,8 +1,8 @@
 import { Asset } from '../entities/assets/Asset';
 import { Loan } from '../entities/loans/Loan';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { Logger } from '../utils/Logger';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { Logger } from '@/shared/Logger';
 import {
   addUtcDays,
   isoDate,
@@ -10,12 +10,12 @@ import {
   parseUtcDay,
   utcMonthStart,
   utcToday,
-} from '../utils/DateUtils';
+} from '@/shared/DateUtils';
 import { AssetService } from './AssetService';
 import { LoanService } from './LoanService';
 import { Goal } from '../entities/goals/Goal';
 import { MonthlyExpense } from '../entities/expenses/MonthlyExpense';
-import { ICategoryTarget } from '../entities/shared/Settings';
+import { ICategoryTarget } from '@/shared/Settings';
 import {
   AllocationDrift,
   AssetCategoryData,

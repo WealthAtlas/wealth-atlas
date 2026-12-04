@@ -1,9 +1,9 @@
-import { useDraft } from '@/app/utils/useDraft';
-import { useSave } from '@/app/utils/useSave';
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
 import React, { useMemo } from 'react';
 import { EMI, IEMI } from '../../../../domain/entities/loans/EMI';
 import { ILoan } from '../../../../domain/entities/loans/Loan';
-import { Frequency } from '../../../../domain/entities/shared/Frequency';
+import { Frequency } from '@/shared/Frequency';
 import { LoanService } from '../../../../domain/services/LoanService';
 import { EMIFormDialog } from '../../../components/dialogs/EMIFormDialog';
 

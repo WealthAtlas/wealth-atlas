@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Currency } from '../shared/Currency';
-import { Frequency } from '../shared/Frequency';
+import { Currency } from '@/shared/Currency';
+import { Frequency } from '@/shared/Frequency';
 import { IEMI } from './EMI';
 import { IPayment } from './Payment';
 import { ILoan, Loan } from './Loan';

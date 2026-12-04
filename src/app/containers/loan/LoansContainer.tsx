@@ -1,5 +1,5 @@
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { useLoaded } from '@/ui/useLoaded';
 import { LoansPage } from '@/app/components/pages/LoansPage';
 import { computeLoanPortfolioTotals, LoanService } from '@/domain/services/LoanService';
 import React, { useCallback } from 'react';

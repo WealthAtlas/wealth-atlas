@@ -1,7 +1,7 @@
-import { UIUtils } from '@/app/utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { VALUE_MODEL_LABELS } from '@/domain/entities/assets/ValueModel';
-import { Currency } from '@/domain/entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import {
   Box,
   Card,

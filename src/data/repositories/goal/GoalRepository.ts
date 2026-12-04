@@ -1,5 +1,5 @@
 import { IGoal } from '../../../domain/entities/goals/Goal';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 export class GoalRepository {
   async create(goal: IGoal): Promise<IGoal> {

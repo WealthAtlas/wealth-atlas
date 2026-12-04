@@ -1,5 +1,5 @@
 import { ILoan } from '../../../domain/entities/loans/Loan';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 /**
  * Whether this row carries copies of its own payments/EMIs. `LoanFormContainer`

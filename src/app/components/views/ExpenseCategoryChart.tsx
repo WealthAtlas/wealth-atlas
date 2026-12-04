@@ -1,11 +1,11 @@
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { chartColors } from '@/app/theme/chartColors';
+import { EmptyState } from '@/ui/EmptyState';
+import { chartColors } from '@/ui/chartColors';
 import { Box, Typography, useTheme } from '@mui/material';
 import { PieChart } from '@mui/x-charts';
 import React from 'react';
 import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
-import { Currency } from '../../../domain/entities/shared/Currency';
-import { UIUtils } from '../../utils/UIUtils';
+import { Currency } from '@/shared/Currency';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface ExpenseCategoryChartProps {
   /** The month to break down, or undefined when nothing is selected. */

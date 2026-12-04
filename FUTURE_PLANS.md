@@ -29,7 +29,7 @@ why that curve is smooth and never dips).
 - **Touches:** a new table, so every step of the root `CLAUDE.md` "new table" list, plus the Dexie
   `version()`, `SNAPSHOT_VERSION` and `BACKUP_VERSION` bumps. `ALL_TABLES` now drives backup and
   sync, which shortens that list. The write must run inside `AutoSyncService.withoutScheduling` or
-  it publishes on every startup (`src/data/sync/CLAUDE.md`).
+  it publishes on every startup (`src/platform/sync/CLAUDE.md`).
 
 ### 2. Expense budgets
 

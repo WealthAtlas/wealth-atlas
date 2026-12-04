@@ -1,4 +1,4 @@
-import { AbstractSchedule, IScheduleBase } from '../shared/AbstractSchedule';
+import { AbstractSchedule, IScheduleBase } from '@/shared/AbstractSchedule';
 import { Payment } from './Payment';
 
 export interface IEMI extends IScheduleBase {

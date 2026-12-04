@@ -1,5 +1,5 @@
 import { IPayment } from '../../../domain/entities/loans/Payment';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 export class PaymentRepository {
   async create(loanPayment: IPayment): Promise<IPayment> {

@@ -1,9 +1,9 @@
-import { Currency } from '../shared/Currency';
-import { IRRCalculator } from '../shared/IRRCalculator';
+import { Currency } from '@/shared/Currency';
+import { IRRCalculator } from '@/shared/IRRCalculator';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { ValueModel } from './ValueModel';
-import { utcDay } from '../../utils/DateUtils';
+import { utcDay } from '@/shared/DateUtils';
 
 export interface IAsset {
   id: number | undefined;

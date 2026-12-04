@@ -1,6 +1,6 @@
-import { useDraft } from '@/app/utils/useDraft';
-import { useSave } from '@/app/utils/useSave';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetFormDialog } from '@/app/components/dialogs/AssetFormDialog';
 import { Asset, IAsset } from '@/domain/entities/assets/Asset';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';

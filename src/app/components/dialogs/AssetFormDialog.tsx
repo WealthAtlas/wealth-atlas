@@ -1,9 +1,9 @@
-import { FormDialog } from './FormDialog';
+import { FormDialog } from '@/ui/FormDialog';
 import { validateAsset } from '@/domain/validation/EntityValidators';
-import { isValid } from '@/domain/validation/ValidationIssue';
+import { isValid } from '@/shared/ValidationIssue';
 import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';
-import { Currency, getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { ScriptTestOutcome } from '@/domain/services/AssetService';
 import { scriptTemplates } from '@/domain/utils/ScriptTemplate';
 import {
@@ -35,8 +35,8 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { IAsset } from '../../../domain/entities/assets/Asset';
-import { UIUtils } from '../../utils/UIUtils';
-import { parseUtcDay } from '@/domain/utils/DateUtils';
+import { UIUtils } from '@/ui/UIUtils';
+import { parseUtcDay } from '@/shared/DateUtils';
 
 export interface AssetFormDialogProps {
   open: boolean;

@@ -2,14 +2,14 @@ import { GoalAllocationStepView } from '@/app/components/views/GoalAllocationSte
 import { GoalBasicsStepView } from '@/app/components/views/GoalBasicsStepView';
 import { GoalDraft, GoalMetrics } from '@/app/components/views/GoalDraft';
 import { GoalReviewStepView } from '@/app/components/views/GoalReviewStepView';
-import { useDraft } from '@/app/utils/useDraft';
+import { useDraft } from '@/ui/useDraft';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { Allocation } from '@/domain/entities/goals/Allocation';
 import { Goal, IGoal } from '@/domain/entities/goals/Goal';
 import { computeGoalProgress } from '@/domain/services/GoalService';
-import { Currency } from '@/domain/entities/shared/Currency';
-import { CurrencyConverter } from '@/domain/entities/shared/CurrencyConverter';
-import { parseUtcDay, utcDay } from '@/domain/utils/DateUtils';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { parseUtcDay, utcDay } from '@/shared/DateUtils';
 import {
   Box,
   Button,

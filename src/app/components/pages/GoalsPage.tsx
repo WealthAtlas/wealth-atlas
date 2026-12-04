@@ -1,15 +1,15 @@
-import { PageShell } from '@/app/components/common/PageShell';
-import { StatRow } from '@/app/components/common/StatRow';
-import { CardSkeletons } from '@/app/components/common/CardSkeletons';
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
-import { Currency } from '@/domain/entities/shared/Currency';
+import { PageShell } from '@/ui/PageShell';
+import { StatRow } from '@/ui/StatRow';
+import { CardSkeletons } from '@/ui/CardSkeletons';
+import { EmptyState } from '@/ui/EmptyState';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
+import { Currency } from '@/shared/Currency';
 import { Goal } from '@/domain/entities/goals/Goal';
 import { GoalProgress } from '@/domain/services/GoalService';
 import { GoalView } from '@/app/components/views/GoalView';
 
 import { Grid } from '@mui/material';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { GoalFormContainer } from '../../containers/goal/GoalFormContainer';
 
 export interface GoalsPageProps {

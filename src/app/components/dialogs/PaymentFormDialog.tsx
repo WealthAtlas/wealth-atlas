@@ -1,9 +1,9 @@
-import { FormDialog } from './FormDialog';
-import { AmountField } from './AmountField';
-import { formatAmountText } from '@/app/utils/AmountText';
+import { FormDialog } from '@/ui/FormDialog';
+import { AmountField } from '@/ui/AmountField';
+import { formatAmountText } from '@/ui/AmountText';
 import { validatePayment } from '@/domain/validation/EntityValidators';
-import { isValid } from '@/domain/validation/ValidationIssue';
-import { getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { isValid } from '@/shared/ValidationIssue';
+import { getCurrencySymbol } from '@/shared/Currency';
 import {
   CalendarToday as CalendarIcon,
   AccountBalance as InvestmentIcon,
@@ -11,7 +11,7 @@ import {
 import { Alert, Box, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import { ILoan } from '../../../domain/entities/loans/Loan';
 import { IPayment } from '../../../domain/entities/loans/Payment';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface PaymentFormDialogProps {
   open: boolean;

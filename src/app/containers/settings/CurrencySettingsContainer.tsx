@@ -1,15 +1,12 @@
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useNotification } from '@/app/components/providers/NotificationContext';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { useNotification } from '@/ui/NotificationContext';
 import { CurrencySettingsView } from '@/app/components/views/CurrencySettingsView';
-import { Currency } from '@/domain/entities/shared/Currency';
-import {
-  parseCurrencyConfig,
-  serializeCurrencyConfig,
-} from '@/domain/entities/shared/CurrencyConfig';
-import { CurrencyService } from '@/domain/services/CurrencyService';
-import { Logger } from '@/domain/utils/Logger';
+import { Currency } from '@/shared/Currency';
+import { parseCurrencyConfig, serializeCurrencyConfig } from '@/shared/CurrencyConfig';
+import { CurrencyService } from '@/platform/CurrencyService';
+import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
-import { useSavedDraft } from '@/app/utils/useSavedDraft';
+import { useSavedDraft } from '@/ui/useSavedDraft';
 
 export function CurrencySettingsContainer() {
   const { baseCurrency, currencies, reload } = useCurrency();

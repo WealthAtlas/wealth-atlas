@@ -7,6 +7,25 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+function boundary(dir, banned, typesOnly = []) {
+  const message = 'Crosses a module boundary (eslint.config.mjs, "Module boundaries").';
+  return {
+    files: [`${dir}/*.{ts,tsx}`],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: banned, message },
+            ...(typesOnly.length ? [{ group: typesOnly, allowTypeImports: true, message }] : []),
+          ],
+        },
+      ],
+    },
+  };
+}
+
 export default tseslint.config(
   {
     // sync/ is the Lambda backend, a separate package with its own tsconfig.
@@ -59,6 +78,12 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  // Module boundaries. shared ← platform ← ui ← features ← app: a module imports
+  // only from modules to its left. platform may name a feature's row types.
+  // Tests are exempt: they wire real modules together on purpose.
+  boundary('src/shared/**', ['@/platform/*', '@/ui/*', '@/domain/*', '@/data/*', '@/app/*', '../*']),
+  boundary('src/platform/**', ['@/ui/*', '@/app/*', '../../*'], ['@/domain/*', '@/data/*']),
+  boundary('src/ui/**', ['@/domain/*', '@/data/*', '@/app/*', '../*']),
   {
     // Command-line tools, where stdout is the product rather than a stray debug
     // line. `Logger` is for the app, which has a user to notify instead.

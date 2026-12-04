@@ -3,9 +3,9 @@ import {
   AssetValueRefreshReport,
   emitAssetValuesRefreshed,
 } from '@/data/assetValueEvents';
-import { withTransaction } from '@/data/database';
-import { emitDatabaseReplaced } from '@/data/databaseEvents';
-import { AutoSyncService } from '@/data/sync/AutoSyncService';
+import { withTransaction } from '@/platform/database';
+import { emitDatabaseReplaced } from '@/platform/databaseEvents';
+import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import {
   AssetRepository,
   hasEmbeddedCollections,
@@ -21,12 +21,12 @@ import { SIPRepository } from '@/data/repositories/assets/SIPRepository';
 import { Asset, IAsset, needsScriptExecution } from '../entities/assets/Asset';
 import { IInvestment, Investment } from '../entities/assets/Investment';
 import { ISIP, SIP } from '../entities/assets/SIP';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { mapWithConcurrency } from '../utils/Concurrency';
-import { Logger } from '../utils/Logger';
-import { processSchedules } from '../utils/ScheduleProcessor';
-import { executeValueScript } from '../utils/ScriptExecutor';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { mapWithConcurrency } from '@/shared/Concurrency';
+import { Logger } from '@/shared/Logger';
+import { processSchedules } from '@/platform/ScheduleProcessor';
+import { executeValueScript } from '@/platform/ScriptExecutor';
 
 /**
  * Portfolio totals across assets that may each be in a different currency, so

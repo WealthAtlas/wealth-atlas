@@ -1,7 +1,7 @@
 import { ExpenseSummary, ExpensesPage } from '@/app/components/pages/ExpensePage';
-import { useNotification } from '@/app/components/providers/NotificationContext';
-import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useNotification } from '@/ui/NotificationContext';
+import { useConfirmDelete } from '@/ui/useConfirmDelete';
+import { useLoaded } from '@/ui/useLoaded';
 import { Expense } from '@/domain/entities/expenses/Expense';
 import {
   computeExpenseBreakdown,
@@ -9,8 +9,8 @@ import {
   ExpenseService,
   groupByMonth,
 } from '@/domain/services/ExpenseService';
-import { addUtcMonths, utcMonthStart, utcToday } from '@/domain/utils/DateUtils';
-import { Logger } from '@/domain/utils/Logger';
+import { addUtcMonths, utcMonthStart, utcToday } from '@/shared/DateUtils';
+import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { ExpenseFormContainer } from './ExpenseFormContainer';
 

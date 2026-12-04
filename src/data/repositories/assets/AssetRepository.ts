@@ -1,5 +1,5 @@
 import { IAsset } from '../../../domain/entities/assets/Asset';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 /**
  * Whether this row still carries the copies of its own transactions that a past

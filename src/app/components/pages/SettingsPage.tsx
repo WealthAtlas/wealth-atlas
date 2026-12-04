@@ -35,10 +35,10 @@ import { ClaudeSettingsContainer } from '@/app/containers/settings/ClaudeSetting
 import { CurrencySettingsContainer } from '@/app/containers/settings/CurrencySettingsContainer';
 import { TargetAllocationSettingsContainer } from '@/app/containers/settings/TargetAllocationSettingsContainer';
 import { useState } from 'react';
-import { PageShell } from '@/app/components/common/PageShell';
+import { PageShell } from '@/ui/PageShell';
 import { SETTINGS_SECTIONS, SettingsSection } from '@/app/router/navigation';
-import type { SyncConflict, SyncOverwrite } from '@/data/sync/conflict';
-import { Logger } from '../../../domain/utils/Logger';
+import type { SyncConflict, SyncOverwrite } from '@/platform/sync/conflict';
+import { Logger } from '@/shared/Logger';
 
 export interface SettingsPageProps {
   // Sync status

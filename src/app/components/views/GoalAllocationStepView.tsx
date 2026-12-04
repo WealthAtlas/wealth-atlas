@@ -1,5 +1,5 @@
 import { Asset } from '@/domain/entities/assets/Asset';
-import { Currency } from '@/domain/entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { Add, Delete } from '@mui/icons-material';
 import {
   Alert,
@@ -15,7 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
 
 export interface GoalAllocationStepViewProps {

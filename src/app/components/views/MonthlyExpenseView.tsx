@@ -12,7 +12,7 @@ import {
 import { useState } from 'react';
 import { Expense } from '../../../domain/entities/expenses/Expense';
 import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { ExpenseCardView } from './ExpenseCardView';
 
 export interface MonthlyExpenseViewProps {

@@ -33,7 +33,7 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
   money added after maturity counts at face value.
 - **MATURITY_BASED** — IRR implied by `maturityAmount` on `maturityDate`, same maturity cap.
 
-Value scripts (`script` field) are user JavaScript run by `src/domain/utils/ScriptExecutor.ts`:
+Value scripts (`script` field) are user JavaScript run by `src/platform/ScriptExecutor.ts`:
 `new Function` + `with(sandbox)` in the page, with `fetch` exposed — **not** a security
 sandbox, it is the user's own code. Must export `getValue(): Promise<number>`; results cached 5
 min in memory. Templates live in `ScriptTemplate.ts`. `needsScriptExecution` = market-based, has

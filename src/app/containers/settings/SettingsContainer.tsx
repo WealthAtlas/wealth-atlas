@@ -1,10 +1,10 @@
 import { SettingsPage } from '@/app/components/pages/SettingsPage';
-import { useNotification } from '@/app/components/providers/NotificationContext';
-import { onSyncConflictChanged } from '@/data/sync/conflict';
-import { SyncService } from '@/data/sync/Syncer';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
-import { BackupService } from '@/domain/services/BackupService';
-import { Logger } from '@/domain/utils/Logger';
+import { useNotification } from '@/ui/NotificationContext';
+import { onSyncConflictChanged } from '@/platform/sync/conflict';
+import { SyncService } from '@/platform/sync/Syncer';
+import { useDatabaseReplaced } from '@/ui/useDatabaseReplaced';
+import { BackupService } from '@/platform/BackupService';
+import { Logger } from '@/shared/Logger';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { settingsSectionFor } from '@/app/router/navigation';

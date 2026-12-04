@@ -1,9 +1,9 @@
-import { useDraft } from '@/app/utils/useDraft';
-import { useSave } from '@/app/utils/useSave';
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
 import React, { useMemo } from 'react';
 import { IAsset } from '../../../../domain/entities/assets/Asset';
 import { ISIP, SIP } from '../../../../domain/entities/assets/SIP';
-import { Frequency } from '../../../../domain/entities/shared/Frequency';
+import { Frequency } from '@/shared/Frequency';
 import { AssetService } from '../../../../domain/services/AssetService';
 import { SIPFormDialog } from '../../../components/dialogs/SIPFormDialog';
 

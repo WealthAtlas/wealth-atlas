@@ -1,11 +1,11 @@
-import { FormDialog } from './FormDialog';
+import { FormDialog } from '@/ui/FormDialog';
 import { validateLoan } from '@/domain/validation/EntityValidators';
-import { isValid } from '@/domain/validation/ValidationIssue';
-import { Currency, getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { isValid } from '@/shared/ValidationIssue';
+import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { ILoan } from '@/domain/entities/loans/Loan';
 import { Save } from '@mui/icons-material';
 import { FormControl, Grid, InputLabel, MenuItem, Select, TextField } from '@mui/material';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface LoanFormDialogProps {
   open: boolean;

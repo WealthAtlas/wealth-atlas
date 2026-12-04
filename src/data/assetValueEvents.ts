@@ -1,4 +1,4 @@
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 
 /**
  * "The value scripts have finished running."

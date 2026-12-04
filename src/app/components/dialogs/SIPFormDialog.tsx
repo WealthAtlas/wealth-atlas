@@ -1,22 +1,18 @@
-import { FormDialog } from './FormDialog';
-import { AmountField } from './AmountField';
-import { formatAmountText } from '@/app/utils/AmountText';
-import { UIUtils } from '@/app/utils/UIUtils';
+import { FormDialog } from '@/ui/FormDialog';
+import { AmountField } from '@/ui/AmountField';
+import { formatAmountText } from '@/ui/AmountText';
+import { UIUtils } from '@/ui/UIUtils';
 import { validateSIP } from '@/domain/validation/EntityValidators';
-import { isValid } from '@/domain/validation/ValidationIssue';
-import { getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { isValid } from '@/shared/ValidationIssue';
+import { getCurrencySymbol } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
 import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { IAsset } from '../../../domain/entities/assets/Asset';
 import { ISIP } from '../../../domain/entities/assets/SIP';
-import {
-  formatFrequency,
-  formatFrequencyPeriod,
-  Frequency,
-} from '../../../domain/entities/shared/Frequency';
-import { parseUtcDay } from '@/domain/utils/DateUtils';
-import { ScheduleDurationFields } from './ScheduleDurationFields';
+import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
+import { parseUtcDay } from '@/shared/DateUtils';
+import { ScheduleDurationFields } from '@/ui/ScheduleDurationFields';
 
 export interface SIPFormDialogProps {
   open: boolean;

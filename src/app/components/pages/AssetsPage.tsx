@@ -1,7 +1,7 @@
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { PageShell } from '@/app/components/common/PageShell';
-import { StatRow } from '@/app/components/common/StatRow';
-import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
+import { EmptyState } from '@/ui/EmptyState';
+import { PageShell } from '@/ui/PageShell';
+import { StatRow } from '@/ui/StatRow';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import {
   AssetGroup,
   AssetSort,
@@ -12,7 +12,7 @@ import { AssetPortfolioTotals } from '@/domain/services/AssetService';
 import { Search } from '@mui/icons-material';
 import { Box, Chip, InputAdornment, Skeleton, Stack, TextField } from '@mui/material';
 import { AssetFormContainer } from '../../containers/assets/AssetFormContainer';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface AssetsPageProps {
   isLoading: boolean;

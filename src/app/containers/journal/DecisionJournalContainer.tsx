@@ -1,8 +1,8 @@
-import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useNotification } from '@/app/components/providers/NotificationContext';
+import { useConfirmDelete } from '@/ui/useConfirmDelete';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { useNotification } from '@/ui/NotificationContext';
 import { DecisionDraft, DecisionJournalPage } from '@/app/components/pages/DecisionJournalPage';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
+import { useDatabaseReplaced } from '@/ui/useDatabaseReplaced';
 import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
 import {
   DecisionAction,
@@ -12,7 +12,7 @@ import {
 } from '@/domain/entities/journal/DecisionEntry';
 import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
 import { DecisionJournalService } from '@/domain/services/DecisionJournalService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import { validateDecisionEntry } from '@/domain/validation/EntityValidators';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 

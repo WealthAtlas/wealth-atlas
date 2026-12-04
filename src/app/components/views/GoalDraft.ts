@@ -1,4 +1,4 @@
-import { Currency } from '@/domain/entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 
 /** What the goal form holds while it is being edited, as the inputs hold it. */
 export interface GoalDraft {

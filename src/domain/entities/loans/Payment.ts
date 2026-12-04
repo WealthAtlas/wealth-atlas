@@ -1,4 +1,4 @@
-import { utcDay } from '../../utils/DateUtils';
+import { utcDay } from '@/shared/DateUtils';
 export interface IPayment {
   id: number | undefined;
   loanId: number;

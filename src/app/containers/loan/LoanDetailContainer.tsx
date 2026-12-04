@@ -1,11 +1,11 @@
 import { LoanDetailPage, LoanDetailTab } from '@/app/components/pages/LoanDetailPage';
-import { useNotification } from '@/app/components/providers/NotificationContext';
-import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useNotification } from '@/ui/NotificationContext';
+import { useConfirmDelete } from '@/ui/useConfirmDelete';
+import { useLoaded } from '@/ui/useLoaded';
 import { EMI } from '@/domain/entities/loans/EMI';
 import { Payment } from '@/domain/entities/loans/Payment';
 import { LoanService } from '@/domain/services/LoanService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EMIFormContainer } from './emi/EMIFormContainer';

@@ -1,7 +1,7 @@
 import { Asset } from '@/domain/entities/assets/Asset';
 import { AccountBalance } from '@mui/icons-material';
 import { Alert, Box, Card, CardContent, Grid, LinearProgress, Typography } from '@mui/material';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
 
 export interface GoalReviewStepViewProps {

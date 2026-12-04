@@ -1,4 +1,4 @@
-import { UIUtils } from '@/app/utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { Goal } from '@/domain/entities/goals/Goal';
 import { GoalProgress, GoalStatus } from '@/domain/services/GoalService';
 import { Delete, Edit } from '@mui/icons-material';

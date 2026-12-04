@@ -1,4 +1,4 @@
-import { db } from '@/data/database';
+import { db } from '@/platform/database';
 import { DecisionEntry, IDecisionEntry } from '@/domain/entities/journal/DecisionEntry';
 
 /**

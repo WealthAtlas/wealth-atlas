@@ -16,7 +16,7 @@ pnpm type-check       # TypeScript validation
 pnpm quality          # type-check → lint → format:check (run before committing)
 pnpm format           # Prettier write over src/
 
-pnpm vitest run src/domain/utils/DateUtils.test.ts        # one file
+pnpm vitest run src/shared/DateUtils.test.ts        # one file
 pnpm vitest run -t "inclusive end date"                   # tests matching a name
 for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:run; done  # date code: see below
 ```
@@ -28,6 +28,8 @@ Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: 
 - `src/domain/` — Pure business logic. Entities (`entities/`), domain services (`services/`), validation (`validation/`), utilities. No external dependencies.
 - `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
 - `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
+
+Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks. `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
@@ -61,18 +63,18 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
 - No custom CSS — Material-UI components exclusively.
 - Entity validation lives in `src/domain/validation/`, never inline in a dialog — so every write path shares the same rules.
 - Report user-visible failures through `useNotification()`; `Logger` is for diagnostics only. No `alert()`.
-- A form saves through `useSave` (`src/app/utils/useSave.ts`), which closes only on success, and renders
+- A form saves through `useSave` (`src/ui/useSave.ts`), which closes only on success, and renders
   in `FormDialog`. `GoalFormDialog` keeps its own stepper frame but uses the same hook.
 
 **Persistence invariants:**
 - `Currency` is stored as an ISO code (`INR`), never a symbol. Symbols come from `CURRENCY_SYMBOLS`/`getCurrencySymbol`.
 - **A date the user enters is a calendar day in UTC, never an instant.** Every such column is UTC
   midnight: `maturityDate`, `investments.date`, `expenses.date`, `payments.date`, `loans.startDate`,
-  `goals.maturityDate` and the three schedule columns on `sips`/`emis`. `src/domain/utils/DateUtils.ts`
+  `goals.maturityDate` and the three schedule columns on `sips`/`emis`. `src/shared/DateUtils.ts`
   is the only place the arithmetic happens — `utcDay`/`parseUtcDay` produce one, `addUtcDays`/
   `addUtcMonths`/`addUtcYears`/`utcMonthStart` step one, and `UIUtils.formatDate` renders one with
   `timeZone: 'UTC'`. Entity constructors truncate on read; the Dexie hooks in `database.ts` truncate on
-  write (`CalendarDateFields.ts`, columns listed in `src/data/tables.ts`) — so no repository can forget.
+  write (`CalendarDateFields.ts`, columns listed in `src/platform/tables.ts`) — so no repository can forget.
 
   The rule exists because mixing the two readings drifts the *day*, and drifts it differently on each
   device. A date input yields `YYYY-MM-DD`, which `new Date(...)` reads as UTC midnight, while
@@ -86,7 +88,7 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   Machine timestamps are **not** calendar dates and keep their time. The `*UpdatedAt` value stamps
   drive one-day staleness checks where the time of day *is* the content, and
   `createdAt`/`reviewedAt` record when something happened rather than which day it is for.
-  `src/data/tables.ts` lists what is a day and says why each instant is excluded; that comment is
+  `src/platform/tables.ts` lists what is a day and says why each instant is excluded; that comment is
   the load-bearing part.
 
   No migration, and deliberately: no repository does an indexed date-range query, so every date
@@ -103,8 +105,8 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   `DateUtils.test.ts` pins the arithmetic and `SIP.test.ts`/`EMI.test.ts` the boundary; run the suite
   under a spread of `TZ` values, because a test written with local-time constructors passes either way.
 - `IInvestment.totalAmount` is the **total** transaction value and is always positive; buy/sell direction lives in `type` (see `Investment.getSignedAmount`).
-- Any change to a persisted row shape needs a Dexie `version()` bump in `src/data/database.ts`, a
-  `SNAPSHOT_VERSION` bump in `src/data/sync/Syncer.ts`, and a `BACKUP_VERSION` bump in
+- Any change to a persisted row shape needs a Dexie `version()` bump in `src/platform/database.ts`, a
+  `SNAPSHOT_VERSION` bump in `src/platform/sync/Syncer.ts`, and a `BACKUP_VERSION` bump in
   `BackupService`. There is **no migrations directory and no upgrade chain** any more, in any of the
   three. That is not an oversight, it is what the version numbers are now for: an older snapshot or
   backup is imported exactly as it stands, because a field added since reads as absent (which is what
@@ -118,23 +120,23 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   the index changes on open and nothing else, and a store set to `null` there (`memories`) is
   removed. Every transform the old v3–v13 handlers ran has long since run on the devices that were
   there for it. If you ever do need a genuine row rewrite, it belongs in a new `version(n).upgrade()`
-  wrapped so its writes count as automatic — see the `withoutScheduling` note in `src/data/sync/CLAUDE.md`.
+  wrapped so its writes count as automatic — see the `withoutScheduling` note in `src/platform/sync/CLAUDE.md`.
 
-  A new *table* is one entry in `TABLES` (`src/data/tables.ts`) plus its typed `Table` field on
+  A new *table* is one entry in `TABLES` (`src/platform/tables.ts`) plus its typed `Table` field on
   `WealthAtlasDB`; the schema, `ALL_TABLES`, the date hooks, rehydration, the auto-sync listener,
   backup and the sync snapshot all derive from it. `tables.test.ts` pins the schema strings, so
   changing one fails until `SCHEMA_VERSION` is bumped alongside.
-- A write that changes nothing claims nothing. `isNoOpUpdate` (`src/data/sync/RowChanges.ts`) gates the push: a dialog hands back the row it was given, so pressing Save without editing fires the `updating` hooks with no change in them, and a push used to be armed behind it. Sync publishes the *whole database*, so the cost of that pointless write is not one row — it is a new cloud version, which makes every other device stale and turns each of their next edits into a conflict.
-- Rows arriving via JSON (backup, sync snapshot) must go through `rehydrateSnapshotDates` (`src/data/rehydrateDates.ts`) before being written; otherwise Date columns land as strings.
-- Every preference the Settings page edits lives in the `settings` singleton (`ISettings`), so it travels through sync and backup: base currency, the currency list (rates in `currencyRates`) and the target allocation. Only the sync identity itself is device-local — key id, passphrase, auto-sync toggle in `src/data/sync/state.ts`. `readAllTables` drops the retired AI settings fields (and their API keys) from every backup and snapshot.
+- A write that changes nothing claims nothing. `isNoOpUpdate` (`src/platform/sync/RowChanges.ts`) gates the push: a dialog hands back the row it was given, so pressing Save without editing fires the `updating` hooks with no change in them, and a push used to be armed behind it. Sync publishes the *whole database*, so the cost of that pointless write is not one row — it is a new cloud version, which makes every other device stale and turns each of their next edits into a conflict.
+- Rows arriving via JSON (backup, sync snapshot) must go through `rehydrateSnapshotDates` (`src/platform/rehydrateDates.ts`) before being written; otherwise Date columns land as strings.
+- Every preference the Settings page edits lives in the `settings` singleton (`ISettings`), so it travels through sync and backup: base currency, the currency list (rates in `currencyRates`) and the target allocation. Only the sync identity itself is device-local — key id, passphrase, auto-sync toggle in `src/platform/sync/state.ts`. `readAllTables` drops the retired AI settings fields (and their API keys) from every backup and snapshot.
 - `AutoSyncService.startListening()` hooks every table in `ALL_TABLES`. Wrap a write that is a migration rather than a user decision in `AutoSyncService.withoutScheduling` so it does not race the device's own first pull. Keep that wrapper around **writes, never around waiting**: suppression is a process-wide depth counter, not something scoped to the work that asked for it, so anything it spans is claimed as automatic — a user's edit made inside the window included, and such an edit gets neither a push nor an unpushed mark, so the next pull replaces it with no trace that it existed. `App`'s startup block therefore suppresses only the SIP/EMI conversions, and `AssetService.updateValue` runs its value script outside the wrapper and suppresses just the write it ends with.
 - A sync pull and a backup restore replace every table at once, but containers hold what they read on mount. Both paths call `emitDatabaseReplaced()`; anything holding synced state subscribes with `useDatabaseReplaced` (or `useDatabaseVersion` when it reads live during render). A container whose loader depends on `converter` from `useCurrency` already re-runs, because `CurrencyProvider` subscribes. A container with an editable draft must not clobber unsaved input — adopt the new value only when the draft is clean.
 
-**Sync (`src/data/sync/CLAUDE.md`)** — the remote is one encrypted blob that cannot merge, so every
+**Sync (`src/platform/sync/CLAUDE.md`)** — the remote is one encrypted blob that cannot merge, so every
 sync replaces a whole database and every push is a compare-and-swap against `lastRemoteVersion`
 (backed by a conditional `expectedVersion` write on the server). A refused sync is a persisted
 `SyncConflict` the user resolves; there are no manual Push/Pull buttons. Read that file before
-touching anything under `src/data/sync/`, `AutoSyncService`, `BackupService` or the startup pull order.
+touching anything under `src/platform/sync/`, `AutoSyncService`, `BackupService` or the startup pull order.
 
 **Claude bridge (`mcp/`, `BridgeService`, `data/bridge/`)** — the app has no AI; a Claude Code
 session reads and writes the open tab over a loopback socket. `mcp/` is a relay with no domain
@@ -149,7 +151,7 @@ screens tell them not to; keep that sentence. Covers `src/index.tsx`'s `showBoot
 `openDatabase()`'s `stale-build` case, `AppFailureBoundary`/`AppFailureView` and `reloadWithFreshBuild`
 (which clears cached builds only, never IndexedDB or local storage).
 
-**Testing:** Only complex domain logic (Vitest). Skip UI and repository tests. There are no migration tests left because there are no migrations left; what replaced them is `SyncE2E`'s pair of snapshot-compatibility tests — an older snapshot imports as it stands, a newer one is refused. Sync is the one exception to "no repository tests": `SyncE2E.test.ts` drives the real Dexie store through `fake-indexeddb` — see `src/data/sync/CLAUDE.md`, including why any write replaying rows wholesale (restore, sync import, a future `version().upgrade()`) must run inside `AutoSyncService.withoutScheduling`.
+**Testing:** Only complex domain logic (Vitest). Skip UI and repository tests. There are no migration tests left because there are no migrations left; what replaced them is `SyncE2E`'s pair of snapshot-compatibility tests — an older snapshot imports as it stands, a newer one is refused. Sync is the one exception to "no repository tests": `SyncE2E.test.ts` drives the real Dexie store through `fake-indexeddb` — see `src/platform/sync/CLAUDE.md`, including why any write replaying rows wholesale (restore, sync import, a future `version().upgrade()`) must run inside `AutoSyncService.withoutScheduling`.
 
 ## Domain Model Summary
 

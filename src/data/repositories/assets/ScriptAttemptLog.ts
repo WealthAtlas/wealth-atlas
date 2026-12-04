@@ -1,4 +1,4 @@
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 
 /**
  * When each asset's value script last failed, on this device.

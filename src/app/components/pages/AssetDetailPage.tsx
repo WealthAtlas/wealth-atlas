@@ -1,15 +1,15 @@
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { PageShell } from '@/app/components/common/PageShell';
-import { Stat, StatRow } from '@/app/components/common/StatRow';
-import { RecordTable } from '@/app/components/dialogs/RecordTable';
+import { EmptyState } from '@/ui/EmptyState';
+import { PageShell } from '@/ui/PageShell';
+import { Stat, StatRow } from '@/ui/StatRow';
+import { RecordTable } from '@/ui/RecordTable';
 import { InvestmentView } from '@/app/components/views/InvestmentView';
 import { ScheduleRowView } from '@/app/components/views/ScheduleRowView';
-import { UIUtils } from '@/app/utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { Investment, summariseTransactions } from '@/domain/entities/assets/Investment';
 import { SIP } from '@/domain/entities/assets/SIP';
 import { VALUE_MODEL_LABELS } from '@/domain/entities/assets/ValueModel';
-import { formatFrequency } from '@/domain/entities/shared/Frequency';
+import { formatFrequency } from '@/shared/Frequency';
 import { Delete, Edit, Schedule } from '@mui/icons-material';
 import {
   Box,

@@ -1,4 +1,4 @@
-import { useNotification } from '@/app/components/providers/NotificationContext';
+import { useNotification } from '@/ui/NotificationContext';
 import { onAssetValuesRefreshed } from '@/data/assetValueEvents';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 

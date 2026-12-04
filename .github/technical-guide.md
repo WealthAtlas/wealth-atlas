@@ -168,10 +168,10 @@ Goal: simple, maintenance-first encrypted sync for a personal app.
 
 Implementation locations:
 
-- `src/data/sync/crypto.ts` – Web Crypto helpers (PBKDF2-SHA256 + AES-256-GCM)
-- `src/data/sync/SyncService.ts` – export/import Dexie snapshot, encrypt/decrypt, call API
-- `src/data/sync/types.ts` – Snapshot, SyncStatus, RemoteDataResponse
-- `src/data/sync/state.ts` – localStorage helpers: keyId, lastRemoteVersion, lastSyncAt
+- `src/platform/sync/crypto.ts` – Web Crypto helpers (PBKDF2-SHA256 + AES-256-GCM)
+- `src/platform/sync/SyncService.ts` – export/import Dexie snapshot, encrypt/decrypt, call API
+- `src/platform/sync/types.ts` – Snapshot, SyncStatus, RemoteDataResponse
+- `src/platform/sync/state.ts` – localStorage helpers: keyId, lastRemoteVersion, lastSyncAt
 
 Snapshot payload (encrypted JSON):
 

@@ -1,4 +1,4 @@
-import { Currency } from '../shared/Currency';
+import { Currency } from '@/shared/Currency';
 
 /**
  * One recorded investment decision, with the evidence that was in front of the

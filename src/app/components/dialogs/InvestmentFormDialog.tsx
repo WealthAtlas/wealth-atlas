@@ -1,12 +1,12 @@
-import { FormDialog } from './FormDialog';
-import { AmountField } from './AmountField';
-import { formatAmountText } from '@/app/utils/AmountText';
-import { UIUtils } from '@/app/utils/UIUtils';
+import { FormDialog } from '@/ui/FormDialog';
+import { AmountField } from '@/ui/AmountField';
+import { formatAmountText } from '@/ui/AmountText';
+import { UIUtils } from '@/ui/UIUtils';
 import { validateInvestment } from '@/domain/validation/EntityValidators';
-import { isValid } from '@/domain/validation/ValidationIssue';
+import { isValid } from '@/shared/ValidationIssue';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { IInvestment, InvestmentType } from '@/domain/entities/assets/Investment';
-import { getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { getCurrencySymbol } from '@/shared/Currency';
 import {
   TrendingUp as BuyIcon,
   Calculate as CalculateIcon,

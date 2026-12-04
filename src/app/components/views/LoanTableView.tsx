@@ -1,6 +1,6 @@
-import { UIUtils } from '@/app/utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { Loan } from '@/domain/entities/loans/Loan';
-import { daysBetween, utcToday } from '@/domain/utils/DateUtils';
+import { daysBetween, utcToday } from '@/shared/DateUtils';
 import {
   Box,
   Card,

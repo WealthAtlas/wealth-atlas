@@ -1,5 +1,5 @@
 import { IEMI } from '../../../domain/entities/loans/EMI';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 export class EMIRepository {
   public async create(emi: IEMI): Promise<IEMI> {

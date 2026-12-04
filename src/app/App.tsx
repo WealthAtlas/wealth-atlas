@@ -1,16 +1,16 @@
 import { BridgeConnectionService } from '@/domain/services/BridgeConnectionService';
-import { AutoSyncService } from '@/data/sync/AutoSyncService';
-import { SyncService } from '@/data/sync/Syncer';
+import { AutoSyncService } from '@/platform/sync/AutoSyncService';
+import { SyncService } from '@/platform/sync/Syncer';
 import { AssetService } from '@/domain/services/AssetService';
 import { LoanService } from '@/domain/services/LoanService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import { useEffect } from 'react';
-import { CurrencyProvider } from './components/providers/CurrencyProvider';
-import { NotificationProvider } from './components/providers/NotificationProvider';
+import { CurrencyProvider } from '@/ui/CurrencyProvider';
+import { NotificationProvider } from '@/ui/NotificationProvider';
 import { AppFailureBoundary } from './containers/shell/AppFailureBoundary';
 import { AssetValueFailureReporter } from './containers/shell/AssetValueFailureReporter';
 import { AppRouter } from './router/AppRouter';
-import { AppThemeProvider } from './theme/AppThemeProvider';
+import { AppThemeProvider } from '@/ui/AppThemeProvider';
 
 export default function App() {
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Currency } from '../shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { Expense, IExpense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
 

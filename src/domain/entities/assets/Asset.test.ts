@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IRRCalculator } from '../shared/IRRCalculator';
-import { Currency } from '../shared/Currency';
+import { IRRCalculator } from '@/shared/IRRCalculator';
+import { Currency } from '@/shared/Currency';
 import { Asset, IAsset, needsScriptExecution } from './Asset';
 import { Investment, InvestmentType, summariseTransactions } from './Investment';
 import { ValueModel } from './ValueModel';

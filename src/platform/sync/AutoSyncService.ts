@@ -1,0 +1,253 @@
+import { Logger } from '@/shared/Logger';
+import Dexie from 'dexie';
+import { ALL_TABLES } from '@/platform/database';
+import { getSyncConflict } from './conflict';
+import { SyncService } from './Syncer';
+import { isNoOpUpdate, type StoredRow } from './RowChanges';
+import { getAutoSyncEnabled, getKeyId, markPendingChange } from './state';
+
+export class AutoSyncService {
+  private static syncTimeout: NodeJS.Timeout | null = null;
+  private static isListening = false;
+  private static readonly SYNC_DELAY_MS = 2000; // 2 seconds delay to batch changes
+
+  /**
+   * Depth of `withoutScheduling` calls. A counter rather than a boolean so nested
+   * callers cannot switch scheduling back on for each other.
+   */
+  private static suppressionDepth = 0;
+
+  private static discarded = new WeakSet<object>();
+
+  private static pollTimer: NodeJS.Timeout | null = null;
+  private static pollInFlight = false;
+  private static readonly POLL_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+
+  /**
+   * Start listening for database changes and auto-sync when enabled
+   */
+  static startListening(): void {
+    if (AutoSyncService.isListening) return;
+
+    AutoSyncService.isListening = true;
+    Logger.info('AutoSyncService: Starting to listen for database changes');
+
+    // Every table is in the snapshot, so an edit to any of them wakes a push.
+    const tables = ALL_TABLES;
+
+    tables.forEach(table => {
+      // Listen for create, update, delete operations
+      table.hook('creating', (_primKey, _obj, transaction) => {
+        if (AutoSyncService.isDiscarded(transaction)) return;
+        AutoSyncService.scheduleSync('create', table.name);
+      });
+      table.hook('updating', (modifications, _primKey, obj, transaction) => {
+        if (AutoSyncService.isDiscarded(transaction)) return;
+        // Saving a form without editing it must not wake a push, for the same
+        // reason it must not re-date the row: nothing about this device changed,
+        // so there is nothing the cloud has not got.
+        if (isNoOpUpdate(modifications as Record<string, unknown>, obj as unknown as StoredRow))
+          return;
+        AutoSyncService.scheduleSync('update', table.name);
+      });
+      table.hook('deleting', (_primKey, _obj, transaction) => {
+        if (AutoSyncService.isDiscarded(transaction)) return;
+        AutoSyncService.scheduleSync('delete', table.name);
+      });
+    });
+  }
+
+  /**
+   * Stop listening for database changes
+   */
+  static stopListening(): void {
+    if (!AutoSyncService.isListening) return;
+
+    AutoSyncService.isListening = false;
+    Logger.info('AutoSyncService: Stopping database change listener');
+
+    // Clear any pending sync
+    if (AutoSyncService.syncTimeout) {
+      clearTimeout(AutoSyncService.syncTimeout);
+      AutoSyncService.syncTimeout = null;
+    }
+
+    // Note: Dexie doesn't provide a way to remove hooks,
+    // so we rely on the isListening flag to ignore future hook calls
+  }
+
+  /**
+   * Runs `fn` with change-driven pushes turned off, and drops rather than defers
+   * whatever it writes.
+   *
+   * For writes that are not the user changing their mind about anything: a schema
+   * migration, or the one-time adoption of settings that used to live outside
+   * Dexie. Pushing those would race the device's own first pull, and whichever
+   * won would silently decide which device's settings survived. They reach the
+   * cloud with the next real edit instead.
+   */
+  static async withoutScheduling<T>(fn: () => Promise<T>): Promise<T> {
+    AutoSyncService.suppressionDepth++;
+    try {
+      return await fn();
+    } finally {
+      AutoSyncService.suppressionDepth--;
+    }
+  }
+
+  /**
+   * For a transaction that is certain to be rolled back: what it writes claims
+   * nothing. Scoped to that transaction, unlike `withoutScheduling`, so an edit
+   * made by anyone else meanwhile still counts.
+   */
+  static discardCurrentTransaction(): void {
+    AutoSyncService.discarded.add(Dexie.currentTransaction);
+  }
+
+  /** Nested service transactions hang off the one that was marked. */
+  private static isDiscarded(transaction: unknown): boolean {
+    for (let t = transaction as { parent?: unknown } | undefined; t; t = t.parent as typeof t) {
+      if (AutoSyncService.discarded.has(t)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Whether a write happening right now is an automatic one.
+   *
+   * Read by the sync-metadata hooks: the same flag that says "do not push this"
+   * also says "do not date this as the latest change", because both questions
+   * are the same question — is this the user changing their mind?
+   */
+  static isSuppressed(): boolean {
+    return AutoSyncService.suppressionDepth > 0;
+  }
+
+  /**
+   * Schedule a sync operation with debouncing to batch multiple changes
+   */
+  private static scheduleSync(operation: string, tableName: string): void {
+    // Only proceed if still listening and auto-sync is configured
+    if (!AutoSyncService.isListening) return;
+    if (AutoSyncService.suppressionDepth > 0) {
+      Logger.log(`AutoSyncService: Not scheduling for ${operation} on ${tableName} - suppressed`);
+      return;
+    }
+
+    const keyId = getKeyId();
+    const autoSyncEnabled = getAutoSyncEnabled();
+
+    if (!keyId) {
+      Logger.log(
+        `AutoSyncService: Skipping sync for ${operation} on ${tableName} - not configured`
+      );
+      return;
+    }
+
+    // Recorded before the debounce and regardless of whether auto-sync is on:
+    // the edit has diverged from the cloud either way, and this mark is what
+    // stops a later pull from silently replacing it. Cleared only by a push or
+    // an import that completes.
+    markPendingChange();
+
+    if (!autoSyncEnabled) {
+      Logger.log(`AutoSyncService: Not pushing ${operation} on ${tableName} - auto-sync is off`);
+      return;
+    }
+
+    // A refused sync is waiting on the user. Retrying on every keystroke would
+    // spend a request per batch of edits to reach the same answer, and the mark
+    // above already holds the divergence.
+    if (getSyncConflict()) {
+      Logger.log(`AutoSyncService: Not pushing ${operation} on ${tableName} - conflict unresolved`);
+      return;
+    }
+
+    Logger.log(`AutoSyncService: Scheduling sync for ${operation} on ${tableName}`);
+
+    // Clear existing timeout to debounce rapid changes
+    if (AutoSyncService.syncTimeout) {
+      clearTimeout(AutoSyncService.syncTimeout);
+    }
+
+    // Schedule new sync
+    AutoSyncService.syncTimeout = setTimeout(async () => {
+      try {
+        Logger.info('AutoSyncService: Performing automatic sync');
+        // A push, under the compare-and-swap in `decidePush`: it publishes only
+        // if the cloud is still on the version this device is based on. If
+        // another device has pushed in the meantime the write is refused, the
+        // conflict is recorded, and Settings asks which copy to keep — this app
+        // does not merge two databases on the user's behalf.
+        const result = await SyncService.push();
+        Logger.info(`AutoSyncService: Sync completed successfully, version: ${result.version}`);
+      } catch (error) {
+        // A conflict is recorded by the push itself and shown in Settings, so
+        // there is nothing to retry and nothing to raise here.
+        Logger.warn('AutoSyncService: Auto-sync failed:', error);
+        // Don't throw - auto-sync should be non-intrusive
+      } finally {
+        AutoSyncService.syncTimeout = null;
+      }
+    }, AutoSyncService.SYNC_DELAY_MS);
+  }
+
+  /**
+   * Begin polling the remote for changes made on other devices.
+   *
+   * A backgrounded tab has nobody reading it, so ticks there are skipped
+   * entirely and the catch-up happens when the tab is looked at again. Between
+   * that and the interval itself, an idle tab costs nothing instead of billing a
+   * request every 30 seconds all day.
+   */
+  static startPeriodicPull(): void {
+    if (AutoSyncService.pollTimer) return;
+
+    AutoSyncService.pollTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void AutoSyncService.pollNow();
+    }, AutoSyncService.POLL_INTERVAL_MS);
+
+    document.addEventListener('visibilitychange', AutoSyncService.handleVisibilityChange);
+    window.addEventListener('online', AutoSyncService.handleOnline);
+    Logger.info('AutoSyncService: Periodic pull enabled (5 minutes, foreground only)');
+  }
+
+  static stopPeriodicPull(): void {
+    if (AutoSyncService.pollTimer) {
+      clearInterval(AutoSyncService.pollTimer);
+      AutoSyncService.pollTimer = null;
+    }
+    document.removeEventListener('visibilitychange', AutoSyncService.handleVisibilityChange);
+    window.removeEventListener('online', AutoSyncService.handleOnline);
+    Logger.info('AutoSyncService: Periodic pull disabled');
+  }
+
+  private static readonly handleVisibilityChange = (): void => {
+    if (document.visibilityState === 'visible') void AutoSyncService.pollNow();
+  };
+
+  private static readonly handleOnline = (): void => {
+    void AutoSyncService.pollNow();
+  };
+
+  /**
+   * Pulls unless one is already in flight. Errors are swallowed by autoSync.
+   *
+   * Polling is what keeps a long-open tab current, and that is not a nicety: a
+   * device publishes only if the cloud is still on the version it is based on,
+   * so a tab that has drifted behind is a tab whose next edit is refused.
+   */
+  private static async pollNow(): Promise<void> {
+    if (AutoSyncService.pollInFlight) return;
+    AutoSyncService.pollInFlight = true;
+    try {
+      const result = await SyncService.autoSync();
+      if (result.version) {
+        Logger.info(`AutoSyncService: Pulled version ${result.version}`);
+      }
+    } finally {
+      AutoSyncService.pollInFlight = false;
+    }
+  }
+}

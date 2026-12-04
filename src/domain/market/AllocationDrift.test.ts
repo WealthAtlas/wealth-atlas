@@ -3,8 +3,8 @@ import { Asset, IAsset } from '../entities/assets/Asset';
 import { AssetCategory } from '../entities/assets/AssetCategory';
 import { Investment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { computeAllocationDrift } from './AllocationDrift';
 
 const USD_RATE = 88;

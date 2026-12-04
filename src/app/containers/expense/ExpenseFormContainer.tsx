@@ -1,6 +1,6 @@
-import { useDraft } from '@/app/utils/useDraft';
-import { useSave } from '@/app/utils/useSave';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { ExpenseFormDialog } from '@/app/components/dialogs/ExpenseFormDialog';
 import { Expense, IExpense } from '@/domain/entities/expenses/Expense';
 import { ExpenseCategory } from '@/domain/entities/expenses/ExpenseCategory';

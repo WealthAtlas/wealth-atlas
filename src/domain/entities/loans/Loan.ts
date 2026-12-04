@@ -1,8 +1,8 @@
-import { Currency } from '../shared/Currency';
-import { IRRCalculator, Transaction } from '../shared/IRRCalculator';
+import { Currency } from '@/shared/Currency';
+import { IRRCalculator, Transaction } from '@/shared/IRRCalculator';
 import { EMI, IEMI } from './EMI';
 import { IPayment, Payment } from './Payment';
-import { addUtcDays, utcDay, utcToday } from '../../utils/DateUtils';
+import { addUtcDays, utcDay, utcToday } from '@/shared/DateUtils';
 
 export interface ILoan {
   id: number | undefined;

@@ -1,6 +1,6 @@
-import { Currency } from '../shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { Allocation } from './Allocation';
-import { utcDay } from '../../utils/DateUtils';
+import { utcDay } from '@/shared/DateUtils';
 
 /**
  * Goal entity representing a financial objective with inflation-adjusted targeting

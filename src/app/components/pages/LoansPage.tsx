@@ -1,14 +1,14 @@
-import { PageShell } from '@/app/components/common/PageShell';
-import { StatRow } from '@/app/components/common/StatRow';
+import { PageShell } from '@/ui/PageShell';
+import { StatRow } from '@/ui/StatRow';
 import { LoanTableView } from '@/app/components/views/LoanTableView';
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
-import { Currency } from '@/domain/entities/shared/Currency';
+import { EmptyState } from '@/ui/EmptyState';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
+import { Currency } from '@/shared/Currency';
 import { Loan } from '@/domain/entities/loans/Loan';
 
 import { Skeleton } from '@mui/material';
 import { LoanFormContainer } from '../../containers/loan/LoanFormContainer';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface LoansPageProps {
   isLoading: boolean;

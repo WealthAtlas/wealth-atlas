@@ -1,6 +1,6 @@
-import { Currency } from '../shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { normaliseExpenseCategory } from './ExpenseCategory';
-import { utcDay } from '../../utils/DateUtils';
+import { utcDay } from '@/shared/DateUtils';
 
 export interface IExpense {
   id: number | undefined;

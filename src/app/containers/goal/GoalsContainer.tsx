@@ -1,15 +1,15 @@
 import { GoalsPage } from '@/app/components/pages/GoalsPage';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useNotification } from '@/app/components/providers/NotificationContext';
-import { useConfirmDelete } from '@/app/utils/useConfirmDelete';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { useNotification } from '@/ui/NotificationContext';
+import { useConfirmDelete } from '@/ui/useConfirmDelete';
+import { useLoaded } from '@/ui/useLoaded';
 import { Goal } from '@/domain/entities/goals/Goal';
 import {
   computeGoalPortfolioTotals,
   computeGoalProgress,
   GoalService,
 } from '@/domain/services/GoalService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import React, { useCallback, useState } from 'react';
 import { GoalFormContainer } from './GoalFormContainer';
 

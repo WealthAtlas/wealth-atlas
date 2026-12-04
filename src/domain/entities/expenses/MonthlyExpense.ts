@@ -1,4 +1,4 @@
-import { Currency } from '../shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { currenciesByTotal, Expense } from './Expense';
 
 /**

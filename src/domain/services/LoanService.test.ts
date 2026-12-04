@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { IEMI } from '../entities/loans/EMI';
 import { ILoan, Loan } from '../entities/loans/Loan';
 import { IPayment } from '../entities/loans/Payment';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { Frequency } from '../entities/shared/Frequency';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { Frequency } from '@/shared/Frequency';
 import { computeLoanPortfolioTotals } from './LoanService';
 
 const USD_RATE = 88;

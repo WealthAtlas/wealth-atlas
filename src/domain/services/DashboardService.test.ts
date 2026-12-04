@@ -4,9 +4,9 @@ import { Investment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { IEMI } from '../entities/loans/EMI';
 import { ILoan, Loan } from '../entities/loans/Loan';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { Frequency } from '../entities/shared/Frequency';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { Frequency } from '@/shared/Frequency';
 import { SIP } from '../entities/assets/SIP';
 import {
   computeAssetCategoryData,

@@ -1,6 +1,6 @@
-import { Currency } from '@/domain/entities/shared/Currency';
-import { EmptyState } from '@/app/components/common/EmptyState';
-import { chartColors } from '@/app/theme/chartColors';
+import { Currency } from '@/shared/Currency';
+import { EmptyState } from '@/ui/EmptyState';
+import { chartColors } from '@/ui/chartColors';
 import { alpha, Box, useTheme } from '@mui/material';
 import {
   BarPlot,
@@ -13,7 +13,7 @@ import {
 } from '@mui/x-charts';
 import React from 'react';
 import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 
 export interface ExpenseChartProps {
   monthlyExpenses: MonthlyExpense[];

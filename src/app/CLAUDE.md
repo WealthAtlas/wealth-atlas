@@ -18,7 +18,7 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
 - Every page renders in `common/PageShell` (one h1, header actions, max width). Its
   `primaryAction` is a header button on desktop and a FAB on a phone; no page positions its own
   FAB or fixed AppBar, and none has a Back button — the nav is always there.
-- `App.tsx` startup order matters (see `src/data/sync/CLAUDE.md`): pull → SIP/EMI conversion
+- `App.tsx` startup order matters (see `src/platform/sync/CLAUDE.md`): pull → SIP/EMI conversion
   (inside `withoutScheduling`) → value scripts, unawaited. Value-script failures surface through
   `src/data/assetValueEvents.ts` → `shell/AssetValueFailureReporter`.
 - Providers: `CurrencyProvider` (`useCurrency()` → `converter`, base currency, currency list;
@@ -53,6 +53,6 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
   `alpha(theme.palette.X.main, n)` and use `action.hover`/`divider` for neutral fills, so both
   modes work. Charts take `chartColors(theme)` and no `width`, so they fill their container.
   Shared pieces live in `components/common/` (`EmptyState`, `UnratedCurrencyAlert`, `StatRow`).
-- Amount inputs use `components/dialogs/AmountField`; dates render with `UIUtils.formatDate`
+- Amount inputs use `ui/AmountField`; dates render with `UIUtils.formatDate`
   (UTC) and date inputs round-trip through `UIUtils.formatDateForInput` / `parseUtcDay`.
-  `formatMoney` (`src/domain/utils/MoneyFormat.ts`) is the one place an amount becomes a string.
+  `formatMoney` (`src/shared/MoneyFormat.ts`) is the one place an amount becomes a string.

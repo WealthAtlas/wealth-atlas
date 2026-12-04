@@ -10,11 +10,11 @@ import { IDecisionEntry } from '../entities/journal/DecisionEntry';
 import { IEMI } from '../entities/loans/EMI';
 import { ILoan } from '../entities/loans/Loan';
 import { IPayment } from '../entities/loans/Payment';
-import { isCurrencyCode } from '../entities/shared/Currency';
-import { ICategoryTarget } from '../entities/shared/Settings';
-import { Frequency } from '../entities/shared/Frequency';
-import { IScheduleBase } from '../entities/shared/AbstractSchedule';
-import { ValidationIssue } from './ValidationIssue';
+import { isCurrencyCode } from '@/shared/Currency';
+import { ICategoryTarget } from '@/shared/Settings';
+import { Frequency } from '@/shared/Frequency';
+import { IScheduleBase } from '@/shared/AbstractSchedule';
+import { ValidationIssue } from '@/shared/ValidationIssue';
 
 /**
  * Entity validation lives here rather than in the dialogs so that every write

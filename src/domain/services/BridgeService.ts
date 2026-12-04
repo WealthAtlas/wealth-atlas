@@ -1,9 +1,9 @@
-import { readAllTables, readRow, withTransaction } from '@/data/database';
-import { emitDatabaseReplaced } from '@/data/databaseEvents';
+import { readAllTables, readRow, withTransaction } from '@/platform/database';
+import { emitDatabaseReplaced } from '@/platform/databaseEvents';
 import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
-import { AutoSyncService } from '@/data/sync/AutoSyncService';
-import { isoDate, parseIsoDay } from '../utils/DateUtils';
-import { Logger } from '../utils/Logger';
+import { AutoSyncService } from '@/platform/sync/AutoSyncService';
+import { isoDate, parseIsoDay } from '@/shared/DateUtils';
+import { Logger } from '@/shared/Logger';
 import {
   validateAsset,
   validateDecisionEntry,
@@ -15,10 +15,10 @@ import {
   validatePayment,
   validateSIP,
 } from '../validation/EntityValidators';
-import { summariseIssues, ValidationIssue } from '../validation/ValidationIssue';
+import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
 import { AssetService } from './AssetService';
-import { BackupService } from './BackupService';
-import { CurrencyService } from './CurrencyService';
+import { BackupService } from '@/platform/BackupService';
+import { CurrencyService } from '@/platform/CurrencyService';
 import { DashboardService } from './DashboardService';
 import { DecisionJournalService } from './DecisionJournalService';
 import { ExpenseService } from './ExpenseService';

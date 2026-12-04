@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Frequency } from '../shared/Frequency';
+import { Frequency } from '@/shared/Frequency';
 import { EMI } from './EMI';
 
 const emi = (id: number | undefined) =>

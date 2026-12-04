@@ -8,11 +8,11 @@ vi.stubGlobal('localStorage', {
   removeItem: (key: string) => void stored.delete(key),
   clear: () => stored.clear(),
 });
-import { ALL_TABLES, db } from '@/data/database';
-import { getPendingChangeSince } from '@/data/sync/state';
+import { ALL_TABLES, db } from '@/platform/database';
+import { getPendingChangeSince } from '@/platform/sync/state';
 import { InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
-import { Currency } from '../entities/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { validateAsset } from '../validation/EntityValidators';
 import { BridgeService, Operation } from './BridgeService';
 
@@ -96,7 +96,7 @@ describe('writing', () => {
   });
 
   it('apply writes the batch and marks it for sync', async () => {
-    const { AutoSyncService } = await import('@/data/sync/AutoSyncService');
+    const { AutoSyncService } = await import('@/platform/sync/AutoSyncService');
     AutoSyncService.startListening();
     stored.set('sync.keyId', 'k');
 
@@ -256,7 +256,7 @@ describe('review findings', () => {
   });
 
   it('marks an edit the user makes while a preview is running', async () => {
-    const { AutoSyncService } = await import('@/data/sync/AutoSyncService');
+    const { AutoSyncService } = await import('@/platform/sync/AutoSyncService');
     AutoSyncService.startListening();
     stored.set('sync.keyId', 'k');
 

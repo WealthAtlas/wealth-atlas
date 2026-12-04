@@ -1,4 +1,4 @@
-import { Currency, getCurrencySymbol } from '@/domain/entities/shared/Currency';
+import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
 import {
   Box,
@@ -12,7 +12,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { UIUtils } from '../../utils/UIUtils';
+import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
 
 export interface GoalBasicsStepViewProps {

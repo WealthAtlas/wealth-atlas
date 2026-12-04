@@ -1,5 +1,5 @@
 import { ISIP } from '../../../domain/entities/assets/SIP';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 export class SIPRepository {
   async create(transaction: ISIP): Promise<ISIP> {

@@ -1,5 +1,5 @@
 import { IAllocation } from '../../../domain/entities/goals/Allocation';
-import { db } from '../../database';
+import { db } from '@/platform/database';
 
 export class AllocationRepository {
   async create(allocation: IAllocation): Promise<IAllocation> {

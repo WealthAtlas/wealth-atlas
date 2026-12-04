@@ -1,6 +1,6 @@
 import { Refresh, WarningAmber } from '@mui/icons-material';
 import { Alert, AlertTitle, Box, Button, Paper, Stack, Typography } from '@mui/material';
-import type { DatabaseOpenFailure } from '@/data/database';
+import type { DatabaseOpenFailure } from '@/platform/database';
 
 export type AppFailureKind = DatabaseOpenFailure | 'crashed';
 

@@ -1,6 +1,6 @@
-import { useDraft } from '@/app/utils/useDraft';
-import { useSave } from '@/app/utils/useSave';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { LoanFormDialog } from '@/app/components/dialogs/LoanFormDialog';
 import { ILoan, Loan } from '@/domain/entities/loans/Loan';
 import { LoanService } from '@/domain/services/LoanService';

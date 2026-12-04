@@ -1,16 +1,16 @@
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useNotification } from '@/app/components/providers/NotificationContext';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { useNotification } from '@/ui/NotificationContext';
 import {
   TargetAllocationRow,
   TargetAllocationSettingsView,
 } from '@/app/components/views/TargetAllocationSettingsView';
-import { useLoaded } from '@/app/utils/useLoaded';
-import { useSavedDraft } from '@/app/utils/useSavedDraft';
+import { useLoaded } from '@/ui/useLoaded';
+import { useSavedDraft } from '@/ui/useSavedDraft';
 import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
-import { ICategoryTarget } from '@/domain/entities/shared/Settings';
+import { ICategoryTarget } from '@/shared/Settings';
 import { AllocationDrift, DriftRow } from '@/domain/market/AllocationDrift';
 import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import { validateTargetAllocation } from '@/domain/validation/EntityValidators';
 import { useCallback, useMemo, useState } from 'react';
 

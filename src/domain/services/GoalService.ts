@@ -1,9 +1,9 @@
 import { Asset } from '../entities/assets/Asset';
-import { withTransaction } from '@/data/database';
+import { withTransaction } from '@/platform/database';
 import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { GoalRepository } from '@/data/repositories/goal/GoalRepository';
-import { Currency } from '../entities/shared/Currency';
-import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
+import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Allocation } from '../entities/goals/Allocation';
 import { Goal, IGoal } from '../entities/goals/Goal';
 import { AssetService } from './AssetService';

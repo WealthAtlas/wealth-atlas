@@ -9,14 +9,14 @@ vi.stubGlobal('localStorage', {
   clear: () => stored.clear(),
 });
 
-import { db } from '@/data/database';
+import { db } from '@/platform/database';
 import {
   clearPendingChange,
   getPendingChangeSince,
   setAutoSyncEnabled,
   setKeyId,
-} from '@/data/sync/state';
-import { Currency } from '@/domain/entities/shared/Currency';
+} from '@/platform/sync/state';
+import { Currency } from '@/shared/Currency';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';
 import { AssetService } from './AssetService';

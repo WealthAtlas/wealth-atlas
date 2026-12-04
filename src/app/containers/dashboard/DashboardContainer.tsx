@@ -1,6 +1,6 @@
 import { DashboardPage } from '@/app/components/pages/DashboardPage';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
-import { useLoaded } from '@/app/utils/useLoaded';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { useLoaded } from '@/ui/useLoaded';
 import { Dashboard, DashboardService } from '@/domain/services/DashboardService';
 import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';

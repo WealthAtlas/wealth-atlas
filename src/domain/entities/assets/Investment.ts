@@ -1,4 +1,4 @@
-import { utcDay } from '../../utils/DateUtils';
+import { utcDay } from '@/shared/DateUtils';
 export enum InvestmentType {
   BUY = 'buy',
   SELL = 'sell',

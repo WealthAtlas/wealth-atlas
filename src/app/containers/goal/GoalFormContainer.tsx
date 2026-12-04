@@ -1,12 +1,12 @@
-import { useNotification } from '@/app/components/providers/NotificationContext';
-import { useSave } from '@/app/utils/useSave';
+import { useNotification } from '@/ui/NotificationContext';
+import { useSave } from '@/ui/useSave';
 import { GoalFormDialog } from '@/app/components/dialogs/GoalFormDialog';
-import { useCurrency } from '@/app/components/providers/CurrencyContext';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { Asset } from '@/domain/entities/assets/Asset';
 import { Goal, IGoal } from '@/domain/entities/goals/Goal';
 import { AssetService } from '@/domain/services/AssetService';
 import { GoalService } from '@/domain/services/GoalService';
-import { Logger } from '@/domain/utils/Logger';
+import { Logger } from '@/shared/Logger';
 import React, { useCallback, useEffect, useState } from 'react';
 
 export interface GoalFormContainerProps {
