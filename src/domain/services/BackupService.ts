@@ -1,4 +1,4 @@
-import { db as database, withTransaction } from '@/data/database';
+import { db as database, readAllTables, replaceAllTables, withTransaction } from '@/data/database';
 import { rehydrateSnapshotDates } from '@/data/rehydrateDates';
 import { IMemory } from '@/domain/entities/memory/Memory';
 import { emitDatabaseReplaced } from '@/data/databaseEvents';
@@ -63,51 +63,7 @@ export class BackupService {
     try {
       Logger.info('Starting data export...');
 
-      const [
-        assets,
-        investments,
-        sips,
-        expenses,
-        loans,
-        emis,
-        payments,
-        goals,
-        allocations,
-        settings,
-        currencyRates,
-        decisions,
-        memories,
-      ] = await Promise.all([
-        database.assets.toArray(),
-        database.investments.toArray(),
-        database.sips.toArray(),
-        database.expenses.toArray(),
-        database.loans.toArray(),
-        database.emis.toArray(),
-        database.payments.toArray(),
-        database.goals.toArray(),
-        database.allocations.toArray(),
-        database.settings.toArray(),
-        database.currencyRates.toArray(),
-        database.decisions.toArray(),
-        database.memories.toArray(),
-      ]);
-
-      const jsonString = this.toBackupFile({
-        assets,
-        investments,
-        sips,
-        expenses,
-        loans,
-        emis,
-        payments,
-        goals,
-        allocations,
-        settings,
-        currencyRates,
-        decisions,
-        memories,
-      });
+      const jsonString = this.toBackupFile((await readAllTables()) as BackupData['data']);
       Logger.info('Data export completed successfully');
       return jsonString;
     } catch (error) {
@@ -145,8 +101,8 @@ export class BackupService {
       // leaving a half-empty store — the same guarantee the sync import has.
       await AutoSyncService.withoutScheduling(() =>
         withTransaction(async () => {
-          await this.clearAllData();
-          await this.importBackupData(backupData);
+          Logger.info('Replacing every table with the backup...');
+          await replaceAllTables(backupData.data, 'add');
         })
       );
 
@@ -340,58 +296,6 @@ export class BackupService {
     const news = { ...(settings.news ?? {}) };
     delete news.apiKey;
     return { ...settings, ai, news };
-  }
-
-  /**
-   * Clear all data from the database
-   */
-  private static async clearAllData(): Promise<void> {
-    Logger.info('Clearing existing data...');
-
-    await Promise.all([
-      database.assets.clear(),
-      database.investments.clear(),
-      database.sips.clear(),
-      database.expenses.clear(),
-      database.loans.clear(),
-      database.emis.clear(),
-      database.payments.clear(),
-      database.goals.clear(),
-      database.allocations.clear(),
-      database.settings.clear(),
-      database.currencyRates.clear(),
-      database.decisions.clear(),
-      database.memories.clear(),
-    ]);
-
-    Logger.info('Existing data cleared');
-  }
-
-  /**
-   * Import validated backup data into the database
-   */
-  private static async importBackupData(backupData: BackupData): Promise<void> {
-    Logger.info('Importing backup data...');
-
-    const { data } = backupData;
-
-    await Promise.all([
-      database.assets.bulkAdd(data.assets as IAsset[]),
-      database.investments.bulkAdd(data.investments as IInvestment[]),
-      database.sips.bulkAdd(data.sips as ISIP[]),
-      database.expenses.bulkAdd(data.expenses as IExpense[]),
-      database.loans.bulkAdd(data.loans as ILoan[]),
-      database.emis.bulkAdd(data.emis as IEMI[]),
-      database.payments.bulkAdd(data.payments as IPayment[]),
-      database.goals.bulkAdd(data.goals as IGoal[]),
-      database.allocations.bulkAdd(data.allocations as IAllocation[]),
-      database.settings.bulkAdd(data.settings ?? []),
-      database.currencyRates.bulkAdd(data.currencyRates ?? []),
-      database.decisions.bulkAdd(data.decisions ?? []),
-      database.memories.bulkAdd(data.memories ?? []),
-    ]);
-
-    Logger.info('Backup data imported successfully');
   }
 
   /**

@@ -23,20 +23,12 @@ describe('EMI occurrences', () => {
     expect(payments.every(payment => payment.emiId === 7)).toBe(true);
   });
 
-  it('stamps the generating EMI on the next single occurrence', () => {
-    expect(emi(7).getNextOccurrenceData()?.emiId).toBe(7);
-  });
-
   it('carries the loan and the EMI name onto each payment', () => {
     const [payment] = emi(7).getPendingOccurrences(new Date('2026-02-15'));
 
     expect(payment.loanId).toBe(3);
     expect(payment.description).toBe('Home EMI');
     expect(payment.amount).toBe(1000);
-  });
-
-  it('leaves the reference unset for an unsaved EMI', () => {
-    expect(emi(undefined).getNextOccurrenceData()?.emiId).toBeUndefined();
   });
 
   // shouldAdd is shared with SIP, so the inclusive end date is asserted on both

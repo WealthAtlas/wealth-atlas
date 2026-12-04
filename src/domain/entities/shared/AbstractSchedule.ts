@@ -169,14 +169,6 @@ export abstract class AbstractSchedule<T> implements IScheduleBase {
     return stepByFrequency(utcDay(dateTime), frequency, this.startDate.getUTCDate());
   }
 
-  public getNextOccurrenceData(): T | undefined {
-    const nextOccurrenceDate = this.getNextOccurrenceDate();
-    if (this.shouldAdd(nextOccurrenceDate)) {
-      return this.createDataForOccurrence(nextOccurrenceDate);
-    }
-    return undefined;
-  }
-
   public getPendingOccurrences(till?: Date): T[] {
     const pendingOccurrences: T[] = [];
     let nextOccurrenceDate = this.getNextOccurrenceDate();

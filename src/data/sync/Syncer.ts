@@ -1,19 +1,8 @@
-import type { IAsset } from '@/domain/entities/assets/Asset';
-import type { IInvestment } from '@/domain/entities/assets/Investment';
-import type { ISIP } from '@/domain/entities/assets/SIP';
-import type { IExpense } from '@/domain/entities/expenses/Expense';
-import type { IAllocation } from '@/domain/entities/goals/Allocation';
-import type { IGoal } from '@/domain/entities/goals/Goal';
-import type { IEMI } from '@/domain/entities/loans/EMI';
-import type { ILoan } from '@/domain/entities/loans/Loan';
-import type { IPayment } from '@/domain/entities/loans/Payment';
-import type { ICurrencyRate } from '@/domain/entities/shared/CurrencyRate';
-import type { ISettings } from '@/domain/entities/shared/Settings';
 import { Logger } from '@/domain/utils/Logger';
-import { db } from '../database';
-import { IDecisionEntry } from '@/domain/entities/journal/DecisionEntry';
+import { readAllTables, replaceAllTables, withTransaction } from '../database';
+
 import { rehydrateSnapshotDates } from '../rehydrateDates';
-import { IMemory } from '@/domain/entities/memory/Memory';
+
 import { hydrateAiProviderSettings } from '../llm/state';
 import { emitDatabaseReplaced } from '../databaseEvents';
 import { buildSyncApiUrl } from './config';
@@ -146,52 +135,9 @@ function rehydrateSnapshot(snapshot: Snapshot): void {
 }
 
 async function exportSnapshot(): Promise<Snapshot> {
-  const [
-    assets,
-    investments,
-    sips,
-    expenses,
-    loans,
-    emis,
-    payments,
-    goals,
-    allocations,
-    settings,
-    currencyRates,
-    decisions,
-    memories,
-  ] = await Promise.all([
-    db.assets.toArray(),
-    db.investments.toArray(),
-    db.sips.toArray(),
-    db.expenses.toArray(),
-    db.loans.toArray(),
-    db.emis.toArray(),
-    db.payments.toArray(),
-    db.goals.toArray(),
-    db.allocations.toArray(),
-    db.settings.toArray(),
-    db.currencyRates.toArray(),
-    db.decisions.toArray(),
-    db.memories.toArray(),
-  ]);
   return {
     schemaVersion: getSchemaVersion(),
-    data: {
-      assets,
-      investments,
-      sips,
-      expenses,
-      loans,
-      emis,
-      payments,
-      goals,
-      allocations,
-      settings,
-      currencyRates,
-      decisions,
-      memories,
-    },
+    data: (await readAllTables()) as Snapshot['data'],
   };
 }
 
@@ -283,70 +229,7 @@ async function importSnapshot(incoming: Snapshot): Promise<void> {
   // `decidePull` refuses to import over.
   const { AutoSyncService } = await import('./AutoSyncService');
   await AutoSyncService.withoutScheduling(() =>
-    db.transaction(
-      'rw',
-      [
-        db.assets,
-        db.investments,
-        db.sips,
-        db.expenses,
-        db.loans,
-        db.emis,
-        db.payments,
-        db.goals,
-        db.allocations,
-        db.settings,
-        db.currencyRates,
-        db.decisions,
-        db.memories,
-      ],
-      async () => {
-        await Promise.all([
-          db.memories.clear(),
-          db.decisions.clear(),
-          db.currencyRates.clear(),
-          db.settings.clear(),
-          db.allocations.clear(),
-          db.goals.clear(),
-          db.payments.clear(),
-          db.emis.clear(),
-          db.loans.clear(),
-          db.expenses.clear(),
-          db.sips.clear(),
-          db.investments.clear(),
-          db.assets.clear(),
-        ]);
-        const d = snapshot.data as {
-          assets?: IAsset[];
-          investments?: IInvestment[];
-          sips?: ISIP[];
-          expenses?: IExpense[];
-          loans?: ILoan[];
-          emis?: IEMI[];
-          payments?: IPayment[];
-          goals?: IGoal[];
-          allocations?: IAllocation[];
-          settings?: ISettings[];
-          currencyRates?: ICurrencyRate[];
-          decisions?: IDecisionEntry[];
-          memories?: IMemory[];
-        };
-        // Order respects dependencies
-        await db.assets.bulkPut(d.assets || []);
-        await db.investments.bulkPut(d.investments || []);
-        await db.sips.bulkPut(d.sips || []);
-        await db.expenses.bulkPut(d.expenses || []);
-        await db.loans.bulkPut(d.loans || []);
-        await db.emis.bulkPut(d.emis || []);
-        await db.payments.bulkPut(d.payments || []);
-        await db.goals.bulkPut(d.goals || []);
-        await db.allocations.bulkPut(d.allocations || []);
-        await db.settings.bulkPut(d.settings || []);
-        await db.currencyRates.bulkPut(d.currencyRates || []);
-        await db.decisions.bulkPut(d.decisions || []);
-        await db.memories.bulkPut(d.memories || []);
-      }
-    )
+    withTransaction(() => replaceAllTables(snapshot.data, 'put'))
   );
 
   // Every local row is now the remote's, so there is nothing unpushed and

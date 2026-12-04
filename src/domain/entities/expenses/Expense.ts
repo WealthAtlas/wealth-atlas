@@ -30,10 +30,6 @@ export class Expense implements IExpense {
     this.isEssential = isEssential;
     this.description = description;
   }
-
-  public getMonthYear(): string {
-    return this.date.getUTCMonth().toString() + ':' + this.date.getUTCFullYear().toString();
-  }
 }
 
 /**

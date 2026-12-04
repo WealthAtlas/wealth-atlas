@@ -1,4 +1,3 @@
-import { AssetCategory } from '../entities/assets/AssetCategory';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { formatFrequency } from '../entities/shared/Frequency';
@@ -275,10 +274,6 @@ export class PortfolioExportService {
     }
 
     return lines.join('\n');
-  }
-
-  public getAvailableCategories(): string[] {
-    return Object.values(AssetCategory);
   }
 
   private groupAssetsByCategory(assets: AssetExportData[]): Map<string, AssetExportData[]> {

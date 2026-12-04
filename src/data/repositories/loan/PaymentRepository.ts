@@ -7,14 +7,6 @@ export class PaymentRepository {
     return { ...loanPayment, id };
   }
 
-  async getAll(): Promise<IPayment[]> {
-    return await db.payments.toArray();
-  }
-
-  async getById(id: number): Promise<IPayment> {
-    return (await db.payments.get(id))!;
-  }
-
   async getByLoanId(loanId: number): Promise<IPayment[]> {
     return await db.payments.where({ loanId }).toArray();
   }

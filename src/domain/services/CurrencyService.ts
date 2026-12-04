@@ -4,7 +4,7 @@ import { SettingsRepository } from '@/data/repositories/settings/SettingsReposit
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { CurrencyConfig } from '../entities/shared/CurrencyConfig';
-import { CurrencyRate, ICurrencyRate } from '../entities/shared/CurrencyRate';
+import { CurrencyRate } from '../entities/shared/CurrencyRate';
 import { ISettings, normaliseCurrencies } from '../entities/shared/Settings';
 import { Logger } from '../utils/Logger';
 import { executeValueScript } from '../utils/ScriptExecutor';
@@ -36,31 +36,14 @@ export class CurrencyService {
     this.currencyRateRepository = new CurrencyRateRepository();
   }
 
-  public async getSettings(): Promise<ISettings> {
-    return await this.settingsRepository.get();
-  }
-
-  public async getBaseCurrency(): Promise<Currency> {
-    return (await this.settingsRepository.get()).baseCurrency;
-  }
-
-  /** The codes this user's data may use. Always includes the base currency. */
-  public async getCurrencies(): Promise<Currency[]> {
-    const settings = await this.settingsRepository.get();
-    return normaliseCurrencies(settings.currencies, settings.baseCurrency);
-  }
-
   /**
    * Everything a render needs, read together so the converter and the currency
    * pickers can never disagree about the base currency.
    */
-  public async getCurrencyState(
-    options: { skipRateUpdate?: boolean } = {}
-  ): Promise<{ converter: CurrencyConverter; currencies: Currency[] }> {
-    if (!options.skipRateUpdate) {
-      await this.updateRates();
-    }
-
+  public async getCurrencyState(): Promise<{
+    converter: CurrencyConverter;
+    currencies: Currency[];
+  }> {
     const settings = await this.settingsRepository.get();
     const rates = await this.getRates();
 
@@ -142,26 +125,6 @@ export class CurrencyService {
   public async getRates(): Promise<CurrencyRate[]> {
     const rates = await this.currencyRateRepository.getAll();
     return rates.map(rate => new CurrencyRate(rate));
-  }
-
-  public async saveRate(rate: ICurrencyRate): Promise<CurrencyRate> {
-    const saved = await this.currencyRateRepository.save(rate);
-    return new CurrencyRate(saved);
-  }
-
-  public async deleteRate(id: number): Promise<void> {
-    await this.currencyRateRepository.delete(id);
-  }
-
-  /**
-   * The converter used by every aggregate. `skipRateUpdate` suppresses script
-   * execution for callers that only need the arithmetic and must not fire
-   * network calls.
-   */
-  public async getConverter(
-    options: { skipRateUpdate?: boolean } = {}
-  ): Promise<CurrencyConverter> {
-    return (await this.getCurrencyState(options)).converter;
   }
 
   private buildConverter(baseCurrency: Currency, rates: CurrencyRate[]): CurrencyConverter {

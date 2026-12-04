@@ -23,7 +23,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   >();
 
   const load = useCallback(async (): Promise<void> => {
-    setState(await new CurrencyService().getCurrencyState({ skipRateUpdate: true }));
+    setState(await new CurrencyService().getCurrencyState());
   }, []);
 
   const reload = useCallback(async () => {

@@ -150,6 +150,34 @@ export const ALL_TABLES = [
 ];
 
 /**
+ * Every table's rows keyed by its name — the shape a sync snapshot and a backup
+ * file both carry. Driven by `ALL_TABLES`, so a new table travels in both once
+ * it is listed there.
+ */
+export async function readAllTables(): Promise<Record<string, unknown[]>> {
+  const rows = await Promise.all(ALL_TABLES.map(table => table.toArray()));
+  return Object.fromEntries(ALL_TABLES.map((table, index) => [table.name, rows[index]]));
+}
+
+/**
+ * Empties every table and writes `data` in; a table missing from `data` stays
+ * empty. Call it inside one transaction and `AutoSyncService.withoutScheduling`,
+ * or a failure leaves a wiped store and every row arms a push. `add` refuses a
+ * duplicate id (a restore file should never hold one); `put` lets the last win.
+ */
+export async function replaceAllTables(
+  data: Record<string, unknown[] | undefined>,
+  write: 'add' | 'put'
+): Promise<void> {
+  await Promise.all(ALL_TABLES.map(table => table.clear()));
+  // Rows arrive untyped from JSON; each table's own type is not checkable here.
+  for (const table of ALL_TABLES as Table<unknown>[]) {
+    const rows = data[table.name] ?? [];
+    await (write === 'add' ? table.bulkAdd(rows) : table.bulkPut(rows));
+  }
+}
+
+/**
  * Why the store would not open.
  *
  * `stale-build` is the one that matters, and it is not a corruption: IndexedDB

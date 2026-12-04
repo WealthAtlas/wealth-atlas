@@ -22,14 +22,6 @@ describe('SIP occurrences', () => {
     expect(investments).not.toHaveLength(0);
     expect(investments.every(investment => investment.sipId === 9)).toBe(true);
   });
-
-  it('stamps the generating SIP on the next single occurrence', () => {
-    expect(sip(9).getNextOccurrenceData()?.sipId).toBe(9);
-  });
-
-  it('leaves the reference unset for an unsaved SIP', () => {
-    expect(sip(undefined).getNextOccurrenceData()?.sipId).toBeUndefined();
-  });
 });
 
 // The boundary the dialog promises: it summarises a schedule as "until {endDate}",

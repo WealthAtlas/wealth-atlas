@@ -12,20 +12,11 @@ export class GoalRepository {
     return goal;
   }
 
-  async getById(id: string): Promise<IGoal> {
-    return (await db.goals.get(id))!;
-  }
-
   async getAll(): Promise<IGoal[]> {
     return await db.goals.toArray();
   }
 
   async delete(id: number): Promise<void> {
     await db.goals.delete(id);
-  }
-
-  public async save(goal: IGoal): Promise<IGoal> {
-    // Placeholder for saving a goal to the database
-    return goal;
   }
 }

@@ -11,13 +11,6 @@ export class DecisionRepository {
     return rows.map(row => new DecisionEntry(row));
   }
 
-  public async getByCategory(category: string): Promise<DecisionEntry[]> {
-    const rows = await db.decisions.where('category').equals(category).toArray();
-    return rows
-      .map(row => new DecisionEntry(row))
-      .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
-  }
-
   public async save(entry: IDecisionEntry): Promise<DecisionEntry> {
     const id = await db.decisions.put({ ...entry, id: entry.id });
     return new DecisionEntry({ ...entry, id });
