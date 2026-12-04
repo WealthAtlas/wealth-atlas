@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Expense, IExpense } from '../entities/expenses/Expense';
-import { MonthlyExpense } from '../entities/expenses/MonthlyExpense';
+
 import { Currency } from '../entities/shared/Currency';
-import { computeExpenseBreakdown, expenseCurrencies } from './ExpenseService';
-import { utcMonthStart } from '../utils/DateUtils';
+import { computeExpenseBreakdown, expenseCurrencies, groupByMonth } from './ExpenseService';
 
 const EXPENSE: IExpense = {
   id: 1,
@@ -19,20 +18,7 @@ function expense(overrides: Partial<IExpense> = {}): Expense {
   return new Expense({ ...EXPENSE, ...overrides });
 }
 
-/** Groups expenses the way `ExpenseService.getMonthlyExpenses` does. */
-function months(expenses: Expense[]): MonthlyExpense[] {
-  const byMonth = new Map<string, MonthlyExpense>();
-  for (const item of expenses) {
-    const key = `${item.date.getFullYear()}-${item.date.getMonth()}`;
-    let bucket = byMonth.get(key);
-    if (!bucket) {
-      bucket = new MonthlyExpense(utcMonthStart(item.date), []);
-      byMonth.set(key, bucket);
-    }
-    bucket.expenses.push(item);
-  }
-  return Array.from(byMonth.values());
-}
+const months = groupByMonth;
 
 /** The only currency in play in most of these, so read it without indexing twice. */
 function only(breakdowns: ReturnType<typeof computeExpenseBreakdown>) {
@@ -226,5 +212,29 @@ describe('expenseCurrencies', () => {
 
   it('is empty when there are no expenses', () => {
     expect(expenseCurrencies([])).toEqual([]);
+  });
+});
+
+describe('groupByMonth', () => {
+  it('groups by UTC month, most recent first, whatever the device zone', () => {
+    const grouped = groupByMonth([
+      expense({ id: 1, date: new Date('2026-05-01') }),
+      expense({ id: 2, date: new Date('2026-06-30') }),
+      expense({ id: 3, date: new Date('2026-06-01') }),
+    ]);
+    expect(grouped.map(month => month.month.toISOString().slice(0, 7))).toEqual([
+      '2026-06',
+      '2026-05',
+    ]);
+    expect(grouped[0].expenses).toHaveLength(2);
+  });
+
+  it('lists a month newest first without reordering it', () => {
+    const [june] = groupByMonth([
+      expense({ id: 1, date: new Date('2026-06-01') }),
+      expense({ id: 2, date: new Date('2026-06-20') }),
+    ]);
+    expect(june.getSortedExpenses().map(item => item.id)).toEqual([2, 1]);
+    expect(june.expenses.map(item => item.id)).toEqual([1, 2]);
   });
 });

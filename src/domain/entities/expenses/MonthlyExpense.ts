@@ -52,8 +52,9 @@ export class MonthlyExpense {
     );
   }
 
+  /** Newest first, as a copy: sorting `expenses` in place reordered the month for every other reader. */
   public getSortedExpenses(): Expense[] {
-    return this.expenses.sort((a, b) => a.date.getTime() - b.date.getTime());
+    return [...this.expenses].sort((a, b) => b.date.getTime() - a.date.getTime());
   }
 
   private sum(currency: Currency, keep: (expense: Expense) => boolean): number {

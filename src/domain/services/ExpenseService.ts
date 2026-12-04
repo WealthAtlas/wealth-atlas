@@ -52,11 +52,12 @@ function inRange(expense: Expense, from?: Date, to?: Date): boolean {
 }
 
 /**
- * Rebuckets by month rather than reusing the incoming months, because a range
- * can cut a month in half and the original `MonthlyExpense` would still total
- * all of it. Every bucket keeps its real month, so its own totals stay valid.
+ * Expenses grouped by their UTC calendar month, most recent first. The one
+ * grouping: `getMonthlyExpenses` uses it, a breakdown rebuckets with it because
+ * a range can cut a month in half (the original `MonthlyExpense` would still
+ * total all of it), and the page regroups a filtered list with it.
  */
-function rebucket(expenses: Expense[]): MonthlyExpense[] {
+export function groupByMonth(expenses: Expense[]): MonthlyExpense[] {
   const byMonth = new Map<string, MonthlyExpense>();
 
   for (const expense of expenses) {
@@ -79,7 +80,7 @@ export function expenseCurrencies(monthlyExpenses: MonthlyExpense[]): Currency[]
 
 function breakdownFor(expenses: Expense[], currency: Currency): ExpenseBreakdown {
   const ofCurrency = expenses.filter(expense => expense.currency === currency);
-  const buckets = rebucket(ofCurrency);
+  const buckets = groupByMonth(ofCurrency);
   const sumOver = (read: (bucket: MonthlyExpense) => number): number =>
     buckets.reduce((sum, bucket) => sum + read(bucket), 0);
 
@@ -88,7 +89,9 @@ function breakdownFor(expenses: Expense[], currency: Currency): ExpenseBreakdown
   const allCategories = Array.from(new Set(ofCurrency.map(expense => expense.category)));
   const categories: ExpenseCategoryTotal[] = allCategories
     .map(category => {
-      const categoryBuckets = rebucket(ofCurrency.filter(expense => expense.category === category));
+      const categoryBuckets = groupByMonth(
+        ofCurrency.filter(expense => expense.category === category)
+      );
       const amount = categoryBuckets.reduce(
         (sum, bucket) => sum + bucket.getTotalAmount(currency),
         0
@@ -168,33 +171,13 @@ export class ExpenseService {
 
   public async getMonthlyExpenses(): Promise<MonthlyExpense[]> {
     const expenses = await this.expenseRepository.getAll();
-    const resolvedExpenses = await Promise.all(expenses.map(expense => this.toExpense(expense)));
-
-    const monthlyExpensesMap = new Map<string, MonthlyExpense>();
-
-    resolvedExpenses.forEach(expense => {
-      const key = this.generateMonthlyExpenseKey(expense);
-
-      if (!monthlyExpensesMap.has(key)) {
-        monthlyExpensesMap.set(key, new MonthlyExpense(utcMonthStart(expense.date), []));
-      }
-
-      monthlyExpensesMap.get(key)?.expenses.push(expense);
-    });
-
-    return Array.from(monthlyExpensesMap.values()).sort(
-      (a, b) => b.month.getTime() - a.month.getTime()
-    );
+    return groupByMonth(await Promise.all(expenses.map(expense => this.toExpense(expense))));
   }
 
   public async getExpenseBreakdown(
     range: { from?: Date; to?: Date } = {}
   ): Promise<ExpenseBreakdown[]> {
     return computeExpenseBreakdown(await this.getMonthlyExpenses(), range);
-  }
-
-  private generateMonthlyExpenseKey(expense: Expense): string {
-    return monthKey(expense.date);
   }
 
   public async updateExpense(expense: IExpense): Promise<Expense> {
