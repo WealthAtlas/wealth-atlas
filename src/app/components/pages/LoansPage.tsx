@@ -1,14 +1,13 @@
 import { PageShell } from '@/app/components/common/PageShell';
 import { StatRow } from '@/app/components/common/StatRow';
-import { CardSkeletons } from '@/app/components/common/CardSkeletons';
+import { LoanTableView } from '@/app/components/views/LoanTableView';
 import { EmptyState } from '@/app/components/common/EmptyState';
 import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Loan } from '@/domain/entities/loans/Loan';
 
-import { Grid } from '@mui/material';
+import { Skeleton } from '@mui/material';
 import { LoanFormContainer } from '../../containers/loan/LoanFormContainer';
-import { LoanViewContainer } from '../../containers/loan/LoanViewContainer';
 import { UIUtils } from '../../utils/UIUtils';
 
 export interface LoansPageProps {
@@ -24,7 +23,7 @@ export interface LoansPageProps {
     unratedCurrencies: Currency[];
   };
   refresh: () => void;
-  deleteLoan: (id: number) => void;
+  onOpen: (id: number) => void;
   setShowAddLoan: (show: boolean) => void;
 }
 
@@ -34,7 +33,7 @@ export function LoansPage({
   showAddLoan,
   portfolioMetrics,
   refresh,
-  deleteLoan,
+  onOpen,
   setShowAddLoan,
 }: LoansPageProps) {
   return (
@@ -78,17 +77,11 @@ export function LoansPage({
 
         <UnratedCurrencyAlert currencies={portfolioMetrics.unratedCurrencies} subject="Loans" />
 
-        <Grid container spacing={3}>
-          {isLoading && <CardSkeletons />}
-          {loans.map(loan => (
-            <LoanViewContainer
-              key={loan.id}
-              loanId={loan.id!}
-              deleteLoan={deleteLoan}
-              refresh={refresh}
-            />
-          ))}
-        </Grid>
+        {isLoading ? (
+          <Skeleton variant="rounded" height={240} sx={{ borderRadius: 3 }} />
+        ) : (
+          loans.length > 0 && <LoanTableView loans={loans} onOpen={onOpen} />
+        )}
 
         {!isLoading && loans.length === 0 && (
           <EmptyState

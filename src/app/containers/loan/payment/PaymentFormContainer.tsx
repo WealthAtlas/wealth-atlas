@@ -53,7 +53,7 @@ export function PaymentFormContainer({
       }
     });
 
-  const title = paymentToEdit ? 'Edit Transaction' : 'Add New Transaction';
+  const title = paymentToEdit ? 'Edit payment' : 'Add payment';
 
   return (
     <PaymentFormDialog

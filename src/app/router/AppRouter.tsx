@@ -7,6 +7,7 @@ import { ExpensesContainer } from '../containers/expense/ExpensesContainer';
 import { GoalsContainer } from '../containers/goal/GoalsContainer';
 import { ImportContainer } from '../containers/import/ImportContainer';
 import { DecisionJournalContainer } from '../containers/journal/DecisionJournalContainer';
+import { LoanDetailContainer } from '../containers/loan/LoanDetailContainer';
 import { LoansContainer } from '../containers/loan/LoansContainer';
 import { SettingsContainer } from '../containers/settings/SettingsContainer';
 
@@ -24,6 +25,7 @@ export function AppRouter() {
           <Route path="assets/:id" element={<AssetDetailContainer />} />
           <Route path="expenses" element={<ExpensesContainer />} />
           <Route path="loans" element={<LoansContainer />} />
+          <Route path="loans/:id" element={<LoanDetailContainer />} />
           <Route path="goals" element={<GoalsContainer />} />
           <Route path="journal" element={<DecisionJournalContainer />} />
           <Route path="import" element={<ImportContainer />} />

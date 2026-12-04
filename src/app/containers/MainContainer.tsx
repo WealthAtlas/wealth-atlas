@@ -12,7 +12,7 @@ function pathForLink(target: LinkTarget): string {
     case 'asset':
       return `/assets/${target.id}`;
     case 'loan':
-      return '/loans';
+      return `/loans/${target.id}`;
     case 'goal':
       return '/goals';
   }

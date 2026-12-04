@@ -168,6 +168,28 @@ describe('Loan outstanding principal', () => {
   });
   const firstInstalment = payment({ emiId: 7, date: new Date('2022-01-01'), amount: 5916.98 });
 
+  it('splits each instalment into interest and principal at the loan rate', () => {
+    const loan = new Loan({ ...TEXTBOOK, payments: [], emis: [annualEmi] });
+    const [first, second] = loan.getAmortisation();
+    expect(first.interest).toBeCloseTo(1200, 0);
+    expect(first.principal).toBeCloseTo(4716.98, 0);
+    expect(first.balance).toBeCloseTo(5283.02, 0);
+    expect(second.interest).toBeCloseTo(633.96, 0);
+    expect(second.balance).toBe(0);
+  });
+
+  it('treats every instalment as principal when the schedule does not repay the loan', () => {
+    const short = emi({
+      amount: 3000,
+      frequency: Frequency.ANNUALLY,
+      startDate: new Date('2022-01-01'),
+      endDate: new Date('2023-01-01'),
+    });
+    const rows = new Loan({ ...TEXTBOOK, payments: [], emis: [short] }).getAmortisation();
+    expect(rows.map(row => row.interest)).toEqual([0, 0]);
+    expect(rows[1].balance).toBe(4000);
+  });
+
   it('matches the textbook balance after one instalment', () => {
     const loan = new Loan({ ...TEXTBOOK, payments: [firstInstalment], emis: [annualEmi] });
     expect(loan.getOutstandingPrincipal()).toBeCloseTo(5283.02, 1);

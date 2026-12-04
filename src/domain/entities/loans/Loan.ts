@@ -41,6 +41,18 @@ function balanceAfter(
   return balance;
 }
 
+/** One scheduled instalment, split at the loan's own rate. Amounts are rounded to the cent. */
+export interface AmortisationRow {
+  date: Date;
+  payment: number;
+  interest: number;
+  principal: number;
+  /** What is owed once this instalment is paid. */
+  balance: number;
+}
+
+const toCents = (amount: number) => Math.round(amount * 100) / 100;
+
 export class Loan implements ILoan {
   public readonly id: number | undefined;
   public readonly name: string;
@@ -127,7 +139,7 @@ export class Loan implements ILoan {
         ? this.principalAmount - paid.reduce((sum, payment) => sum + payment.amount, 0)
         : balanceAfter(this.principalAmount, this.startDate, rate, paid);
     // To the cent: the solved rate leaves float dust at the end of a schedule.
-    return Math.max(0, Math.round(balance * 100) / 100);
+    return Math.max(0, toCents(balance));
   }
 
   /**
@@ -137,9 +149,7 @@ export class Loan implements ILoan {
    * `undefined` when the schedule does not repay the principal.
    */
   private getScheduleRate(): number | undefined {
-    const schedule = this.emis
-      .flatMap(emi => emi.getAllOccurrences())
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    const schedule = this.getEmiOccurrences();
     const remaining = (rate: number) =>
       balanceAfter(this.principalAmount, this.startDate, rate, schedule);
 
@@ -154,6 +164,41 @@ export class Loan implements ILoan {
       else high = mid;
     }
     return (low + high) / 2;
+  }
+
+  private getEmiOccurrences(): Payment[] {
+    return this.emis
+      .flatMap(emi => emi.getAllOccurrences())
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
+
+  /**
+   * Every EMI instalment split into interest and principal, at the rate that
+   * makes the schedule repay the loan exactly — the same rate
+   * `getOutstandingPrincipal` grows the balance at. Manual prepayments are not
+   * rows here: the schedule is what the lender set, not what was paid.
+   *
+   * Without such a rate (the schedule does not yet repay the principal) every
+   * instalment is all principal and the balance left over is what is not
+   * scheduled yet.
+   */
+  public getAmortisation(): AmortisationRow[] {
+    const growth = 1 + (this.getScheduleRate() ?? 0) / 100;
+    let balance = this.principalAmount;
+    let from = this.startDate.getTime();
+    return this.getEmiOccurrences().map(({ date, amount }) => {
+      const days = Math.max(0, date.getTime() - from) / MS_PER_DAY;
+      const interest = balance * (Math.pow(growth, days / 365) - 1);
+      balance += interest - amount;
+      from = Math.max(from, date.getTime());
+      return {
+        date,
+        payment: amount,
+        interest: toCents(interest),
+        principal: toCents(amount - interest),
+        balance: Math.max(0, toCents(balance)),
+      };
+    });
   }
 
   public getInterestAmount(): number {

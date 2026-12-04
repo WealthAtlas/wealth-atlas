@@ -52,7 +52,7 @@ export function PaymentFormDialog({
         {/* Date and Amount Row */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField
-            label="Transaction Date"
+            label="Date paid"
             value={UIUtils.formatDateForInput(payment.date)}
             onChange={e =>
               onPaymentChange({

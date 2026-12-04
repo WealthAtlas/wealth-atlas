@@ -53,7 +53,7 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
       }
     });
 
-  const title = emiToEdit ? 'Edit Transaction' : 'Add New Transaction';
+  const title = emiToEdit ? 'Edit EMI' : 'Add EMI';
 
   return (
     <EMIFormDialog

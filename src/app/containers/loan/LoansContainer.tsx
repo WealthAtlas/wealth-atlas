@@ -1,13 +1,12 @@
-import { useNotification } from '@/app/components/providers/NotificationContext';
 import { useCurrency } from '@/app/components/providers/CurrencyContext';
 import { useLoaded } from '@/app/utils/useLoaded';
 import { LoansPage } from '@/app/components/pages/LoansPage';
 import { computeLoanPortfolioTotals, LoanService } from '@/domain/services/LoanService';
-import { Logger } from '@/domain/utils/Logger';
 import React, { useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 export function LoansContainer() {
-  const { notify } = useNotification();
+  const navigate = useNavigate();
   const { converter } = useCurrency();
   const [showAddLoan, setShowAddLoan] = React.useState(false);
   const loanService = React.useMemo(() => new LoanService(), []);
@@ -17,18 +16,12 @@ export function LoansContainer() {
     'loans'
   );
 
-  const deleteLoan = useCallback(
-    async (id: number) => {
-      try {
-        await loanService.deleteLoan(id);
-        await loadLoans();
-      } catch (error) {
-        Logger.error('Failed to delete loan:', error);
-        notify('Could not delete the loan', 'error');
-      }
-    },
-    [loanService, loadLoans, notify]
-  );
+  // Most owed first, compared in the base currency; a paid-off loan sinks to the bottom.
+  const sortedLoans = React.useMemo(() => {
+    const owed = (loan: (typeof loans)[number]) =>
+      converter.toBase(loan.getOutstandingPrincipal(), loan.currency);
+    return [...loans].sort((a, b) => owed(b) - owed(a));
+  }, [loans, converter]);
 
   const portfolioMetrics = React.useMemo(
     () => computeLoanPortfolioTotals(loans, converter),
@@ -39,11 +32,11 @@ export function LoansContainer() {
     <>
       <LoansPage
         isLoading={isLoading}
-        loans={loans}
+        loans={sortedLoans}
         portfolioMetrics={portfolioMetrics}
         showAddLoan={showAddLoan}
         refresh={loadLoans}
-        deleteLoan={deleteLoan}
+        onOpen={id => navigate(`/loans/${id}`)}
         setShowAddLoan={setShowAddLoan}
       />
     </>

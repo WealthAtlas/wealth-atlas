@@ -76,6 +76,12 @@ export class LoanService {
     });
   }
 
+  /** Like `getLoan`, for a reference that may outlive its loan (a link, a URL). */
+  async findLoan(id: number): Promise<Loan | undefined> {
+    const loan = await this.loanRepository.getById(id);
+    return loan && this.toLoan(loan);
+  }
+
   // Takes ILoan rather than Loan so non-UI callers (the AI importer) can pass
   // plain data; a Loan instance still satisfies it.
   async createLoan(loan: ILoan): Promise<Loan> {
