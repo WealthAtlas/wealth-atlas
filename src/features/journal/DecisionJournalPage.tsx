@@ -218,7 +218,7 @@ export function DecisionJournalPage({
                 </Stack>
 
                 <Typography variant="body2" color="text.secondary">
-                  {/* createdAt is an instant, not a calendar day: show the user's own date. */}
+                  {/* eslint-disable-next-line no-restricted-syntax -- createdAt is an instant, not a calendar day: show the user's own date. */}
                   {entry.createdAt.toLocaleDateString(undefined, { dateStyle: 'medium' })},{' '}
                   {STATUS_LABELS[entry.status].toLowerCase()}
                 </Typography>

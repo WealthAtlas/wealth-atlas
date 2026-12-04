@@ -1,171 +1,64 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Wealth Atlas is a local-first React 18 PWA for personal wealth tracking (Vite, TypeScript, MUI v7,
+Dexie/IndexedDB): assets with investments and SIPs, goals, loans with EMIs and payments, expenses
+and a decision journal. One user on a phone and a laptop, synced through an encrypted blob.
 
 ## Commands
 
 ```bash
-pnpm dev              # Dev server at localhost:3000
-pnpm build            # Production build
-pnpm build:check      # TypeScript check + build
-pnpm test:run         # Single test run
-pnpm test             # Watch mode
-pnpm lint             # ESLint (0 warnings allowed)
-pnpm lint:fix         # Auto-fix ESLint issues
-pnpm type-check       # TypeScript validation
-pnpm quality          # type-check → lint → format:check (run before committing)
-pnpm format           # Prettier write over src/
-
-pnpm vitest run src/shared/DateUtils.test.ts        # one file
-pnpm vitest run -t "inclusive end date"                   # tests matching a name
-for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:run; done  # date code: see below
+pnpm dev                     # localhost:3000
+pnpm quality                 # type-check → lint (0 warnings) → format:check; run before committing
+pnpm format                  # Prettier write over src/
+pnpm test:run                # all tests; `pnpm test:changed` for those touching changed files
+pnpm test:run src/features/<x>   # one feature
+pnpm build
+for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:run; done  # date code
 ```
 
-## Architecture
+`sync/` (the AWS backend) and `mcp/` (the Claude bridge relay) are separate pnpm packages that root
+lint and tests do not cover: `pnpm --filter wealth-atlas-sync test`, `pnpm --filter wealth-atlas-mcp test`.
 
-Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: Vite, TypeScript, Material-UI, Dexie (IndexedDB). Feature modules:
+## Layout
 
-- `src/shared/` — the pure kernel (dates, currency, IRR, schedules, Logger). Imports nothing else.
-- `src/platform/` — the Dexie store, table registry, sync (to `VITE_SYNC_API_URL`), backup, currency and settings services.
+- `src/shared/` — the pure kernel: dates, currency, IRR, schedules, Logger.
+- `src/platform/` — the Dexie store, table registry, sync, backup, currency and settings services.
 - `src/ui/` — shared components, providers and hooks.
-- `src/features/<x>/` — one flat folder per feature, public API in `index.ts`. Core features (`expense`, `loan`, `wealth`, `journal`) never import one another, except journal → wealth; aggregators (`dashboard`, `settings`, `bridge`) combine them.
+- `src/features/<x>/` — one flat folder per feature, public API in `index.ts`. Core: `expense`,
+  `loan`, `wealth`, `journal`. Aggregators: `dashboard`, `settings`, `bridge`.
 - `src/app/` — the shell: `App.tsx`, router, layout.
 
-`boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← features ← app.
+`boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← features ← app. A feature is
+reached only through its `index.ts`, and core features never import one another (journal → wealth is
+the one exception). Data flows Container → Service → Repository → entity; never skip a layer.
 
-**Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
+## Rules no lint rule checks
 
-`sync/` is the sync backend (AWS Lambda + DynamoDB, Serverless Framework), a pnpm workspace package
-imported from the former `wealth-atlas-sync` repo. The app has no AI of its own; the plan is to expose the data to Claude Code through an MCP server.
-The app lives at the root and shares no code with
-it; the contract between them is HTTP. Build it with `pnpm --filter wealth-atlas-sync build`, deploy
-with `./deploy.sh [stage]` from `sync/`. Root lint, type-check and tests do not cover it:
-use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
+- One `*Container.tsx` per screen or dialog; `*Page`, `*Dialog` and `*View` only render their props.
+- Every figure is computed on read, never stored. Validation lives beside its entity, never in a
+  dialog. User-visible failures go through `useNotification()`; `Logger` is for diagnostics.
+  MUI components only, no custom CSS.
+- `Currency` is stored as an ISO code (`INR`). `IInvestment.totalAmount` is always positive; the
+  direction is `type`.
+- A date the user enters is a UTC calendar day (`src/shared/CLAUDE.md`). Lint bans the local-time
+  date methods; expenses are never converted (`src/features/expense/CLAUDE.md`, also lint).
+- Changing a persisted row shape bumps three versions; a new table is one `TABLES` entry
+  (`src/platform/CLAUDE.md`). Every Settings preference lives in the synced `settings` singleton.
+- Sync replaces the whole database and every push is a compare-and-swap. `withoutScheduling` wraps
+  writes, never waiting; `isNoOpUpdate` keeps a no-change save from pushing; a pull or restore calls
+  `emitDatabaseReplaced()` and an edited draft is never clobbered (`src/platform/sync/CLAUDE.md`).
+- Startup never shows a blank page (`src/app/containers/shell/CLAUDE.md`).
 
-## Key Rules
+Tests cover domain logic only (Vitest). No UI or repository tests, except the real-Dexie tests in
+`src/platform/` (`fake-indexeddb`).
 
-**Container-presentational split (strict):**
-- `*Container.tsx` — smart; fetches and mutates data via Services only, never repositories directly.
-- `*Page.tsx`, `*Dialog.tsx`, `*View.tsx` — dumb; UI rendering only, no state or business logic.
-- One container per screen or dialog. Child views stay presentational and receive props.
+## Where the rest lives
 
-**Domain rules:**
-- All portfolio/expense/asset calculations are runtime only — never stored in DB.
-- **Expenses are never converted** — see `src/features/expense/CLAUDE.md`; lint enforces it.
-- Use existing domain classes; don't create new ones unless the domain model requires it.
-- Use `Logger` utility instead of `console.*`.
-- No custom CSS — Material-UI components exclusively.
-- Entity validation lives in its feature folder (`src/features/<x>/`), never inline in a dialog — so every write path shares the same rules.
-- Report user-visible failures through `useNotification()`; `Logger` is for diagnostics only. No `alert()`.
-- A form saves through `useSave` (`src/ui/useSave.ts`), which closes only on success, and renders
-  in `FormDialog`. `GoalFormDialog` keeps its own stepper frame but uses the same hook.
-
-**Persistence invariants:**
-- `Currency` is stored as an ISO code (`INR`), never a symbol. Symbols come from `CURRENCY_SYMBOLS`/`getCurrencySymbol`.
-- **A date the user enters is a calendar day in UTC, never an instant.** Every such column is UTC
-  midnight: `maturityDate`, `investments.date`, `expenses.date`, `payments.date`, `loans.startDate`,
-  `goals.maturityDate` and the three schedule columns on `sips`/`emis`. `src/shared/DateUtils.ts`
-  is the only place the arithmetic happens — `utcDay`/`parseUtcDay` produce one, `addUtcDays`/
-  `addUtcMonths`/`addUtcYears`/`utcMonthStart` step one, and `UIUtils.formatDate` renders one with
-  `timeZone: 'UTC'`. Entity constructors truncate on read; the Dexie hooks in `database.ts` truncate on
-  write (`CalendarDateFields.ts`, columns listed in `src/platform/tables.ts`) — so no repository can forget.
-
-  The rule exists because mixing the two readings drifts the *day*, and drifts it differently on each
-  device. A date input yields `YYYY-MM-DD`, which `new Date(...)` reads as UTC midnight, while
-  `setMonth`, `getMonth` and `toLocaleDateString` all work in the browser's zone. That is one bug with
-  four faces, and none of them is visible at or ahead of UTC, which is why it survived: a monthly SIP
-  starting 1 Jan walked 1 Jan → 3 Mar → 2 Apr in New York; an occurrence landed an hour before the
-  end date it was meant to equal under BST; a 1 Jan expense displayed as 31 Dec; and — *in IST* —
-  `ExpenseChartsView`'s bucket key disagreed with `monthKey` about which month an expense belonged to,
-  because `new Date(y, m)` is local midnight and serialises into the previous month.
-
-  Machine timestamps are **not** calendar dates and keep their time. The `*UpdatedAt` value stamps
-  drive one-day staleness checks where the time of day *is* the content, and
-  `createdAt`/`reviewedAt` record when something happened rather than which day it is for.
-  `src/platform/tables.ts` lists what is a day and says why each instant is excluded; that comment is
-  the load-bearing part.
-
-  No migration, and deliberately: no repository does an indexed date-range query, so every date
-  comparison happens in memory on an entity that has already truncated. A legacy row therefore behaves
-  correctly the moment it is read and is cleaned the next time it is written, and a schema bump would
-  have bought nothing but the mesh lockout it forces on every other device.
-
-  Two behaviours follow that were previously accidental. A schedule's `endDate` is **inclusive** —
-  what the dialog's "until {endDate}" already promised, and the only reading under which a schedule
-  whose start and end are the same day produces the one instalment it describes. And a month-based
-  step is anchored to the schedule's `startDate` day-of-month, so a SIP on the 31st pays 31 Jan →
-  29 Feb → 31 Mar: clamping against the *previous* occurrence instead would lose the day-of-month for
-  good (29 Feb → 29 Mar → 29 Apr), and overflowing — the old `setMonth` behaviour — walks it forward.
-  `DateUtils.test.ts` pins the arithmetic and `SIP.test.ts`/`EMI.test.ts` the boundary; run the suite
-  under a spread of `TZ` values, because a test written with local-time constructors passes either way.
-- `IInvestment.totalAmount` is the **total** transaction value and is always positive; buy/sell direction lives in `type` (see `Investment.getSignedAmount`).
-- Any change to a persisted row shape needs a Dexie `version()` bump in `src/platform/database.ts`, a
-  `SNAPSHOT_VERSION` bump in `src/platform/sync/Syncer.ts`, and a `BACKUP_VERSION` bump in
-  `BackupService`. There is **no migrations directory and no upgrade chain** any more, in any of the
-  three. That is not an oversight, it is what the version numbers are now for: an older snapshot or
-  backup is imported exactly as it stands, because a field added since reads as absent (which is what
-  the entity defaults are for) and a field removed since is one nothing reads. Only the *other*
-  direction is refused — `requireReadableSnapshot` and `upgradeBackupData` throw on a file newer than
-  this build, because importing a shape this build has no field for drops what it cannot name and the
-  very next push writes the truncated copy back over the cloud.
-
-  The same asymmetry governs Dexie. `database.ts` declares **one** `version(SCHEMA_VERSION).stores(...)`, built from `tables.ts`, with no
-  `upgrade()` handler: Dexie diffs it against whatever the device holds, so an older store picks up
-  the index changes on open and nothing else, and a store set to `null` there (`memories`) is
-  removed. Every transform the old v3–v13 handlers ran has long since run on the devices that were
-  there for it. If you ever do need a genuine row rewrite, it belongs in a new `version(n).upgrade()`
-  wrapped so its writes count as automatic — see the `withoutScheduling` note in `src/platform/sync/CLAUDE.md`.
-
-  A new *table* is one entry in `TABLES` (`src/platform/tables.ts`) plus its typed `Table` field on
-  `WealthAtlasDB`; the schema, `ALL_TABLES`, the date hooks, rehydration, the auto-sync listener,
-  backup and the sync snapshot all derive from it. `tables.test.ts` pins the schema strings, so
-  changing one fails until `SCHEMA_VERSION` is bumped alongside.
-- A write that changes nothing claims nothing. `isNoOpUpdate` (`src/platform/sync/RowChanges.ts`) gates the push: a dialog hands back the row it was given, so pressing Save without editing fires the `updating` hooks with no change in them, and a push used to be armed behind it. Sync publishes the *whole database*, so the cost of that pointless write is not one row — it is a new cloud version, which makes every other device stale and turns each of their next edits into a conflict.
-- Rows arriving via JSON (backup, sync snapshot) must go through `rehydrateSnapshotDates` (`src/platform/rehydrateDates.ts`) before being written; otherwise Date columns land as strings.
-- Every preference the Settings page edits lives in the `settings` singleton (`ISettings`), so it travels through sync and backup: base currency, the currency list (rates in `currencyRates`) and the target allocation. Only the sync identity itself is device-local — key id, passphrase, auto-sync toggle in `src/platform/sync/state.ts`. `readAllTables` drops the retired AI settings fields (and their API keys) from every backup and snapshot.
-- `AutoSyncService.startListening()` hooks every table in `ALL_TABLES`. Wrap a write that is a migration rather than a user decision in `AutoSyncService.withoutScheduling` so it does not race the device's own first pull. Keep that wrapper around **writes, never around waiting**: suppression is a process-wide depth counter, not something scoped to the work that asked for it, so anything it spans is claimed as automatic — a user's edit made inside the window included, and such an edit gets neither a push nor an unpushed mark, so the next pull replaces it with no trace that it existed. `App`'s startup block therefore suppresses only the SIP/EMI conversions, and `AssetService.updateValue` runs its value script outside the wrapper and suppresses just the write it ends with.
-- A sync pull and a backup restore replace every table at once, but containers hold what they read on mount. Both paths call `emitDatabaseReplaced()`; anything holding synced state subscribes with `useDatabaseReplaced` (or `useDatabaseVersion` when it reads live during render). A container whose loader depends on `converter` from `useCurrency` already re-runs, because `CurrencyProvider` subscribes. A container with an editable draft must not clobber unsaved input — adopt the new value only when the draft is clean.
-
-**Sync (`src/platform/sync/CLAUDE.md`)** — the remote is one encrypted blob that cannot merge, so every
-sync replaces a whole database and every push is a compare-and-swap against `lastRemoteVersion`
-(backed by a conditional `expectedVersion` write on the server). A refused sync is a persisted
-`SyncConflict` the user resolves; there are no manual Push/Pull buttons. Read that file before
-touching anything under `src/platform/sync/`, `AutoSyncService`, `BackupService` or the startup pull order.
-
-**Claude bridge** — see `src/features/bridge/CLAUDE.md`.
-
-**Starting up (`src/app/containers/shell/CLAUDE.md`)** — the app must never show a blank page,
-because a user's only unaided remedy is clearing site data, which deletes every record. Both failure
-screens tell them not to; keep that sentence. Covers `src/index.tsx`'s `showBootFailure`,
-`openDatabase()`'s `stale-build` case, `AppFailureBoundary`/`AppFailureView` and `reloadWithFreshBuild`
-(which clears cached builds only, never IndexedDB or local storage).
-
-**Testing:** Only complex domain logic (Vitest). Skip UI and repository tests. There are no migration tests left because there are no migrations left; what replaced them is `SyncE2E`'s pair of snapshot-compatibility tests — an older snapshot imports as it stands, a newer one is refused. Sync is the one exception to "no repository tests": `SyncE2E.test.ts` drives the real Dexie store through `fake-indexeddb` — see `src/platform/sync/CLAUDE.md`, including why any write replaying rows wholesale (restore, sync import, a future `version().upgrade()`) must run inside `AutoSyncService.withoutScheduling`.
-
-## Domain Model Summary
-
-Six bounded contexts: **Assets** (stocks, real estate, funds, FDs, gold — with three valuation strategies: market-based, fixed-income, maturity-based), **Transactions** (buy/sell, quantity + total amount), **SIPs** (scheduled recurring investments, auto-converted to transactions on startup), **Expenses** (categorised spending with essential/non-essential flag, reported per currency and never converted), **Loans** (payment schedules via EMIs, overdue detection, IRR via `IRRCalculator`'s iterative solver), and **Goals** (percentage-based asset allocations, inflation-adjusted targets).
-
-Each subsystem below has its own `CLAUDE.md` holding its design rationale and invariants; it loads
-when you work in that directory. Read it before changing the subsystem — most of the rules there are prose that nothing else would
-catch.
-
-- **Decision journal** — `src/features/journal/CLAUDE.md`: a plain log of reasoning.
-- **Loans** — `src/features/loan/CLAUDE.md`: cost vs. schedule, the two "outstanding" figures,
-  amortisation.
-- **Wealth** — `src/features/wealth/CLAUDE.md`: the three asset value models, value scripts,
-  goal progress, target allocation (no default; empty ≠ on target; 0% is meaningful), and units
-  (`interestRate` is percent, `Goal.inflationRate` is a fraction).
-- **Shared kernel** — `src/shared/CLAUDE.md`: `IRRCalculator` behaviour, SIP/EMI schedule
-  materialisation, `CurrencyConverter` (unknown rate → 0).
-- **App layer** — `src/app/CLAUDE.md`: routing/tabs, startup order, services per container,
-  `useLoaded`/`useDraft`/`useSave`.
-- **Sync backend** — `sync/CLAUDE.md`: commands, two-item storage, server-owned version counter,
-  conditional PUT → 409.
-
-Extended domain patterns: `.github/domain-patterns.md`  
-Technical standards (lint/TS config): `.github/technical-guide.md`  
-Developer workflow: `.github/workflow-guide.md`
+Each `CLAUDE.md` loads when you work in its directory; read it before changing that code.
+`src/features/CLAUDE.md` (container hooks and look), `src/features/<x>/CLAUDE.md` (journal, expense,
+loan, wealth, bridge), `src/shared/CLAUDE.md` (dates, IRR, schedules, currency),
+`src/platform/CLAUDE.md`, `src/platform/sync/CLAUDE.md`, `src/app/CLAUDE.md` (routing, startup
+order), `sync/CLAUDE.md` (the backend). Backlog: `FUTURE_PLANS.md`.
 
 ## graphify
 

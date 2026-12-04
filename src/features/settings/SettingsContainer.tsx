@@ -79,6 +79,7 @@ export function SettingsContainer() {
       try {
         // Restoring a backup wipes the database, so this one keeps a blocking
         // confirm rather than a toast.
+        // eslint-disable-next-line no-alert -- see above
         const confirmed = confirm(
           'This will replace all your existing data with the data from the backup file. ' +
             'Are you sure you want to continue? This action cannot be undone.'

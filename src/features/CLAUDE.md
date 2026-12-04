@@ -1,0 +1,31 @@
+# Features: containers and screens
+
+Each feature's own rules are in its folder's `CLAUDE.md`.
+
+**Containers.** Services are plain classes created per container with
+`useMemo(() => new XService(), [])`; each `new`s its own repositories. There is no DI container, so
+don't add one. Use the hooks in `src/ui/` rather than a hand-rolled `useEffect` load:
+
+- `useLoaded(load, initial, subject)` — read-only data. Reloads when `load` changes and after a sync
+  pull or restore; failures become a notification. Wrap `load` in `useCallback`. Its `loading` is
+  true until the first load settles: render `CardSkeletons`, not the empty state, meanwhile.
+- `useDraft(open, initial)` — a dialog's editable copy. Resets on open and adopts a reloaded
+  `initial` only while untouched, so a pull never clobbers typing.
+- `useSave(onSaved, subject)` — the only way a form writes: a double-submit guard, closes only on
+  success, keeps the entries and notifies on failure. Render inside `FormDialog`.
+- `useSavedDraft(load, initial, subject, same?)` — a settings form: the saved value plus a draft that
+  follows a reload only while unedited. Save, then `reloadAndReset()`.
+- `useConfirmDelete()` — every delete is confirmed; the container wraps the callback it hands the
+  view. A schedule delete says that it removes the generated history too.
+
+**Screens.** A list loads once and passes entities down; a row never refetches what its parent holds.
+A record with sub-records gets a detail route (`/assets/:id`), not dialogs opened from dialogs; its
+container mounts each form dialog per use (`{form && <XFormContainer open … />}`). Every page renders
+in `PageShell` (one h1, header actions; its `primaryAction` is a FAB on a phone), with no Back button.
+
+**Look.** `AppThemeProvider` follows the OS colour scheme. Never hard-code a colour or use a numbered
+shade other than `grey.*` (`primary.50` renders nothing); tint with `alpha(theme.palette.X.main, n)`
+and use `action.hover`/`divider` for neutral fills. Charts take `chartColors(theme)` and no `width`.
+Amounts are typed in `AmountField` and become text only through `formatMoney`
+(`src/shared/MoneyFormat.ts`). Dates render with `UIUtils.formatDate` and round-trip through
+`UIUtils.formatDateForInput` / `parseUtcDay`.

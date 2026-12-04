@@ -74,7 +74,8 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'warn',
 
       // Clean code rules
-      'no-console': 'warn',
+      'no-console': 'error',
+      'no-alert': 'error',
       'no-debugger': 'error',
       'prefer-const': 'error',
       'no-var': 'error',
@@ -90,18 +91,8 @@ export default tseslint.config(
   // only from modules to its left, and a feature only through its `index.ts`.
   // platform may name a feature's row types. Tests are exempt: they wire real
   // modules together on purpose.
-  boundary('src/shared/**', [
-    '@/platform/*',
-    '@/ui/*',
-    '@/features/*',
-    '@/app/*',
-    '../*',
-  ]),
-  boundary(
-    'src/platform/**',
-    ['@/ui/*', '@/app/*', '@/features/*/*', '../../*'],
-    ['@/features/*']
-  ),
+  boundary('src/shared/**', ['@/platform/*', '@/ui/*', '@/features/*', '@/app/*', '../*']),
+  boundary('src/platform/**', ['@/ui/*', '@/app/*', '@/features/*/*', '../../*'], ['@/features/*']),
   boundary('src/ui/**', ['@/features/*', '@/app/*', '../*']),
   boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
   // The core features never import one another; only the aggregators (dashboard,
@@ -134,6 +125,31 @@ export default tseslint.config(
       'no-restricted-properties': [
         'error',
         { property: 'converter', message: 'Expenses are never converted.' },
+      ],
+    },
+  },
+  {
+    // A date the user enters is a UTC calendar day (src/shared/CLAUDE.md). These read or
+    // build it in the browser's zone and drift the day; use DateUtils/UIUtils.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/DateUtils.ts', 'src/ui/UIUtils.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.property.name=/^(get|set)(Month|Date|FullYear|Day)$/]',
+          message: 'Local-time date method: use the UTC helpers in shared/DateUtils.ts.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='toLocaleDateString']:not(:has(Property[key.name='timeZone']))",
+          message:
+            "toLocaleDateString without timeZone: use UIUtils.formatDate or pass timeZone: 'UTC'.",
+        },
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+          message: 'new Date(y, m, ...) is local midnight: use new Date(Date.UTC(y, m, ...)).',
+        },
       ],
     },
   },

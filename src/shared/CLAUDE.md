@@ -1,7 +1,24 @@
 # Shared kernel
 
-Pure code every feature uses; it imports nothing else in `src/` (lint-enforced). Calendar-day
-arithmetic (`DateUtils.ts`) is covered in the root `CLAUDE.md`.
+Pure code every feature uses; it imports nothing else in `src/` (lint-enforced).
+
+## Dates (`DateUtils.ts`)
+
+A date the user enters is a calendar day stored as UTC midnight; `platform/tables.ts` lists the
+columns. This file is the only place the arithmetic happens: `utcDay`/`parseUtcDay` produce one,
+`addUtcDays`/`addUtcMonths`/`addUtcYears`/`utcMonthStart` step one, and `UIUtils.formatDate`
+renders one with `timeZone: 'UTC'`. Lint bans `get/set{Month,Date,FullYear,Day}`, `new Date(y, m, …)`
+and `toLocaleDateString` without `timeZone` everywhere else: each works in the browser's zone, so it
+drifts the day differently on each device and invisibly at or ahead of UTC (a monthly SIP walked
+1 Jan → 3 Mar → 2 Apr in New York; in IST `new Date(y, m)` serialised into the previous month).
+Machine timestamps (`*UpdatedAt`, `createdAt`, `reviewedAt`) are instants and keep their time.
+
+A schedule's `endDate` is **inclusive**, so a schedule starting and ending on one day yields its one
+instalment. A month step anchors to the `startDate` day-of-month: a SIP on the 31st pays 31 Jan →
+29 Feb → 31 Mar. Clamping against the previous occurrence would lose the 31st for good; overflowing
+(the old `setMonth`) walks it forward. `DateUtils.test.ts` pins the arithmetic and
+`SIP.test.ts`/`EMI.test.ts` the boundary. Run the suite under several `TZ` values: a test built
+with local-time constructors passes either way.
 
 ## IRRCalculator
 
@@ -20,7 +37,7 @@ up to today through `platform/ScheduleProcessor.processSchedules`: rows + the `l
 stamp in **one transaction per schedule**, otherwise a crash regenerates duplicates. Generated rows
 carry `sipId`/`emiId`, which is how editing or deleting a schedule cascades to its rows.
 `getPendingOccurrences(till)` yields the not-yet-generated ones (used for projections with
-`includeFuture`). Stepping and the 31st-of-month anchoring rules are in the root `CLAUDE.md`.
+`includeFuture`). Stepping rules are under Dates above.
 `validateSchedule` is the check both share.
 
 ## Currency

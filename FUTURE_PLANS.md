@@ -21,22 +21,20 @@ A monthly snapshot of net worth, assets and outstanding principal, so the dashbo
 instead of the timeline's back-projection from today's return rate (`computeTimelineData` explains
 why that curve is smooth and never dips).
 
-- **Decide first:** this stores a computed figure, which the root `CLAUDE.md` forbids ("All
-  calculations are runtime only"). A snapshot is a recorded fact about a past day, not a cache, but
+- **Decide first:** this stores a computed figure, which the root `CLAUDE.md` forbids ("Every
+  figure is computed on read"). A snapshot is a recorded fact about a past day, not a cache, but
   the rule needs an explicit amendment. Also decide what "monthly" means (first open of a month?
   month end, backfilled on next open?) and whether to snapshot in the base currency or per currency
   (the base currency can change; a stored base-currency figure would then mean something else).
-- **Touches:** a new table, so every step of the root `CLAUDE.md` "new table" list, plus the Dexie
-  `version()`, `SNAPSHOT_VERSION` and `BACKUP_VERSION` bumps. `ALL_TABLES` now drives backup and
-  sync, which shortens that list. The write must run inside `AutoSyncService.withoutScheduling` or
+- **Touches:** a new table (one entry in `src/platform/tables.ts`), plus the Dexie `version()`,
+  `SNAPSHOT_VERSION` and `BACKUP_VERSION` bumps. The write must run inside `AutoSyncService.withoutScheduling` or
   it publishes on every startup (`src/platform/sync/CLAUDE.md`).
 
 ### 2. Expense budgets
 
 A monthly limit per category, shown against what was spent.
 
-- **Decide first:** per currency, never converted (root `CLAUDE.md`, "Expenses are never
-  converted"). So a budget is `{ category, currency, monthlyLimit }`, and a category spent in two
+- **Decide first:** per currency, never converted (`src/features/expense/CLAUDE.md`). So a budget is `{ category, currency, monthlyLimit }`, and a category spent in two
   currencies has two budgets.
 - **Touches:** most likely a field on `ISettings` (budgets are read and written as a set, like
   `targetAllocation`), so the three version bumps; `SettingsRepository.patch` for the write; the
@@ -48,9 +46,9 @@ Rent, subscriptions and the like, generated on startup the way SIPs and EMIs are
 
 - **Touches:** reuse `AbstractSchedule` and `ScheduleProcessor.processSchedules` (one transaction per
   schedule, `lastGeneratedDate` stamp, generated rows carry the schedule id so edits and deletes
-  cascade). A new table, so the full new-table list and three bumps. The conversion runs in `App`'s
+  cascade). A new table (one `tables.ts` entry) and the three bumps. The conversion runs in `App`'s
   startup block inside `withoutScheduling`, after the sync pull (`src/app/CLAUDE.md`, startup order).
-  The `endDate` is inclusive and month steps anchor to the start day (root `CLAUDE.md`).
+  The `endDate` is inclusive and month steps anchor to the start day (`src/shared/CLAUDE.md`).
 
 ### 4. Custom expense categories
 
@@ -90,25 +88,46 @@ On a loan's detail page: "pay X extra on date Y" shows the interest saved and th
   covers it.
 - `computeDashboardMetrics` and `computeAssetPortfolioTotals` overlap. Left apart because they return
   different shapes; merge only if one of them changes anyway.
-- The root `CLAUDE.md` "new table" checklist can drop the lists `ALL_TABLES` now covers (the
-  `Syncer` snapshot lists, `BackupService` export, clear and import).
 
-## `TODO.md` items the redesign affected
+## Pending (was `TODO.md`, 3 Dec 2026)
 
-Re-check these against the code before acting on them:
+Re-check each against the code before acting on it.
 
-- `LoanView` "Next Payment" bug: `LoanView` is gone. The due-today case is fixed in `NextPayment`
-  (`LoanTableView.tsx`). Still check that an EMI with no end date shows its next payment.
-- "Move `PaymentListDialog` to `RecordListDialog`": both are gone, replaced by the loan detail page.
-- `@mui/x-charts` pinned at 8.27.4 because of a MUI 5 warning: MUI is on v7 now, so try unpinning.
-- "Drive `Syncer`, `BackupService` and the table hooks from `ALL_TABLES`": done for `Syncer` and
-  `BackupService` (`1462f9b`), with a backup round-trip test seeding three tables. The table hooks
-  are not done (see above).
+**Security.** Dependabot reported 80 alerts; only `react-router` reaches the browser bundle, none the
+deployed Lambda.
+
+- In `sync/`, replace `serverless` with the `osls` fork and drop the unused `serverless-offline`
+  (about 30 critical/high). Changes the deploy tool: verify with a `dev` deploy.
+- Upgrade `vitest` to 4 in root and `sync/` (dev only).
+- Upgrade `react-router-dom` to 7 (ships in the app).
+- `@mui/x-charts` is pinned at 8.27.4 because of a MUI 5 warning. MUI is on v7 now: try unpinning.
+
+**Removed AI.** Revoke the DeepSeek API key (older cloud snapshots and device rows held it). Update
+both devices together; an old build cannot read the compressed cloud copy.
+
+**Bugs.**
+
+- An EMI with no end date may not show its next payment (`NextPayment`, `LoanTableView.tsx`).
+- A rolled-back write still marks the device as having unpushed changes: the sync hooks fire per
+  operation, not on commit.
+- Goal allocations orphaned before the `deleteAsset` fix are skipped on read but stay stored.
+  Consider removing them on restore and sync import.
+- Two tabs starting together could convert the same SIP/EMI instalment twice (from reading code).
+- The goal allocation step values each row today, while its total and the review step use the
+  target date.
+- Review loans and net worth: a loan with no EMIs, or EMIs adding up to less than the principal,
+  counts the unpaid principal as debt.
+
+**Decide.**
+
+- Interest-free or partly forgiven loans: repaying less than the principal leaves a balance. Is a
+  way to close such a loan needed?
+- Instalments dated up to today are assumed paid and turned into payments on startup. Keep?
 
 ## Not verified in a browser
 
 Phases 2–5 were checked with type-check, lint, build and unit tests under four time zones, never in
-a browser. Before merging `redesign`, walk every page on desktop and phone, in light and dark mode:
+a browser. Before merging `redesign`, walk every page on desktop and phone, in light and dark mode (also failed saves and deletes):
 the sidebar and assistant panel, the asset and loan tables and detail pages, goal cards, expense
 filters, the dashboard, the journal, import, and each Settings section (save, revert, and a sync pull
 arriving while a field is being edited).

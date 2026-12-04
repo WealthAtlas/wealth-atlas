@@ -22,7 +22,7 @@ function expense(
 }
 
 function month(expenses: Expense[]): MonthlyExpense {
-  return new MonthlyExpense(new Date(2026, 5), expenses);
+  return new MonthlyExpense(new Date(Date.UTC(2026, 5)), expenses);
 }
 
 describe('MonthlyExpense', () => {
