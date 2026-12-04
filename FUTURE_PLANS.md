@@ -8,12 +8,10 @@ them. Nothing here is decided: settle the "Decide first" line before building.
 The full original roadmap, with the phases already done, is the plan file
 `~/.claude-personal/plans/we-need-to-refactor-cached-cray-of-2ea2ec24-d2cb-4916-aee6-96542b37111a.md`.
 
-## Next: MCP server and skills
+## Next: decision journal redesign
 
-The in-app AI was removed in favour of using a Claude Code session in this repo: an MCP server that
-acts as a **sync peer** (pull and decrypt the snapshot, reuse `src/domain`, write through the same
-compare-and-swap push), plus skills for importing statements, adding records, exporting and asking
-questions. Redesign the decision journal with it (decisions that expire or are superseded).
+Claude Code now reads the journal as its memory (`mcp/`, `.claude/skills/`). Decisions need a way to
+expire or be superseded, so a stale one stops steering advice.
 
 ## Features (Phase 6), ranked by value
 

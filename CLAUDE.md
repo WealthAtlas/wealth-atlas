@@ -137,6 +137,13 @@ sync replaces a whole database and every push is a compare-and-swap against `las
 `SyncConflict` the user resolves; there are no manual Push/Pull buttons. Read that file before
 touching anything under `src/data/sync/`, `AutoSyncService`, `BackupService` or the startup pull order.
 
+**Claude bridge (`mcp/`, `BridgeService`, `data/bridge/`)** — the app has no AI; a Claude Code
+session reads and writes the open tab over a loopback socket. `mcp/` is a relay with no domain
+logic. `BridgeService` writes only through the services and validators, all or nothing; preview is
+the same run rolled back. Value scripts are never read or written over it. A new entity or field is
+invisible to Claude until it is added to `KINDS` there and to the field list in `mcp/server.js`.
+Test the server with `pnpm --filter wealth-atlas-mcp test`.
+
 **Starting up (`src/app/containers/shell/CLAUDE.md`)** — the app must never show a blank page,
 because a user's only unaided remedy is clearing site data, which deletes every record. Both failure
 screens tell them not to; keep that sentence. Covers `src/index.tsx`'s `showBootFailure`,

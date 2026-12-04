@@ -55,7 +55,7 @@ const operations = z
 
 const FIELDS = `Dates are YYYY-MM-DD. update merges data over the record; null clears a field.
 Fields by kind:
-asset: name, description, category, currency, valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED per list_records), interestRate (percent), maturityDate, maturityAmount, manualValue
+asset: name, description, category, currency, valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED), interestRate (percent), maturityDate, maturityAmount, manualValue
 transaction: assetId, type, quantity, totalAmount (positive; direction is type), date
 sip: assetId, price, quantity, startDate, endDate, frequency
 expense: amount, currency, date, category, isEssential, description
@@ -64,7 +64,8 @@ emi: loanId, name, amount, startDate, endDate, frequency
 payment: loanId, amount, date, description
 goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency, allocations [{assetId, percentage}]
 decision (create or delete only): category, action (buy|sell|hold), status (proposed|acted|declined), amount, currency, rationale
-Match the exact spelling of type, frequency and valueModel to existing records.`;
+Values: type buy | sell. frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
+Editing a schedule (sip or emi) removes the rows it generated; they are regenerated right after apply.`;
 
 const server = new McpServer({ name: 'wealth-atlas', version: '1.0.0' });
 const text = value => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
