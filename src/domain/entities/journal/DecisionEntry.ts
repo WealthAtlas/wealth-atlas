@@ -4,15 +4,8 @@ import { Currency } from '../shared/Currency';
  * One recorded investment decision, with the evidence that was in front of the
  * user when they made it.
  *
- * This is the entity that makes the rest of the advice falsifiable. Drift,
- * drawdown and news sentiment can each produce a confident-sounding case for
- * acting, and nothing in the app has so far been able to say whether any of
- * those cases turned out to be right. Recording the reasoning *with* the numbers
- * that supported it means a review months later compares a claim against an
- * outcome, rather than against a memory of what one believed at the time.
- *
- * That is also the only part of this feature that answers "I have poor financial
- * knowledge" rather than routing around it.
+ * Recording the reasoning *with* the numbers that supported it means a later
+ * look back compares a claim against what was known, not a memory of it.
  */
 
 export type DecisionAction = 'buy' | 'sell' | 'hold';
@@ -27,32 +20,20 @@ export type DecisionStatus = 'proposed' | 'acted' | 'declined';
 
 /**
  * The figures that were on screen, frozen. Every field is optional because a
- * decision can be recorded before news is configured, before a target is set,
- * or for a category with no benchmark — and a missing input must read as missing
- * rather than as zero.
+ * decision can be recorded before a target is set, and a missing input must read
+ * as missing rather than as zero.
  *
  * Deliberately holds no `Date`. `rehydrateSnapshotDates` only walks a row's
  * top-level fields, so a Date nested in here would come back from a sync
  * snapshot or a backup as a string and quietly break every comparison. The dates
  * that belong to the decision itself — `createdAt`, `reviewedAt` — stay at the
- * top level where the rehydration can see them, and the provenance stamps in
- * here are plain `YYYY-MM-DD` strings, which is all they are ever read as.
+ * top level where the rehydration can see them.
  */
 export interface IDecisionEvidence {
   /** From the target allocation, at the time. */
   targetPercent?: number;
   actualPercent?: number;
   driftPercent?: number;
-  /** From the market benchmark, at the time. */
-  benchmark?: string;
-  benchmarkLevel?: number;
-  benchmarkAsOf?: string;
-  drawdownPercent?: number;
-  returnOverWindowPercent?: number;
-  /** From news sentiment, at the time. */
-  sentimentMean?: number;
-  sentimentLabel?: string;
-  sentimentArticleCount?: number;
 }
 
 export interface IDecisionEntry {
@@ -98,10 +79,5 @@ export class DecisionEntry implements IDecisionEntry {
     this.evidence = { ...entry.evidence };
     this.reviewedAt = entry.reviewedAt ? new Date(entry.reviewedAt) : undefined;
     this.reviewNote = entry.reviewNote;
-  }
-
-  /** A decision only makes a directional claim if it moved money one way. */
-  public isDirectional(): boolean {
-    return this.action !== 'hold';
   }
 }

@@ -81,7 +81,6 @@ export const SETTINGS_SECTIONS = [
   { id: 'currency', label: 'Currencies' },
   { id: 'allocation', label: 'Target allocation' },
   { id: 'ai', label: 'AI provider' },
-  { id: 'news', label: 'News' },
   { id: 'memory', label: 'Assistant memory' },
   { id: 'sync', label: 'Sync' },
   { id: 'backup', label: 'Backup' },

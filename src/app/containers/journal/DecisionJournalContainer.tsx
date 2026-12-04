@@ -6,15 +6,12 @@ import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
 import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
 import {
   DecisionAction,
+  DecisionEntry,
   DecisionStatus,
   IDecisionEvidence,
 } from '@/domain/entities/journal/DecisionEntry';
 import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
-import {
-  DecisionJournalService,
-  JournalEntryWithReview,
-} from '@/domain/services/DecisionJournalService';
-import { JournalSummary, summariseJournal } from '@/domain/journal/DecisionReview';
+import { DecisionJournalService } from '@/domain/services/DecisionJournalService';
 import { Logger } from '@/domain/utils/Logger';
 import { validateDecisionEntry } from '@/domain/validation/EntityValidators';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -34,17 +31,14 @@ export function DecisionJournalContainer() {
   const journalService = useMemo(() => new DecisionJournalService(), []);
   const policyService = useMemo(() => new AllocationPolicyService(), []);
 
-  const [entries, setEntries] = useState<JournalEntryWithReview[]>([]);
-  const [summary, setSummary] = useState<JournalSummary>(() => summariseJournal([]));
+  const [entries, setEntries] = useState<DecisionEntry[]>([]);
   const [draft, setDraft] = useState<DecisionDraft>(EMPTY_DRAFT);
   const [evidence, setEvidence] = useState<IDecisionEvidence>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   const load = useCallback(async () => {
-    const reviewed = await journalService.review();
-    setEntries(reviewed.entries);
-    setSummary(reviewed.summary);
+    setEntries(await journalService.list());
     setIsLoading(false);
   }, [journalService]);
 
@@ -65,7 +59,7 @@ export function DecisionJournalContainer() {
   /**
    * Gathers the figures for the chosen category, so an entry freezes what was on
    * screen rather than a recollection of it. Read from the same services the
-   * pages and the assistant use, so there is no second implementation to drift.
+   * pages use, so there is no second implementation to drift.
    */
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +156,7 @@ export function DecisionJournalContainer() {
     (id: number) =>
       confirmDelete(
         'Delete this journal entry?',
-        'The decision and its review notes are deleted. This cannot be undone.',
+        'The decision is deleted. This cannot be undone.',
         () => void onDelete(id)
       ),
     [confirmDelete, onDelete]
@@ -172,7 +166,6 @@ export function DecisionJournalContainer() {
     <>
       <DecisionJournalPage
         entries={entries}
-        summary={summary}
         categories={Object.values(AssetCategory)}
         draft={draft}
         draftIssues={draftIssues}

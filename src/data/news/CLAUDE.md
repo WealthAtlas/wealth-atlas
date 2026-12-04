@@ -1,1 +1,0 @@
-@../../domain/news/CLAUDE.md

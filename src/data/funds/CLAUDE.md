@@ -1,1 +1,0 @@
-@../../domain/funds/CLAUDE.md

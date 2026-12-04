@@ -34,7 +34,6 @@ import {
 import { AiProviderSettingsContainer } from '@/app/containers/settings/AiProviderSettingsContainer';
 import { CurrencySettingsContainer } from '@/app/containers/settings/CurrencySettingsContainer';
 import { MemorySettingsContainer } from '@/app/containers/settings/MemorySettingsContainer';
-import { NewsProviderSettingsContainer } from '@/app/containers/settings/NewsProviderSettingsContainer';
 import { TargetAllocationSettingsContainer } from '@/app/containers/settings/TargetAllocationSettingsContainer';
 import { useState } from 'react';
 import { PageShell } from '@/app/components/common/PageShell';
@@ -348,7 +347,6 @@ export function SettingsPage(props: SettingsPageProps) {
           {props.section === 'currency' && <CurrencySettingsContainer />}
           {props.section === 'allocation' && <TargetAllocationSettingsContainer />}
           {props.section === 'ai' && <AiProviderSettingsContainer />}
-          {props.section === 'news' && <NewsProviderSettingsContainer />}
           {props.section === 'memory' && <MemorySettingsContainer />}
           {props.section === 'backup' && (
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
