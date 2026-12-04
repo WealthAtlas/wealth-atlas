@@ -22,8 +22,8 @@ export class LoanRepository {
     return await db.loans.toArray();
   }
 
-  async getById(id: number): Promise<ILoan> {
-    return (await db.loans.get(id))!;
+  async getById(id: number): Promise<ILoan | undefined> {
+    return await db.loans.get(id);
   }
 
   async update(updates: ILoan): Promise<ILoan> {

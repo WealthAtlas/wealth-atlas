@@ -32,8 +32,8 @@ export class AssetRepository {
     return await db.assets.toArray();
   }
 
-  async getById(id: number): Promise<IAsset> {
-    return (await db.assets.get(id))!;
+  async getById(id: number): Promise<IAsset | undefined> {
+    return await db.assets.get(id);
   }
 
   async update(updates: IAsset): Promise<IAsset> {

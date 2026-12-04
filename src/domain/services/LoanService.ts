@@ -70,13 +70,7 @@ export class LoanService {
     });
   }
 
-  async getLoan(id: number): Promise<Loan> {
-    return this.loanRepository.getById(id).then(async loan => {
-      return this.toLoan(loan);
-    });
-  }
-
-  /** Like `getLoan`, for a reference that may outlive its loan (a link, a URL). */
+  /** Undefined once the loan is deleted: a link or URL can outlive it. */
   async findLoan(id: number): Promise<Loan | undefined> {
     const loan = await this.loanRepository.getById(id);
     return loan && this.toLoan(loan);
@@ -131,7 +125,7 @@ export class LoanService {
   }
 
   async getPaymentSchedulesByLoan(loanId: number): Promise<EMI[]> {
-    const schedules = await this.emiRepository.findByLoanId(loanId);
+    const schedules = await this.emiRepository.getByLoanId(loanId);
     return schedules.map(schedule => new EMI(schedule));
   }
 
@@ -175,7 +169,7 @@ export class LoanService {
     const payments = (await this.paymentRepository.getByLoanId(data.id!)).map(
       payment => new Payment(payment)
     );
-    const emis = (await this.emiRepository.findByLoanId(data.id!)).map(
+    const emis = (await this.emiRepository.getByLoanId(data.id!)).map(
       schedule => new EMI(schedule)
     );
     return new Loan({

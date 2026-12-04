@@ -68,15 +68,6 @@ function makeServices() {
       createdExpenses.push(expense);
       return expense;
     }),
-    getExpenseById: vi.fn(async (id: number) => ({
-      id,
-      amount: 100,
-      currency: 'INR',
-      date: new Date('2024-01-01'),
-      category: 'Groceries',
-      isEssential: true,
-      description: 'old',
-    })),
     updateExpense: vi.fn(async (expense: IExpense) => expense),
     deleteExpense: vi.fn(async () => {}),
   } as unknown as ExpenseService;

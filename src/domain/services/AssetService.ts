@@ -162,9 +162,9 @@ export class AssetService {
   }
 
   public async getAssetById(id: number): Promise<Asset> {
-    return await this.assetRepository.getById(id).then(async asset => {
-      return this.toAsset(asset);
-    });
+    const asset = await this.findAssetById(id);
+    if (!asset) throw new Error(`Asset ${id} no longer exists`);
+    return asset;
   }
 
   /** Like `getAssetById`, for a reference that may outlive its asset. */

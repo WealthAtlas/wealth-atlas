@@ -156,10 +156,6 @@ export class ExpenseService {
     return await this.expenseRepository.create(expense).then(this.toExpense);
   }
 
-  public async getExpenseById(id: number): Promise<Expense> {
-    return await this.expenseRepository.getById(id).then(this.toExpense);
-  }
-
   public async getExpenses(): Promise<Expense[]> {
     return await this.expenseRepository.getAll().then(async expenses => {
       const expensePromises = expenses.map(expense => this.toExpense(expense));

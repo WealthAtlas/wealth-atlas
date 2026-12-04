@@ -7,8 +7,8 @@ export class ExpenseRepository {
     return { ...expense, id };
   }
 
-  public async getById(id: number): Promise<IExpense> {
-    return (await db.expenses.get(id))!;
+  public async getById(id: number): Promise<IExpense | undefined> {
+    return await db.expenses.get(id);
   }
 
   public async getAll(): Promise<IExpense[]> {
