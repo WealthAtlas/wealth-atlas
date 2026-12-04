@@ -108,6 +108,11 @@ server already returns `updatedAt` on every read, so a pull conflict has it in h
 pays one extra GET for it, on the conflict path only and best-effort — a conflict that could not be
 raised because that request failed would be the worst possible trade.
 
+**Size.** The backend keeps a snapshot in one DynamoDB item (400 KB cap), so the plaintext is
+gzipped before encryption (`meta.compression`; blobs without it still read) and `sealSnapshot`
+refuses a payload over the limit before any write. That refusal is persisted (`getSyncTooLarge`) and
+shown in Settings, since the push that finds it runs in the background.
+
 **A deletion needs no record of itself.** It travels because the published snapshot simply no longer
 contains the row. That is the single largest simplification here — tombstones existed only so a
 row-level merge would not hand a deleted row back, and every repository deletes through plain Dexie

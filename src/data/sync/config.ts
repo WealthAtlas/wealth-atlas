@@ -17,11 +17,6 @@ export function getSyncApiBaseUrl(): string | undefined {
   return envUrl.endsWith('/') ? envUrl.slice(0, -1) : envUrl;
 }
 
-/** Whether this build has a sync backend to talk to at all. */
-export function isSyncConfigured(): boolean {
-  return Boolean(getSyncApiBaseUrl());
-}
-
 /**
  * Build full API URL for sync endpoints
  * @param path - API path (e.g., '/data', '/data/123')

@@ -7,10 +7,8 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
 
 - `router/navigation.ts` is the one list of destinations (`NAV_ITEMS`) and settings sections
   (`SETTINGS_SECTIONS`, routed as `/settings/:section`). `router/AppRouter.tsx` nests every route
-  under `MainContainer`, the shell: sidebar on `md+`, bottom bar plus a "More" sheet on a phone,
-  and `ChatContainer` — a side panel beside the page on desktop, a bottom sheet on a phone — so the
-  assistant is on every route. A link to a page with a setup step goes to its section
-  (`/settings/ai`), not to `/settings`.
+  under `MainContainer`, the shell: sidebar on `md+`, bottom bar plus a "More" sheet on a phone.
+  A link to a page with a setup step goes to its section (`/settings/sync`), not to `/settings`.
 - Lists load once and pass entities down; a row is presentational and never refetches what its
   parent already holds (the old per-row `*ViewContainer` loaders made every list O(N²) and
   reloaded it after each value refresh). A record with sub-records gets a detail route
@@ -31,8 +29,8 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
 - Services are plain classes, created per container with `useMemo(() => new XService(), [])`;
   each service `new`s its own repositories. There is no DI container — don't add one.
 - Domain code may import `@/data` **only** from `src/domain/services/` (repositories,
-  `withTransaction`) and the few orchestrators that already do (`ScheduleProcessor`, chat agents,
-  memory curator). Entities, validation and `src/domain/import/` stay pure.
+  `withTransaction`) and the orchestrators that already do (`ScheduleProcessor`). Entities and
+  validation stay pure.
 - Use the shared hooks in `utils/` rather than hand-rolled `useEffect` loading:
   - `useLoaded(load, initial, subject)` — read-only data; reloads on `load` change and after a
     sync pull/restore; failures go to a notification. Wrap `load` in `useCallback`.
@@ -43,7 +41,7 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
   - `useSavedDraft(load, initial, subject, same?)` — a settings form: the saved value
     (via `useLoaded`) plus a draft that follows a reload only while unedited. Save, then
     `reloadAndReset()` to show what was stored. Settings containers reach services, not
-    `@/data` (`AiProviderService` wraps `src/data/llm/state`).
+    `@/data`.
   - `useLoaded` also returns `loading`, true until the first load settles: render
     `common/CardSkeletons` (not the empty state) while it is.
   - `useConfirmDelete()` — every delete is confirmed. The container wraps the callback it hands

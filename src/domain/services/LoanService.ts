@@ -124,15 +124,6 @@ export class LoanService {
     return new EMI(updatedSchedule);
   }
 
-  async getPaymentSchedulesByLoan(loanId: number): Promise<EMI[]> {
-    const schedules = await this.emiRepository.getByLoanId(loanId);
-    return schedules.map(schedule => new EMI(schedule));
-  }
-
-  async getPaymentsByLoan(loanId: number): Promise<Payment[]> {
-    return (await this.paymentRepository.getByLoanId(loanId)).map(payment => new Payment(payment));
-  }
-
   async deletePaymentSchedule(id: number): Promise<void> {
     await withTransaction(async () => {
       await this.paymentRepository.deleteByEMIId(id);

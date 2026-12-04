@@ -82,25 +82,6 @@ export class IRRCalculator {
     return futureValue;
   }
 
-  public calculateValueOnIRR(
-    irr: number,
-    futureDate: Date,
-    currentValue: number,
-    currentValueUpdatedOn: Date
-  ): number {
-    const years =
-      (currentValueUpdatedOn.getTime() - futureDate.getTime()) / (1000 * 60 * 60 * 24 * 365);
-    if (years === 0) {
-      return currentValue;
-    } else if (years < 1 && years > 0) {
-      return currentValue / Math.pow(1 + irr / 100, 1);
-    } else if (years > -1 && years < 0) {
-      return currentValue / Math.pow(1 + irr / 100, -1);
-    } else {
-      return currentValue / Math.pow(1 + irr / 100, years);
-    }
-  }
-
   private calculateInitialIRR(value: number, totalPayment: number, totalYears: number): number {
     const baseIRR = ((value - totalPayment) / totalPayment) * 100;
     return totalYears < 1 ? baseIRR : baseIRR / totalYears;

@@ -106,27 +106,17 @@ export class AssetService {
     this.allocationRepository = new AllocationRepository();
   }
 
-  /**
-   * `skipValueUpdate` suppresses the per-asset value-script execution, which
-   * otherwise fires a network call for every asset. Bulk callers (the AI
-   * importer) pass it and run `updateValues()` once at the end instead.
-   */
-  public async createAsset(
-    asset: IAsset,
-    options: { skipValueUpdate?: boolean } = {}
-  ): Promise<Asset> {
+  public async createAsset(asset: IAsset): Promise<Asset> {
     const createdAsset = await this.assetRepository.create(asset).then(a => this.toAsset(a));
-    if (!options.skipValueUpdate) {
-      this.announceFailure(await this.updateValue(createdAsset));
-    }
+    this.announceFailure(await this.updateValue(createdAsset));
     return createdAsset;
   }
 
   /**
    * A changed script discards the value the old one produced.
    *
-   * Every caller hands back the whole row it was given, and the form carries `scriptValue` and `scriptValueUpdatedAt` through
-   * untouched. So changing the script — pointing it at a different scheme code,
+   * Every caller hands back the whole row it was given, and the form carries
+   * `scriptValue` and `scriptValueUpdatedAt` through untouched. So changing the script — pointing it at a different scheme code,
    * or fixing one that was broken — left yesterday's stamp in place, and
    * `needsScriptExecution` then answered "no" for up to a day: the asset went on
    * showing the *old instrument's* price, and a fix appeared not to work.

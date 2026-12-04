@@ -8,6 +8,13 @@ them. Nothing here is decided: settle the "Decide first" line before building.
 The full original roadmap, with the phases already done, is the plan file
 `~/.claude-personal/plans/we-need-to-refactor-cached-cray-of-2ea2ec24-d2cb-4916-aee6-96542b37111a.md`.
 
+## Next: MCP server and skills
+
+The in-app AI was removed in favour of using a Claude Code session in this repo: an MCP server that
+acts as a **sync peer** (pull and decrypt the snapshot, reuse `src/domain`, write through the same
+compare-and-swap push), plus skills for importing statements, adding records, exporting and asking
+questions. Redesign the decision journal with it (decisions that expire or are superseded).
+
 ## Features (Phase 6), ranked by value
 
 ### 1. Net-worth history
@@ -52,8 +59,7 @@ Rent, subscriptions and the like, generated on startup the way SIPs and EMIs are
 The stored `category` is already free text; only the form's fixed list restricts it.
 
 - **Touches:** `ExpenseFormDialog` (free-solo `Autocomplete` seeded with the existing categories plus
-  the user's own), `validateExpense` in `src/domain/validation/`, and the AI importer, which uses
-  the same validator. No schema change. Cheapest item here.
+  the user's own), `validateExpense` in `src/domain/validation/`. No schema change. Cheapest item here.
 
 ### 5. Loan prepayment what-if
 
@@ -65,9 +71,7 @@ On a loan's detail page: "pay X extra on date Y" shows the interest saved and th
 
 ### 6. Smaller items
 
-- Journal "due for review" badge once an entry is 90 days old (the scoring threshold).
 - PWA install prompt (`beforeinstallprompt`).
-- Export for loans, goals and expenses (`PortfolioExportService` covers assets only).
 - Portfolio-wide XIRR in the dashboard hero. Needs a tested domain function first: solve across every
   asset's cash flows in the base currency, with each asset's current value as the closing flow.
 

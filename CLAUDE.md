@@ -25,14 +25,15 @@ for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:r
 
 Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: Vite, TypeScript, Material-UI, Dexie (IndexedDB). Strict DDD with three layers:
 
-- `src/domain/` — Pure business logic. Entities (`entities/`), domain services (`services/`), validation (`validation/`), AI import logic (`import/`), utilities. No external dependencies.
-- `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`), LLM provider transport (`llm/`).
+- `src/domain/` — Pure business logic. Entities (`entities/`), domain services (`services/`), validation (`validation/`), utilities. No external dependencies.
+- `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
 - `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
 `sync/` is the sync backend (AWS Lambda + DynamoDB, Serverless Framework), a pnpm workspace package
-imported from the former `wealth-atlas-sync` repo. The app lives at the root and shares no code with
+imported from the former `wealth-atlas-sync` repo. The app has no AI of its own; the plan is to expose the data to Claude Code through an MCP server.
+The app lives at the root and shares no code with
 it; the contract between them is HTTP. Build it with `pnpm --filter wealth-atlas-sync build`, deploy
 with `./deploy.sh [stage]` from `sync/`. Root lint, type-check and tests do not cover it:
 use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
@@ -51,14 +52,14 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   does not grow, no ratio spans two of them, and restating last year's spend at today's rate invents
   a figure the user never paid. So spending is reported once per currency it was paid in —
   `MonthlyExpense` and `computeExpenseBreakdown` take a `Currency`, not a `CurrencyConverter`,
-  `ExpenseChartsView` puts both charts behind one currency picker (hidden when there is only one),
-  and `getExpenseBreakdown` hands the assistant a `byCurrency` array. A missing rate therefore cannot understate spending, so no expense figure carries
+  `ExpenseChartsView` puts both charts behind one currency picker (hidden when there is only one).
+  A missing rate therefore cannot understate spending, so no expense figure carries
   `unratedCurrencies`. Passing an expense total through `CurrencyConverter` is the regression to
   watch for.
 - Use existing domain classes; don't create new ones unless the domain model requires it.
 - Use `Logger` utility instead of `console.*`.
 - No custom CSS — Material-UI components exclusively.
-- Entity validation lives in `src/domain/validation/`, never inline in a dialog — forms and the AI importer share the same rules.
+- Entity validation lives in `src/domain/validation/`, never inline in a dialog — so every write path shares the same rules.
 - Report user-visible failures through `useNotification()`; `Logger` is for diagnostics only. No `alert()`.
 - A form saves through `useSave` (`src/app/utils/useSave.ts`), which closes only on success, and renders
   in `FormDialog`. `GoalFormDialog` keeps its own stepper frame but uses the same hook.
@@ -112,10 +113,10 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   this build, because importing a shape this build has no field for drops what it cannot name and the
   very next push writes the truncated copy back over the cloud.
 
-  The same asymmetry governs Dexie. `database.ts` declares **one** `version(13).stores({...})` with no
+  The same asymmetry governs Dexie. `database.ts` declares **one** `version(14).stores({...})` with no
   `upgrade()` handler: Dexie diffs it against whatever the device holds, so an older store picks up
-  the index changes on open and nothing else, and a store not named there (`deletions`) is one Dexie
-  removes. Every transform the old v3–v13 handlers ran has long since run on the devices that were
+  the index changes on open and nothing else, and a store set to `null` there (`memories`) is
+  removed. Every transform the old v3–v13 handlers ran has long since run on the devices that were
   there for it. If you ever do need a genuine row rewrite, it belongs in a new `version(n).upgrade()`
   wrapped so its writes count as automatic — see the `withoutScheduling` note in `src/data/sync/CLAUDE.md`.
 
@@ -126,8 +127,7 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   restore would `bulkAdd` onto the existing rows and collide on ids.
 - A write that changes nothing claims nothing. `isNoOpUpdate` (`src/data/sync/RowChanges.ts`) gates the push: a dialog hands back the row it was given, so pressing Save without editing fires the `updating` hooks with no change in them, and a push used to be armed behind it. Sync publishes the *whole database*, so the cost of that pointless write is not one row — it is a new cloud version, which makes every other device stale and turns each of their next edits into a conflict.
 - Rows arriving via JSON (backup, sync snapshot) must go through `rehydrateSnapshotDates` (`src/data/rehydrateDates.ts`) before being written; otherwise Date columns land as strings.
-- Every preference the Settings page edits lives in the `settings` singleton (`ISettings`), so it travels through sync and backup: base currency, the currency list (rates in `currencyRates`), and the AI provider config (`settings.ai`). Only the sync identity itself is device-local — key id, passphrase, auto-sync toggle in `src/data/sync/state.ts`. `settings.ai.apiKey` is the one exception to symmetry: it rides the encrypted sync snapshot but `BackupService` strips it from the export, because that file is plaintext on the user's disk.
-- `src/data/llm/state.ts` reads `settings.ai` from a synchronous in-memory cache filled in Dexie's `ready` handler. Any code path that replaces the settings row (sync pull, backup restore) must call `hydrateAiProviderSettings()` afterwards.
+- Every preference the Settings page edits lives in the `settings` singleton (`ISettings`), so it travels through sync and backup: base currency, the currency list (rates in `currencyRates`) and the target allocation. Only the sync identity itself is device-local — key id, passphrase, auto-sync toggle in `src/data/sync/state.ts`. `readAllTables` drops the retired AI settings fields (and their API keys) from every backup and snapshot.
 - `AutoSyncService.startListening()` hooks a hardcoded table list. A new table has to be added there too, or edits to it never wake a push. Wrap a write that is a migration rather than a user decision in `AutoSyncService.withoutScheduling` so it does not race the device's own first pull. Keep that wrapper around **writes, never around waiting**: suppression is a process-wide depth counter, not something scoped to the work that asked for it, so anything it spans is claimed as automatic — a user's edit made inside the window included, and such an edit gets neither a push nor an unpushed mark, so the next pull replaces it with no trace that it existed. `App`'s startup block therefore suppresses only the SIP/EMI conversions, and `AssetService.updateValue` runs its value script outside the wrapper and suppresses just the write it ends with.
 - A sync pull and a backup restore replace every table at once, but containers hold what they read on mount. Both paths call `emitDatabaseReplaced()`; anything holding synced state subscribes with `useDatabaseReplaced` (or `useDatabaseVersion` when it reads live during render). A container whose loader depends on `converter` from `useCurrency` already re-runs, because `CurrencyProvider` subscribes. A container with an editable draft must not clobber unsaved input — adopt the new value only when the draft is clean.
 
@@ -151,30 +151,15 @@ Six bounded contexts: **Assets** (stocks, real estate, funds, FDs, gold — with
 
 Each subsystem below has its own `CLAUDE.md` holding its design rationale and invariants; it loads
 when you work in that directory (the `src/data/...` and `src/domain/entities/...` counterparts import
-the same file). Read it before changing the subsystem — most of the rules there are prose that only a
-prompt test or nothing at all would catch.
+the same file). Read it before changing the subsystem — most of the rules there are prose that nothing else would
+catch.
 
-- **Assistant** — `src/domain/chat/CLAUDE.md` (also `src/data/llm/`, `src/data/sandbox/`,
-  `src/data/agents/`): tool registry, the router/specialists/adviser/reviewer graph, transcript
-  invariants, the `runCalculation` sandbox policy, the adviser persona and prompt rules 8g/8h, the
-  chat sheet UI. `@langchain/langgraph` is imported **only** from `src/data/agents/ChatGraph.ts`,
-  lazily; every node's logic stays in `src/domain/chat/agents/`.
-- **Market context & target allocation** — `src/domain/market/CLAUDE.md`: per-category benchmarks,
-  drawdown vs return, `AllocationDrift`, `ISettings.targetAllocation` (no default; empty ≠ on target;
-  0% is meaningful).
-- **News sentiment** — `src/domain/news/CLAUDE.md`: AlphaVantage, one unfiltered request per fetch,
-  25/day quota, never cache an empty feed.
-- **Fund universe** — `src/domain/funds/CLAUDE.md`: `screenFunds`/`compareFunds`, SEBI-name
-  segmentation, stale-NAV liveness, no performance figures in a screen.
-- **Decision journal** — `src/domain/journal/CLAUDE.md`: verdicts judge the reasoning, not the P&L;
-  unscoreable verdicts are named; read-only to the assistant.
-- **Assistant memory** — `src/domain/memory/CLAUDE.md`: never store a figure the app can compute;
-  background curator; injected into the system prompt, not the snapshot.
+- **Target allocation** — `src/domain/market/CLAUDE.md`: `AllocationDrift`,
+  `ISettings.targetAllocation` (no default; empty ≠ on target; 0% is meaningful).
+- **Decision journal** — `src/domain/entities/journal/CLAUDE.md`: a plain log of reasoning.
 - **Financial model** — `src/domain/entities/CLAUDE.md`: the three asset value models, value
   scripts, `IRRCalculator` behaviour, SIP/EMI schedule materialisation, loan cost vs. schedule,
   goal progress, and units (`interestRate` is percent, `Goal.inflationRate` is a fraction).
-- **AI import** — `src/domain/import/CLAUDE.md`: normalise → context → prompt → validate
-  (provenance of every number) → user selection → atomic apply through services.
 - **App layer** — `src/app/CLAUDE.md`: routing/tabs, startup order, services per container,
   `useLoaded`/`useDraft`/`useSave`, which domain code may import `@/data`.
 - **Sync backend** — `sync/CLAUDE.md`: commands, two-item storage, server-owned version counter,

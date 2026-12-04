@@ -70,7 +70,7 @@ carry `sipId`/`emiId`, which is how editing or deleting a schedule cascades to i
 - Overdue = occurrences dated before today that no payment row exists for.
 - **Two "outstanding" figures, not interchangeable.** `getOutstandingPrincipal()` is what is owed
   today — principal grown at the schedule's own rate, minus each payment made — and is what net
-  worth, loan totals and the assistant subtract. `getOutstandingAmount()` (scheduled total − paid)
+  worth and loan totals subtract. `getOutstandingAmount()` (scheduled total − paid)
   still includes interest not yet charged; show it as "remaining repayments", never subtract it
   from wealth. The principal's rate is solved so that walking the EMI schedule ends at exactly 0
   (`getScheduleRate`, bisection) rather than taken from `getIRR()`, whose under-a-year rule would
