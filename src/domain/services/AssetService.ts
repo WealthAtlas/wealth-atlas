@@ -106,9 +106,13 @@ export class AssetService {
     this.allocationRepository = new AllocationRepository();
   }
 
-  public async createAsset(asset: IAsset): Promise<Asset> {
+  /**
+   * `refreshValue: false` skips the value script, for a caller inside a
+   * transaction: a network wait there ends the transaction under it.
+   */
+  public async createAsset(asset: IAsset, { refreshValue = true } = {}): Promise<Asset> {
     const createdAsset = await this.assetRepository.create(asset).then(a => this.toAsset(a));
-    this.announceFailure(await this.updateValue(createdAsset));
+    if (refreshValue) this.announceFailure(await this.updateValue(createdAsset));
     return createdAsset;
   }
 
@@ -124,7 +128,7 @@ export class AssetService {
    * The failure throttle is cleared for the same reason. Someone who has just
    * rewritten a script that was failing is owed an attempt now, not in an hour.
    */
-  public async updateAsset(asset: IAsset): Promise<Asset> {
+  public async updateAsset(asset: IAsset, { refreshValue = true } = {}): Promise<Asset> {
     const stored =
       asset.id === undefined ? undefined : await this.assetRepository.getById(asset.id);
     const scriptChanged = stored !== undefined && stored.script !== asset.script;
@@ -137,7 +141,7 @@ export class AssetService {
           : asset
       )
       .then(a => this.toAsset(a));
-    this.announceFailure(await this.updateValue(updatedAsset));
+    if (refreshValue) this.announceFailure(await this.updateValue(updatedAsset));
     return updatedAsset;
   }
 

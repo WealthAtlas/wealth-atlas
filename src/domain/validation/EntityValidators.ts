@@ -5,6 +5,7 @@ import { ISIP } from '../entities/assets/SIP';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { IExpense } from '../entities/expenses/Expense';
 import { IAllocation } from '../entities/goals/Allocation';
+import { IGoal } from '../entities/goals/Goal';
 import { IDecisionEntry } from '../entities/journal/DecisionEntry';
 import { IEMI } from '../entities/loans/EMI';
 import { ILoan } from '../entities/loans/Loan';
@@ -132,6 +133,26 @@ export function validateSIP(sip: ISIP): ValidationIssue[] {
     issues.push({ field: 'assetId', message: 'SIP must belong to an asset' });
   }
   validateSchedule(sip, issues);
+
+  return issues;
+}
+
+export function validateGoal(goal: IGoal): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!goal.name || goal.name.trim() === '') {
+    issues.push({ field: 'name', message: 'Name is required' });
+  }
+  if (!isPositiveNumber(goal.targetAmount)) {
+    issues.push({ field: 'targetAmount', message: 'Target must be greater than 0' });
+  }
+  if (!isUsableDate(goal.maturityDate)) {
+    issues.push({ field: 'maturityDate', message: 'A valid target date is required' });
+  }
+  if (!(goal.inflationRate >= 0 && goal.inflationRate < 1)) {
+    issues.push({ field: 'inflationRate', message: 'Inflation is a fraction, such as 0.06' });
+  }
+  validateCurrency(goal.currency, issues);
 
   return issues;
 }
