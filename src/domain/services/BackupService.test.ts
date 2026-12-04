@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The jsdom here has no localStorage, and the sync and AI state read it.
+// The jsdom here has no localStorage, and the sync state reads it.
 const stored = new Map<string, string>();
 vi.stubGlobal('localStorage', {
   getItem: (key: string) => stored.get(key) ?? null,
@@ -21,10 +21,12 @@ import { BackupService } from './BackupService';
  * afterwards.
  */
 
+// A row written before the in-app AI was removed.
 const SETTINGS = {
   id: SETTINGS_ID,
-  ai: { presetId: 'openai', baseUrl: 'https://api.example', apiKey: 'secret-key', model: 'm' },
-} as ISettings;
+  ai: { apiKey: 'secret-key' },
+  news: { apiKey: 'news-key' },
+} as unknown as ISettings;
 
 async function seed() {
   await db.assets.add({
@@ -77,22 +79,11 @@ describe('BackupService', () => {
     expect((await db.expenses.get(1))?.date).toEqual(new Date('2026-06-15'));
   });
 
-  it('leaves the API key out of the file and keeps the device’s own on restore', async () => {
+  it('leaves the removed AI settings, keys included, out of the file', async () => {
     await seed();
     const file = await BackupService.exportData();
     expect(file).not.toContain('secret-key');
-
-    await BackupService.importData(file);
-    expect((await db.settings.get(SETTINGS_ID))?.ai?.apiKey).toBe('secret-key');
-  });
-
-  it('does not hand the key to a different provider', async () => {
-    await seed();
-    const backup = JSON.parse(await BackupService.exportData());
-    backup.data.settings[0].ai.baseUrl = 'https://elsewhere.example';
-
-    await BackupService.importData(JSON.stringify(backup));
-    expect((await db.settings.get(SETTINGS_ID))?.ai?.apiKey).toBeUndefined();
+    expect(file).not.toContain('news-key');
   });
 
   it('refuses a file from a newer build and leaves the store as it was', async () => {

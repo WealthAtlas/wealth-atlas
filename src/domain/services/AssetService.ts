@@ -125,8 +125,7 @@ export class AssetService {
   /**
    * A changed script discards the value the old one produced.
    *
-   * Every caller hands back the whole row it was given, and both the form and
-   * the importer carry `scriptValue` and `scriptValueUpdatedAt` through
+   * Every caller hands back the whole row it was given, and the form carries `scriptValue` and `scriptValueUpdatedAt` through
    * untouched. So changing the script — pointing it at a different scheme code,
    * or fixing one that was broken — left yesterday's stamp in place, and
    * `needsScriptExecution` then answered "no" for up to a day: the asset went on

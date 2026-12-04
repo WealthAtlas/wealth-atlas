@@ -30,8 +30,7 @@ export interface ICategoryTarget {
 /**
  * App-level preferences that belong to the user's data rather than to a device,
  * so they travel through sync and backup: the base currency, the currency list
- * (rates themselves live in `currencyRates`), the AI provider configuration, the
- * target allocation and whether the assistant may keep notes about the user.
+ * (rates themselves live in `currencyRates`) and the target allocation.
  *
  * What stays device-local is the sync identity itself — key id, passphrase,
  * auto-sync toggle (see `src/data/sync/state.ts`). It cannot live here: it is
@@ -50,68 +49,11 @@ export interface ISettings {
    * code.
    */
   currencies: Currency[];
-  /** The provider AI import and the assistant talk to. */
-  ai: IAiProviderSettings;
-  /** The news provider the assistant reads market sentiment from. */
-  news: INewsProviderSettings;
-  /** Whether the assistant may keep durable notes about the user. */
-  memory: IMemorySettings;
   /**
    * The intended allocation, empty until the user sets one. Empty is a real
-   * state, not a missing value: with no policy there is no drift to report, and
-   * the assistant has to ask what the user was aiming for rather than assume.
+   * state, not a missing value: with no policy there is no drift to report.
    */
   targetAllocation: ICategoryTarget[];
-}
-
-/**
- * The AI provider configuration, as the user typed it.
- *
- * Every field is optional and each `undefined` means "whatever the selected
- * preset says" — the preset table is transport detail, so resolution lives in
- * `src/data/llm/state.ts` rather than in the domain. Storing the raw values is
- * also what lets a preset change later ship a new default URL to a user who
- * never overrode it.
- *
- * `apiKey` travels through sync, which is end-to-end encrypted under the user's
- * passphrase, but is deliberately stripped from the plaintext backup file — see
- * `BackupService`.
- */
-export interface IAiProviderSettings {
-  presetId?: string;
-  baseUrl?: string;
-  apiKey?: string;
-  model?: string;
-}
-
-/**
- * The news provider configuration.
- *
- * A separate block from `ai` rather than another field on it: they are different
- * services with different keys and different failure modes, and a user may well
- * run a local model with no key at all while still wanting news. Only a key is
- * stored — the endpoint and the topic set are not the user's choice, because the
- * topic vocabulary has to match what the aggregation code knows how to
- * partition (see `NewsTopics`).
- *
- * Like `ai.apiKey`, the key rides the encrypted sync snapshot but is stripped
- * from the plaintext backup file — see `BackupService`.
- */
-export interface INewsProviderSettings {
-  apiKey?: string;
-}
-
-/**
- * Whether the assistant keeps durable notes about the user (see `Memory`).
- *
- * A block rather than a bare boolean so a later knob — a smaller cap, a
- * redaction rule — does not need its own schema version. Defaults to on: the
- * feature is the point, and the protection against it is that every write is
- * shown under the reply that caused it and listed in Settings, not that it is
- * off until discovered.
- */
-export interface IMemorySettings {
-  enabled: boolean;
 }
 
 export const SETTINGS_ID = 1;
@@ -129,36 +71,8 @@ export function defaultSettings(): ISettings {
     id: SETTINGS_ID,
     baseCurrency: DEFAULT_BASE_CURRENCY,
     currencies: [...DEFAULT_CURRENCIES],
-    ai: {},
-    news: {},
-    memory: { enabled: true },
     targetAllocation: [],
   };
-}
-
-/**
- * Same contract as `normaliseAiProviderSettings`: trimmed, with blank and
- * non-string fields dropped so an unset key is always `undefined` rather than
- * `''`. Used on every write and by the v9 migration.
- */
-export function normaliseNewsProviderSettings(
-  news: INewsProviderSettings | undefined
-): INewsProviderSettings {
-  const source = (news ?? {}) as Record<string, unknown>;
-  const value = source.apiKey;
-  if (typeof value !== 'string') return {};
-  const trimmed = value.trim();
-  return trimmed === '' ? {} : { apiKey: trimmed };
-}
-
-/**
- * Same contract as the other normalisers: used on every write and by the v11
- * migration, so a row from either path has the same shape. A missing or
- * non-boolean flag reads as enabled, matching `defaultSettings`.
- */
-export function normaliseMemorySettings(memory: IMemorySettings | undefined): IMemorySettings {
-  const source = (memory ?? {}) as Record<string, unknown>;
-  return { enabled: source.enabled !== false };
 }
 
 /** Percent fields are stored to two decimals; anything finer is noise. */
@@ -171,8 +85,7 @@ function normalisePercent(value: unknown, max: number): number | undefined {
 /**
  * Keeps the entries that can be stored, drops the rest, and keeps one entry per
  * category. Used on every write and by the v8 migration, so a row from either
- * path has the same shape — the same contract `normaliseAiProviderSettings`
- * holds.
+ * path has the same shape.
  *
  * Deliberately not a validator: it does not reject a category outside
  * `AssetCategory`, because `IAsset.category` is a plain string and rejecting one
@@ -218,26 +131,4 @@ export function normaliseCurrencies(
 ): Currency[] {
   const codes = (currencies ?? []).map(code => code.toUpperCase());
   return Array.from(new Set([baseCurrency, ...codes]));
-}
-
-/**
- * Keeps only the string fields, trimmed, and drops the empty ones so an unset
- * field is always `undefined` rather than `''` — the two would otherwise mean
- * different things to preset resolution. Used on every write and by the v7
- * migration, so a row from either path has the same shape.
- */
-export function normaliseAiProviderSettings(
-  ai: IAiProviderSettings | undefined
-): IAiProviderSettings {
-  const source = (ai ?? {}) as Record<string, unknown>;
-  const normalised: IAiProviderSettings = {};
-
-  for (const field of ['presetId', 'baseUrl', 'apiKey', 'model'] as const) {
-    const value = source[field];
-    if (typeof value !== 'string') continue;
-    const trimmed = value.trim();
-    if (trimmed !== '') normalised[field] = trimmed;
-  }
-
-  return normalised;
 }

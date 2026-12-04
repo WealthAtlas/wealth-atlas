@@ -77,8 +77,7 @@ export function TargetAllocationSettingsView({
 
         {!hasSavedPolicy && (
           <Alert severity="info">
-            No target is set yet, so nothing can be called over- or under-weight — including by the
-            assistant, which will ask you for a target instead of assuming one.
+            No target is set yet, so nothing can be called over- or under-weight.
           </Alert>
         )}
 

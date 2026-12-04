@@ -43,7 +43,7 @@ describe('CALENDAR_DATE_FIELDS as a table', () => {
 
   it('ignores a table with no date-only columns', () => {
     const row: Record<string, unknown> = { createdAt: new Date('2026-06-15T18:45:00.000Z') };
-    normaliseCalendarDates('memories', row);
+    normaliseCalendarDates('decisions', row);
     expect((row.createdAt as Date).toISOString()).toBe('2026-06-15T18:45:00.000Z');
   });
 

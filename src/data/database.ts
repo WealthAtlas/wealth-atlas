@@ -4,7 +4,6 @@ import { IInvestment } from '../domain/entities/assets/Investment';
 import { ISIP } from '../domain/entities/assets/SIP';
 import { IExpense } from '../domain/entities/expenses/Expense';
 import { IDecisionEntry } from '../domain/entities/journal/DecisionEntry';
-import { IMemory } from '../domain/entities/memory/Memory';
 import { IAllocation } from '../domain/entities/goals/Allocation';
 import { IGoal } from '../domain/entities/goals/Goal';
 import { IEMI } from '../domain/entities/loans/EMI';
@@ -12,7 +11,6 @@ import { ILoan } from '../domain/entities/loans/Loan';
 import { IPayment } from '../domain/entities/loans/Payment';
 import { ICurrencyRate } from '../domain/entities/shared/CurrencyRate';
 import { ISettings } from '../domain/entities/shared/Settings';
-import { hydrateAiProviderSettings } from './llm/state';
 import { calendarDateModifications, normaliseCalendarDates } from './CalendarDateFields';
 import { AutoSyncService } from './sync/AutoSyncService';
 
@@ -29,7 +27,6 @@ export class WealthAtlasDB extends Dexie {
   settings!: Table<ISettings>;
   currencyRates!: Table<ICurrencyRate>;
   decisions!: Table<IDecisionEntry>;
-  memories!: Table<IMemory>;
 
   constructor() {
     super('WealthAtlasDB');
@@ -47,12 +44,10 @@ export class WealthAtlasDB extends Dexie {
    * versions ran has long since run on every device that was there for it, and a
    * handler kept only for a device nobody has is a handler nothing tests.
    *
-   * `deletions` is absent rather than dropped explicitly — a store not named
-   * here is one Dexie removes — because a tombstone only ever meant something to
-   * the row-level merge that no longer exists.
+   * `memories: null` drops the table of the removed assistant.
    */
   private setupSchema(): void {
-    this.version(13).stores({
+    this.version(14).stores({
       assets:
         '++id, name, description, category, currency, valueModel, interestRate, maturityDate, maturityAmount, manualValue, manualValueUpdatedAt, scriptValue, scriptValueUpdatedAt',
       investments: '++id, assetId, sipId, type, quantity, totalAmount, date',
@@ -66,7 +61,7 @@ export class WealthAtlasDB extends Dexie {
       settings: 'id',
       currencyRates: '++id, &code',
       decisions: '++id, createdAt, category, action, status',
-      memories: '++id',
+      memories: null,
     });
   }
 
@@ -91,7 +86,6 @@ export class WealthAtlasDB extends Dexie {
       this.settings,
       this.currencyRates,
       this.decisions,
-      this.memories,
     ] as unknown as Table<Record<string, unknown>>[];
 
     for (const table of tables) {
@@ -113,18 +107,7 @@ export class WealthAtlasDB extends Dexie {
 
   private setupAutoSync(): void {
     // Initialize auto-sync service when database is ready
-    this.on('ready', async () => {
-      // Hydration first, and deliberately before the change hooks are listening.
-      // Dexie holds every other query until this resolves, which is what lets the
-      // AI provider config be read synchronously everywhere else: any code that
-      // has seen a database row has, by then, a warm cache.
-      //
-      // It can also write — the one-time adoption of the pre-v7 localStorage keys
-      // — and that write must not schedule a push, or a device upgrading would
-      // race its own first pull and whichever won would decide whose provider
-      // config survived. `App` registers the hooks eagerly too, so suppressing is
-      // what settles it rather than the ordering here.
-      await AutoSyncService.withoutScheduling(() => hydrateAiProviderSettings());
+    this.on('ready', () => {
       AutoSyncService.startListening();
     });
   }
@@ -146,7 +129,6 @@ export const ALL_TABLES = [
   db.settings,
   db.currencyRates,
   db.decisions,
-  db.memories,
 ];
 
 /**
@@ -156,7 +138,22 @@ export const ALL_TABLES = [
  */
 export async function readAllTables(): Promise<Record<string, unknown[]>> {
   const rows = await Promise.all(ALL_TABLES.map(table => table.toArray()));
-  return Object.fromEntries(ALL_TABLES.map((table, index) => [table.name, rows[index]]));
+  const data = Object.fromEntries(
+    ALL_TABLES.map((table, index) => [table.name, rows[index] as unknown[]])
+  );
+  return { ...data, settings: data.settings.map(withoutRetiredSettings) };
+}
+
+/**
+ * Settings fields of the removed in-app AI. Rows written before still hold them,
+ * API keys included, and neither a backup file nor the cloud should carry them on.
+ */
+function withoutRetiredSettings(row: unknown): unknown {
+  const kept = { ...(row as Record<string, unknown>) };
+  delete kept.ai;
+  delete kept.news;
+  delete kept.memory;
+  return kept;
 }
 
 /**

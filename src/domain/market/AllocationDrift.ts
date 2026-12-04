@@ -7,15 +7,8 @@ import { round } from '../utils/Coercion';
 /**
  * How far the portfolio has drifted from the allocation the user intended.
  *
- * This is what a decision is measured from, and market news is not. "Equity is
- * cheap because of the war" is a story that argues in whichever direction it is
- * read; "equity is 52% of the portfolio against a 60% target, so it is 8 points
- * light" is a quantity, and it points the same way every time it is computed. A
- * drawdown says whether a gap is a discount or a broken thesis (see
- * `NavSeries`); the gap itself is what sizes the move. The assistant may argue
- * for going past the policy when the tools can actually demonstrate a regime —
- * chat prompt rule 8h — but a tilt is still stated as a distance from the
- * number this function computes, which is why it comes first.
+ * This is what a decision is measured from: "equity is 52% against a 60%
+ * target" is a quantity, and it points the same way every time it is computed.
  *
  * `action` names the *direction* of the gap, not the remedy. An overweight
  * category is usually overweight because it rose, and pointing new contributions

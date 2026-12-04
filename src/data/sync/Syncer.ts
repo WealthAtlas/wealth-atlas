@@ -3,7 +3,6 @@ import { readAllTables, replaceAllTables, withTransaction } from '../database';
 
 import { rehydrateSnapshotDates } from '../rehydrateDates';
 
-import { hydrateAiProviderSettings } from '../llm/state';
 import { emitDatabaseReplaced } from '../databaseEvents';
 import { buildSyncApiUrl } from './config';
 import {
@@ -99,7 +98,7 @@ async function fetchRemoteVersion(keyId: string): Promise<number | undefined> {
  * the number is still for is the one direction that cannot be shrugged off, and
  * that is the check below.
  */
-const SNAPSHOT_VERSION = 18;
+const SNAPSHOT_VERSION = 19;
 
 function getSchemaVersion(): number {
   return SNAPSHOT_VERSION;
@@ -236,11 +235,6 @@ async function importSnapshot(incoming: Snapshot): Promise<void> {
   // nothing left to disagree about.
   clearPendingChange();
   clearSyncConflict();
-
-  // The pulled row carries the AI provider configuration, and it is read from a
-  // synchronous cache — refill it or this device keeps talking to the provider
-  // the snapshot just replaced.
-  await hydrateAiProviderSettings();
 
   // Views hold what they read on mount, so without this the pull is invisible
   // until the user navigates away and back.

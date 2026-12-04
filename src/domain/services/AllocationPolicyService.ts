@@ -16,8 +16,8 @@ import { AssetService } from './AssetService';
  * list — no new table to register.
  *
  * Writes are validated and rejected, not silently corrected. A target set that
- * adds up to 130% would make every drift figure wrong, and the assistant would
- * then quote those figures as fact.
+ * adds up to 130% would make every drift figure wrong, and the app would
+ * then show those figures as fact.
  */
 export class AllocationPolicyService {
   private readonly settingsRepository: SettingsRepository;

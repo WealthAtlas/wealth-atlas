@@ -26,7 +26,7 @@ import { utcDay } from '@/domain/utils/DateUtils';
  *   `currencyRates.manualUpdatedAt` / `scriptUpdatedAt` drive "is this value
  *   stale?" checks against a one-day threshold (`Asset.isScriptValueStale`), so
  *   the time of day is the content.
- * - `goals.createdAt`, `decisions.createdAt` / `reviewedAt`, `memories.createdAt`
+ * - `goals.createdAt`, `decisions.createdAt` / `reviewedAt`
  *   record when something happened rather than which day it is *for*.
  */
 export const CALENDAR_DATE_FIELDS: Record<string, readonly string[]> = {

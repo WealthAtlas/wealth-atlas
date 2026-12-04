@@ -3,8 +3,7 @@
 Loaded when working in this directory. Project-wide rules are in the root `CLAUDE.md`.
 
 `AllocationDrift.ts` is the piece that *does* size a decision — actual share against intended share,
-with a tolerance band — and it is what `getAllocationDrift` answers from. Drift is what a decision is
-measured from; a drawdown only says whether a gap is a cheaper entry or a thesis that changed.
+with a tolerance band. The dashboard drift card is built from it.
 
 The policy itself is `ISettings.targetAllocation` (`ICategoryTarget[]`, schema v8), a field on the
 settings singleton rather than a table: the shares only mean anything as a set, so they are read and

@@ -2,7 +2,6 @@ import {
   AccountBalance,
   CreditCard,
   Dashboard,
-  FileUpload,
   Flag,
   MenuBook,
   Receipt,
@@ -55,13 +54,6 @@ export const NAV_ITEMS: NavItem[] = [
     primaryOnMobile: false,
   },
   {
-    path: '/import',
-    label: 'Import statement',
-    icon: FileUpload,
-    group: 'Tools',
-    primaryOnMobile: false,
-  },
-  {
     path: '/settings',
     label: 'Settings',
     icon: Settings,
@@ -80,8 +72,6 @@ export function navItemFor(pathname: string): NavItem {
 export const SETTINGS_SECTIONS = [
   { id: 'currency', label: 'Currencies' },
   { id: 'allocation', label: 'Target allocation' },
-  { id: 'ai', label: 'AI provider' },
-  { id: 'memory', label: 'Assistant memory' },
   { id: 'sync', label: 'Sync' },
   { id: 'backup', label: 'Backup' },
 ] as const;

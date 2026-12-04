@@ -76,7 +76,7 @@ export class LoanService {
     return loan && this.toLoan(loan);
   }
 
-  // Takes ILoan rather than Loan so non-UI callers (the AI importer) can pass
+  // Takes ILoan rather than Loan so non-UI callers can pass
   // plain data; a Loan instance still satisfies it.
   async createLoan(loan: ILoan): Promise<Loan> {
     return this.loanRepository.create(loan).then(createdLoan => {

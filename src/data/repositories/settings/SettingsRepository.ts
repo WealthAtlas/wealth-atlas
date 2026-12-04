@@ -15,7 +15,7 @@ export class SettingsRepository {
   /**
    * Changes some fields and keeps the rest, reading and writing in one
    * transaction: a read here and a write later loses whatever another writer
-   * (the memory curator, a sync pull) saved in between.
+   * (a sync pull, say) saved in between.
    */
   public async patch(changes: Partial<Omit<ISettings, 'id'>>): Promise<ISettings> {
     return db.transaction('rw', db.settings, async () =>

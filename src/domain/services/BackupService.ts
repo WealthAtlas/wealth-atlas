@@ -1,8 +1,6 @@
-import { db as database, readAllTables, replaceAllTables, withTransaction } from '@/data/database';
+import { readAllTables, replaceAllTables, withTransaction } from '@/data/database';
 import { rehydrateSnapshotDates } from '@/data/rehydrateDates';
-import { IMemory } from '@/domain/entities/memory/Memory';
 import { emitDatabaseReplaced } from '@/data/databaseEvents';
-import { hydrateAiProviderSettings } from '@/data/llm/state';
 import { AutoSyncService } from '@/data/sync/AutoSyncService';
 import { IAsset } from '@/domain/entities/assets/Asset';
 import { IInvestment } from '@/domain/entities/assets/Investment';
@@ -15,7 +13,7 @@ import { ILoan } from '@/domain/entities/loans/Loan';
 import { IPayment } from '@/domain/entities/loans/Payment';
 import { IDecisionEntry } from '@/domain/entities/journal/DecisionEntry';
 import { ICurrencyRate } from '@/domain/entities/shared/CurrencyRate';
-import { ISettings, SETTINGS_ID } from '@/domain/entities/shared/Settings';
+import { ISettings } from '@/domain/entities/shared/Settings';
 import { Logger } from '../utils/Logger';
 
 export interface BackupData {
@@ -36,7 +34,6 @@ export interface BackupData {
     currencyRates?: ICurrencyRate[];
     /** Added in 2.6.0; absent from older files, which restore an empty journal. */
     decisions?: IDecisionEntry[];
-    memories?: IMemory[];
   };
 }
 
@@ -48,13 +45,8 @@ export class BackupService {
    * since reads as absent, which is what the defaults are for, and a field
    * removed since is one nothing reads. Only the other direction is refused —
    * see `upgradeBackupData`.
-   *
-   * Two fields never travel in it. `settings.ai.apiKey` and `settings.news.apiKey`
-   * are stripped on export, because unlike the sync snapshot this file is
-   * plaintext on the user's disk, and the key already on the device is carried
-   * over on restore.
    */
-  private static readonly BACKUP_VERSION = '2.9.0';
+  private static readonly BACKUP_VERSION = '3.0.0';
 
   /**
    * Export all data from the database as a JSON string
@@ -88,11 +80,6 @@ export class BackupService {
       // gave us back into real Dates before they hit IndexedDB.
       this.upgradeBackupData(backupData);
 
-      // The file carries no API key, so the one on this device is the only one
-      // there is. Decided before the wipe, while it can still be read.
-      await this.carryOverApiKey(backupData);
-      await this.carryOverNewsApiKey(backupData);
-
       // Suppressed so the restore does not arm a push per row: a whole database
       // arriving one `bulkAdd` at a time would otherwise fire the debounced push
       // repeatedly while the store is still half-written. The restored rows
@@ -106,9 +93,6 @@ export class BackupService {
         })
       );
 
-      // The restored row is read from a synchronous cache; refill it so AI
-      // import and the assistant see the endpoint that was just restored.
-      await hydrateAiProviderSettings();
       emitDatabaseReplaced();
 
       Logger.info('Data import completed successfully');
@@ -224,7 +208,7 @@ export class BackupService {
       throw new Error(`Unrecognised backup version "${backupData.version}"`);
     }
 
-    if (majorVersion > 2) {
+    if (majorVersion > 3) {
       throw new Error(
         `Backup was created by a newer version of Wealth Atlas (${backupData.version}). ` +
           'Update this device before restoring.'
@@ -234,68 +218,14 @@ export class BackupService {
     rehydrateSnapshotDates(backupData.data as unknown as Record<string, Record<string, unknown>[]>);
   }
 
-  /**
-   * The export strips the API key, so a restore would otherwise leave the user
-   * with an endpoint and no credential. The key on this device fills the gap —
-   * but only when the file points at the same provider. Pairing a key with
-   * whatever endpoint the file happens to name would send an OpenRouter key to
-   * OpenAI, so a restore that changes provider deliberately asks for a new key.
-   */
-  private static async carryOverApiKey(backupData: BackupData): Promise<void> {
-    const incoming = backupData.data.settings?.find(row => row.id === SETTINGS_ID);
-    if (!incoming || incoming.ai?.apiKey) return;
-
-    const current = await database.settings.get(SETTINGS_ID);
-    const key = current?.ai?.apiKey;
-    if (!key) return;
-
-    const samePreset =
-      (incoming.ai?.presetId ?? undefined) === (current?.ai?.presetId ?? undefined);
-    const sameBaseUrl = (incoming.ai?.baseUrl ?? undefined) === (current?.ai?.baseUrl ?? undefined);
-    if (!samePreset || !sameBaseUrl) {
-      Logger.info('Backup names a different AI provider; the stored API key was not carried over');
-      return;
-    }
-
-    incoming.ai = { ...incoming.ai, apiKey: key };
-  }
-
-  /**
-   * The news key is carried over unconditionally, unlike the AI one. There is no
-   * endpoint to disagree with — the provider and its topic vocabulary are fixed
-   * in code — so the only question is whether the file left a gap for the
-   * device's key to fill.
-   */
-  private static async carryOverNewsApiKey(backupData: BackupData): Promise<void> {
-    const incoming = backupData.data.settings?.find(row => row.id === SETTINGS_ID);
-    if (!incoming || incoming.news?.apiKey) return;
-
-    const key = (await database.settings.get(SETTINGS_ID))?.news?.apiKey;
-    if (!key) return;
-
-    incoming.news = { ...incoming.news, apiKey: key };
-  }
-
-  /** Writes rows as a restorable backup file, with the API keys stripped out. */
+  /** Writes rows as a restorable backup file. */
   private static toBackupFile(data: BackupData['data']): string {
     const backupData: BackupData = {
       version: this.BACKUP_VERSION,
       timestamp: new Date().toISOString(),
-      data: {
-        ...data,
-        settings: data.settings?.map(row => this.withoutApiKey(row)),
-      },
+      data,
     };
     return JSON.stringify(backupData, null, 2);
-  }
-
-  /** Keys never go into the backup file: it is plaintext on the user's disk. */
-  private static withoutApiKey(settings: ISettings): ISettings {
-    const ai = { ...(settings.ai ?? {}) };
-    delete ai.apiKey;
-    const news = { ...(settings.news ?? {}) };
-    delete news.apiKey;
-    return { ...settings, ai, news };
   }
 
   /**

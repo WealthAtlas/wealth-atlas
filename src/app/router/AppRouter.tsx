@@ -5,7 +5,6 @@ import { AssetsContainer } from '../containers/assets/AssetsContainer';
 import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
 import { ExpensesContainer } from '../containers/expense/ExpensesContainer';
 import { GoalsContainer } from '../containers/goal/GoalsContainer';
-import { ImportContainer } from '../containers/import/ImportContainer';
 import { DecisionJournalContainer } from '../containers/journal/DecisionJournalContainer';
 import { LoanDetailContainer } from '../containers/loan/LoanDetailContainer';
 import { LoansContainer } from '../containers/loan/LoansContainer';
@@ -28,7 +27,6 @@ export function AppRouter() {
           <Route path="loans/:id" element={<LoanDetailContainer />} />
           <Route path="goals" element={<GoalsContainer />} />
           <Route path="journal" element={<DecisionJournalContainer />} />
-          <Route path="import" element={<ImportContainer />} />
           <Route path="settings" element={<SettingsContainer />} />
           <Route path="settings/:section" element={<SettingsContainer />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
