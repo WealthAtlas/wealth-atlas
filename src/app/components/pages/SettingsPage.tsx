@@ -31,6 +31,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { ClaudeSettingsContainer } from '@/app/containers/settings/ClaudeSettingsContainer';
 import { CurrencySettingsContainer } from '@/app/containers/settings/CurrencySettingsContainer';
 import { TargetAllocationSettingsContainer } from '@/app/containers/settings/TargetAllocationSettingsContainer';
 import { useState } from 'react';
@@ -352,6 +353,7 @@ export function SettingsPage(props: SettingsPageProps) {
             </Paper>
           )}
           {props.section === 'currency' && <CurrencySettingsContainer />}
+          {props.section === 'claude' && <ClaudeSettingsContainer />}
           {props.section === 'allocation' && <TargetAllocationSettingsContainer />}
           {props.section === 'backup' && (
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>

@@ -74,6 +74,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'allocation', label: 'Target allocation' },
   { id: 'sync', label: 'Sync' },
   { id: 'backup', label: 'Backup' },
+  { id: 'claude', label: 'Claude' },
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];

@@ -1,3 +1,4 @@
+import { BridgeConnectionService } from '@/domain/services/BridgeConnectionService';
 import { AutoSyncService } from '@/data/sync/AutoSyncService';
 import { SyncService } from '@/data/sync/Syncer';
 import { AssetService } from '@/domain/services/AssetService';
@@ -55,6 +56,10 @@ export default function App() {
         void new AssetService()
           .updateValues()
           .catch(error => Logger.warn('Could not refresh the value scripts:', error));
+
+        // After the pull and the conversions, so Claude never reads or edits a
+        // database the startup is still catching up.
+        new BridgeConnectionService().start();
       } catch (error) {
         Logger.error('Failed to initialize app:', error);
       }
