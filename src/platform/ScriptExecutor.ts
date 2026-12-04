@@ -9,6 +9,43 @@ const scriptExecutionCache = new Map<string, CacheEntry>();
 // Default cache TTL (Time To Live) in milliseconds (5 minutes)
 const DEFAULT_CACHE_TTL = 5 * 60 * 1000;
 
+/**
+ * When each script text last failed, kept across reloads: a broken script would
+ * otherwise hit someone's API on every launch. Keyed by the text, so a rewritten
+ * script is tried at once. Device-local, never synced.
+ */
+const FAILURES_KEY = 'scripts.failedAt.v1';
+const RETRY_AFTER_FAILURE_MS = 60 * 60 * 1000;
+
+function readFailures(): Record<string, number> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(FAILURES_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function recordFailure(script: string, failedAt: number | undefined): void {
+  const now = Date.now();
+  const kept = Object.fromEntries(
+    Object.entries(readFailures()).filter(([, at]) => now - at < RETRY_AFTER_FAILURE_MS)
+  );
+  if (failedAt === undefined) delete kept[script];
+  else kept[script] = failedAt;
+  try {
+    localStorage.setItem(FAILURES_KEY, JSON.stringify(kept));
+  } catch {
+    // A full or blocked store costs the throttle, not the run.
+  }
+}
+
+/** Whether this exact script failed within the last hour; callers skip it until then. */
+export function recentlyFailed(script: string): boolean {
+  const at = readFailures()[script];
+  return typeof at === 'number' && at <= Date.now() && Date.now() - at < RETRY_AFTER_FAILURE_MS;
+}
+
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
@@ -100,10 +137,12 @@ export async function executeValueScript(scriptCode: string): Promise<number> {
       value,
       timestamp: Date.now(),
     });
+    if (recentlyFailed(scriptCode)) recordFailure(scriptCode, undefined);
 
     return value;
   } catch (error) {
     console.error('Error executing asset value script:', error);
+    recordFailure(scriptCode, Date.now());
     throw error;
   }
 }

@@ -127,12 +127,8 @@ export class Asset implements IAsset {
   }
 
   public getProfitLoss(): number | undefined {
-    if (!this.getValue()) return undefined;
-
-    const totalInvested = this.getTotalInvestedAmount();
-    const currentTotalValue = this.getValue()!;
-
-    return currentTotalValue - totalInvested;
+    const value = this.getValue();
+    return value === undefined ? undefined : value - this.getTotalInvestedAmount();
   }
 
   public getValue(): number | undefined {
@@ -174,22 +170,8 @@ export class Asset implements IAsset {
     switch (this.valueModel) {
       case ValueModel.MARKET_BASED: {
         const investments = this.getInvestments(date, includeFutureInvestments);
-        // Nothing to fit a rate to and nothing to grow, so the recorded value is
-        // the whole story. Going through the solver anyway returned 0 — it has
-        // no transactions to discount — which reported an asset with a perfectly
-        // good price on it as worthless, and dragged the portfolio total down
-        // with it. An asset whose units are all held elsewhere is exactly this
-        // case: it never records a transaction, at any date.
-        //
-        // An asset that does record transactions but whose first one falls
-        // after `date` is a different question: nothing was held yet on that
-        // date, so the value on it is zero. Falling through to
-        // `getMarketValue()` here priced it at *today's* holdings and *today's*
-        // script value instead — every date before an asset's first recorded
-        // purchase showed it already fully bought at today's price, which is
-        // what turned a brand-new holding into a multi-year, multi-crore step
-        // in the investment timeline chart the moment its first transaction
-        // landed.
+        // No transactions at all: the recorded value is the whole story. Some, but
+        // none yet by `date`: nothing was held then, so 0 (not today's value).
         if (this.investments.length === 0) return this.getMarketValue();
         if (investments.length === 0) return 0;
 
@@ -202,13 +184,7 @@ export class Asset implements IAsset {
         );
       }
       case ValueModel.FIXED_INCOME: {
-        // Maturity stops the interest, not the money. Growth is therefore
-        // capped at the maturity date, but a deposit made after it is still
-        // held — it is added at face value rather than dropped, because the
-        // alternative is an asset that counts the money as invested and values
-        // it at nothing for ever. Face value claims no return we cannot justify:
-        // a matured deposit earns nothing further, and what a later one earns
-        // is not something this asset records.
+        // Growth stops at maturity; money added after it counts at face value.
         const fixedIncomeEffectiveDate =
           this.maturityDate && date > this.maturityDate ? this.maturityDate : date;
         const grown = IRRCalculator.getInstance().calculateFutureValueOnIRR(
@@ -310,17 +286,17 @@ export class Asset implements IAsset {
   private solveIRR(): number | undefined {
     switch (this.valueModel) {
       case ValueModel.MARKET_BASED: {
-        // The fit may only see the money the recorded value actually measured.
-        // A value noted in June cannot account for a deposit made in December,
-        // so including later transactions asks for the rate at which the older,
-        // smaller figure equals the larger one — and the solver answers -100%,
-        // which zeroes the asset for every date. That is not a rounding error:
-        // an asset whose value was recorded once and then added to would read as
-        // worthless while its money still counted as invested.
+        // No price yet: valued at cost. Worth 0 while still held: a total loss.
+        // (Sold in full is also 0, but the sells carry the return.)
+        const value = this.getMarketValue();
+        if (value === undefined) return 0;
+        if (value === 0 && this.getCurrentHoldings() !== 0) return -100;
+        // Only the money the recorded value measured: a later deposit would make
+        // the older, smaller value fit at -100% and zero the asset.
         const valuedOn = this.getMarketValueDate() ?? new Date();
         return IRRCalculator.getInstance().calculateIRR({
           transactions: this.cashFlows(valuedOn, false),
-          value: this.getMarketValue() ?? 0,
+          value,
           valueUpdatedOn: valuedOn,
         });
       }

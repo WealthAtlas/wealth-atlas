@@ -16,14 +16,12 @@ import {
   Button,
   Card,
   CardContent,
-  FormControlLabel,
   IconButton,
   List,
   ListItemButton,
   ListItemText,
   Paper,
   Stack,
-  Switch,
   Tab,
   Tabs,
   TextField,
@@ -34,27 +32,24 @@ import {
 import { ReactNode, useState } from 'react';
 import { PageShell } from '@/ui/PageShell';
 import { SETTINGS_SECTIONS, SettingsSection } from './settingsSections';
-import type { SyncConflict, SyncOverwrite } from '@/platform/sync/conflict';
+import type { SyncConflict } from '@/platform/sync/conflict';
 import { Logger } from '@/shared/Logger';
 
 export interface SettingsPageProps {
   // Sync status
   keyId?: string;
   lastSyncAt?: string;
-  autoSyncEnabled?: boolean;
   /** A refused sync waiting on the user. The only thing that clears it. */
   conflict?: SyncConflict;
-  /** A push that replaced another device's work. A report, not a question. */
-  overwrite?: SyncOverwrite;
   /** Why pushes are being refused for size. */
   tooLarge?: string;
+  /** Linked with no stored passphrase, so nothing syncs until it is linked again. */
+  needsRelink?: boolean;
   // Handlers
   onSetup: (passphrase: string) => void;
   onLink: (keyId: string, passphrase: string) => void;
   onUnlink: () => void;
-  onToggleAutoSync?: (enabled: boolean) => void;
   onResolveConflict: (resolution: 'keep-local' | 'take-remote') => void;
-  onDismissOverwrite: () => void;
   onExportData: () => void;
   onImportData: (file: File) => void;
   section: SettingsSection;
@@ -116,7 +111,7 @@ export function SettingsPage(props: SettingsPageProps) {
         <SettingsSectionNav
           section={props.section}
           onSectionChange={props.onSectionChange}
-          syncNeedsAttention={Boolean(props.conflict || props.overwrite || props.tooLarge)}
+          syncNeedsAttention={Boolean(props.conflict || props.tooLarge)}
         />
         <Box sx={{ maxWidth: 760, minWidth: 0 }}>
           {props.section === 'sync' && (
@@ -179,20 +174,13 @@ export function SettingsPage(props: SettingsPageProps) {
                       </Alert>
                     )}
 
-                    {/*
-                  A report rather than a question: the cloud already holds this
-                  device's copy and there is nothing here to choose. What it buys
-                  is the chance to rescue the other device before it pulls.
-                */}
-                    {props.overwrite && (
-                      <Alert severity="error" onClose={props.onDismissOverwrite}>
-                        <AlertTitle>Another device saved at the same moment</AlertTitle>
+                    {props.needsRelink && (
+                      <Alert severity="error">
+                        <AlertTitle>This device has stopped syncing</AlertTitle>
                         <Typography variant="body2">
-                          Two devices published at once and the cloud took both writes, so one of
-                          the two copies is gone. Which one is not knowable from here. Open Wealth
-                          Atlas on your other device and export a backup <strong>before</strong> it
-                          syncs — if its copy is the one that was replaced, that export is all there
-                          is.
+                          Auto-sync was switched off here, so the passphrase was not kept. Export
+                          Data first if this device has changes the others lack, then Disconnect and
+                          connect to your existing data again.
                         </Typography>
                       </Alert>
                     )}
@@ -235,27 +223,11 @@ export function SettingsPage(props: SettingsPageProps) {
                       </Alert>
                     )}
 
-                    {/*
-                  The only sync control there is. Opening the app pulls and every
-                  edit publishes, so there is nothing left for a Push or a Pull
-                  button to do that this switch does not already govern.
-                */}
-                    <Stack spacing={0.5}>
-                      <FormControlLabel
-                        control={
-                          <Switch
-                            checked={props.autoSyncEnabled ?? false}
-                            onChange={e => props.onToggleAutoSync?.(e.target.checked)}
-                          />
-                        }
-                        label="Keep this device in sync automatically"
-                      />
-                      <Typography variant="caption" color="text.secondary">
-                        Pulls when the app opens and publishes a few seconds after each edit. If
-                        another device has saved in the meantime, sync stops and asks which copy to
-                        keep rather than replacing either one.
-                      </Typography>
-                    </Stack>
+                    <Typography variant="caption" color="text.secondary">
+                      Pulls when the app opens and publishes a few seconds after each edit. If
+                      another device has saved in the meantime, sync stops and asks which copy to
+                      keep rather than replacing either one.
+                    </Typography>
 
                     <Button
                       color="error"

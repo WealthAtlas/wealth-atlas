@@ -4,19 +4,9 @@ import App from './app/App';
 const rootElement = document.getElementById('root')!;
 
 /**
- * The last resort, and the only one that works when nothing else got the chance
- * to.
- *
- * `AppFailureBoundary` covers everything React can see, but it can only run if
- * React ran — and the failure that started all of this could not be caught by
- * any component: a PWA serving a precached build whose chunks the server no
- * longer has, or a module that throws while evaluating, both leave the page
- * blank before a single component mounts. A blank page says nothing, so the only
- * remedy a user can find alone is to clear the site storage, which is where
- * every record they own is kept.
- *
- * So this is deliberately built out of nothing: no imports, no framework, no
- * theme. It only has to put one sentence on the screen.
+ * The last resort, for failures before React mounts (a cached PWA build whose
+ * chunks are gone, a module that throws). Built from nothing so it always runs,
+ * and it tells the user not to clear site data, which is where their records live.
  */
 function showBootFailure(): void {
   // Anything already rendered is a better report than this one.

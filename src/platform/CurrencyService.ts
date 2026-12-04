@@ -7,25 +7,14 @@ import { CurrencyConfig } from '@/shared/CurrencyConfig';
 import { CurrencyRate } from '@/shared/CurrencyRate';
 import { ISettings, normaliseCurrencies } from '@/shared/Settings';
 import { Logger } from '@/shared/Logger';
-import { executeValueScript } from './ScriptExecutor';
+import { executeValueScript, recentlyFailed } from './ScriptExecutor';
+import { AutoSyncService } from './sync/AutoSyncService';
 
 /**
  * Owns the base currency and the exchange rates every cross-entity total is
- * reported through.
- *
- * Rates refresh on the same terms as an asset's value script: lazily, at most
- * once a day, and only written back when the number actually changed — a blind
- * daily write would push a fresh sync snapshot from every device for nothing.
+ * reported through. Rate scripts refresh like asset value scripts: at most once
+ * a day, the write suppressed from sync, a failure retried after an hour.
  */
-/**
- * When a script returns a rate that has not moved, nothing is written — so the
- * stored `scriptUpdatedAt` stays stale and the script would otherwise re-run on
- * every dashboard render. This session-scoped record holds it to one attempt per
- * currency per day without a write. It is deliberately not persisted: a fresh
- * app start re-checking an unchanged rate once is cheap.
- */
-const lastScriptAttemptAt = new Map<Currency, number>();
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 export class CurrencyService {
   private readonly settingsRepository: SettingsRepository;
@@ -145,11 +134,7 @@ export class CurrencyService {
   }
 
   private async updateRate(rate: CurrencyRate): Promise<void> {
-    if (!rate.needsScriptExecution()) return;
-
-    const lastAttempt = lastScriptAttemptAt.get(rate.code);
-    if (lastAttempt !== undefined && Date.now() - lastAttempt < ONE_DAY_MS) return;
-    lastScriptAttemptAt.set(rate.code, Date.now());
+    if (!rate.needsScriptExecution() || recentlyFailed(rate.script!)) return;
 
     try {
       const value = await executeValueScript(rate.script!);
@@ -157,15 +142,15 @@ export class CurrencyService {
         Logger.warn(`Rate script for ${rate.code} returned an unusable value, skipping update.`);
         return;
       }
-      // Only a changed rate is worth a write: every write wakes auto-sync.
-      if (value === rate.scriptPerUnitInBase) return;
-
+      // Stamped even when unchanged: the stamp is the once-a-day gate.
       Logger.info(`Updating script rate for ${rate.code} to ${value}`);
-      await this.currencyRateRepository.save({
-        ...rate,
-        scriptPerUnitInBase: value,
-        scriptUpdatedAt: new Date(),
-      });
+      // Automatic, like an asset's price refresh: it runs beside the startup pull,
+      // and claiming it as an edit makes that pull refuse with a conflict. Two
+      // columns only, so a pull or an edit made while the script ran survives;
+      // a row deleted meanwhile (base currency changed) stays deleted.
+      await AutoSyncService.withoutScheduling(() =>
+        this.currencyRateRepository.updateScriptRate(rate.code, value, new Date())
+      );
     } catch (error) {
       Logger.warn(`Failed to update script rate for ${rate.code}:`, error);
     }

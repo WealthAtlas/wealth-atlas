@@ -27,21 +27,12 @@ vi.mock("@aws-sdk/lib-dynamodb", () => {
     }
     if (!holds(input)) throw fail("ConditionalCheckFailedException");
     if (type === "put") table.set(input.Item.keyId, input.Item);
-    if (type === "delete") table.delete(input.Key.keyId);
-    if (type === "update") {
-      const { keyId, version } = table.get(input.Key.keyId);
-      const next = { keyId, version: version + 1, updatedAt: input.ExpressionAttributeValues[":updatedAt"] };
-      table.set(keyId, next);
-      return { Attributes: next };
-    }
     return {};
   };
   return {
     DynamoDBDocumentClient: { from: () => ({ send }) },
     PutCommand: command("put"),
     GetCommand: command("get"),
-    UpdateCommand: command("update"),
-    DeleteCommand: command("delete"),
     TransactWriteCommand: command("transact"),
   };
 });
@@ -58,11 +49,10 @@ const get = (keyId: string) => call("GET", "/data/{keyId}", keyId);
 describe("sync handler", () => {
   beforeEach(() => table.clear());
 
-  it("creates, reads and deletes a dataset", async () => {
+  it("creates and reads a dataset", async () => {
     const keyId = await create();
     expect((await get(keyId)).body).toMatchObject({ version: 1, payload: "first" });
-    expect((await call("DELETE", "/data/{keyId}", keyId)).status).toBe(200);
-    expect((await get(keyId)).status).toBe(404);
+    expect((await get("missing")).status).toBe(404);
   });
 
   it("refuses a stale write and stores nothing from it", async () => {
@@ -72,15 +62,14 @@ describe("sync handler", () => {
     expect((await get(keyId)).body).toMatchObject({ version: 2, payload: "second" });
   });
 
-  it("still accepts a write with no expectedVersion", async () => {
+  it("refuses a write that does not name the version it replaces", async () => {
     const keyId = await create();
-    expect((await put(keyId, { payload: "legacy" })).body.version).toBe(2);
-    expect((await call("GET", "/data/{keyId}/version", keyId)).body.version).toBe(2);
+    expect((await put(keyId, { payload: "blind" })).status).toBe(400);
+    expect((await get(keyId)).body).toMatchObject({ version: 1, payload: "first" });
   });
 
   it("rejects bad input and unknown keys", async () => {
     expect((await call("POST", "/data", undefined, {})).status).toBe(400);
-    expect((await put("missing", { payload: "x" })).status).toBe(404);
     expect((await put("missing", { payload: "x", expectedVersion: 1 })).status).toBe(404);
   });
 });

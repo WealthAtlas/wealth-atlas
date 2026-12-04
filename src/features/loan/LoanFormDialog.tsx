@@ -6,6 +6,7 @@ import { ILoan } from './Loan';
 import { Save } from '@mui/icons-material';
 import { FormControl, Grid, InputLabel, MenuItem, Select, TextField } from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';
+import { AmountField } from '@/ui/AmountField';
 
 export interface LoanFormDialogProps {
   open: boolean;
@@ -30,14 +31,6 @@ export function LoanFormDialog({
   onLoanChange,
 }: LoanFormDialogProps) {
   const isFormValid = isValid(validateLoan(loan));
-
-  const handlePrincipalAmountChange = (value: string) => {
-    const numericValue = UIUtils.parseFormattedNumber(value);
-    onLoanChange({
-      ...loan,
-      principalAmount: numericValue,
-    });
-  };
 
   return (
     <FormDialog
@@ -75,12 +68,11 @@ export function LoanFormDialog({
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField
+          <AmountField
             label="Principal Amount"
-            value={UIUtils.formatNumberInput(loan.principalAmount.toString(), loan.currency)}
-            onChange={e => handlePrincipalAmountChange(e.target.value)}
-            fullWidth
-            required
+            value={loan.principalAmount}
+            currency={loan.currency}
+            onValueChange={principalAmount => onLoanChange({ ...loan, principalAmount })}
             error={loan.principalAmount <= 0}
             helperText={loan.principalAmount <= 0 ? 'Principal amount must be greater than 0' : ''}
           />

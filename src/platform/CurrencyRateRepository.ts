@@ -19,6 +19,17 @@ export class CurrencyRateRepository {
     return { ...row, id };
   }
 
+  /**
+   * The two script columns only, found by code: the row may have been edited or
+   * replaced by a pull (with other ids) while the script ran.
+   */
+  public async updateScriptRate(code: Currency, value: number, updatedAt: Date): Promise<void> {
+    await db.currencyRates
+      .where('code')
+      .equals(code)
+      .modify({ scriptPerUnitInBase: value, scriptUpdatedAt: updatedAt });
+  }
+
   public async delete(id: number): Promise<void> {
     await db.currencyRates.delete(id);
   }

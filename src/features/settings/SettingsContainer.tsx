@@ -37,31 +37,18 @@ export function SettingsContainer() {
     [notify]
   );
 
-  const onSetup = useCallback(
-    (pass: string) => wrap(() => SyncService.setupSync(pass, true)), // Auto-sync is always enabled
-    [wrap]
-  );
+  const onSetup = useCallback((pass: string) => wrap(() => SyncService.setupSync(pass)), [wrap]);
   const onLink = useCallback(
-    (keyId: string, pass: string) => wrap(() => SyncService.linkSync(keyId, pass, true)), // Auto-sync is always enabled
+    (keyId: string, pass: string) => wrap(() => SyncService.linkSync(keyId, pass)),
     [wrap]
   );
   const onUnlink = useCallback(() => wrap(() => SyncService.unlink()), [wrap]);
-
-  const onDismissOverwrite = useCallback(() => {
-    SyncService.dismissOverwrite();
-    setStatusVersion(v => v + 1);
-  }, []);
 
   const onResolveConflict = useCallback(
     (resolution: 'keep-local' | 'take-remote') =>
       wrap(() => SyncService.resolveConflict(resolution)),
     [wrap]
   );
-
-  const onToggleAutoSync = useCallback((enabled: boolean) => {
-    SyncService.setAutoSyncEnabled(enabled);
-    setStatusVersion(v => v + 1);
-  }, []);
 
   const onExportData = useCallback(async () => {
     try {
@@ -116,16 +103,13 @@ export function SettingsContainer() {
       }
       keyId={status.keyId}
       lastSyncAt={status.lastSyncAt}
-      autoSyncEnabled={status.autoSyncEnabled}
       conflict={status.conflict}
-      overwrite={status.overwrite}
       tooLarge={status.tooLarge}
+      needsRelink={status.needsRelink}
       onSetup={onSetup}
       onLink={onLink}
       onUnlink={onUnlink}
-      onToggleAutoSync={onToggleAutoSync}
       onResolveConflict={onResolveConflict}
-      onDismissOverwrite={onDismissOverwrite}
       onExportData={onExportData}
       onImportData={onImportData}
       section={section}

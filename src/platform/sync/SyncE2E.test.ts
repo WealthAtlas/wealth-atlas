@@ -27,12 +27,6 @@ let puts = 0;
  * from the outside any other way.
  */
 let insideThePushGap: (() => void) | undefined;
-/**
- * Whether the fake honours `expectedVersion`. Turned off to stand in for a
- * backend that predates the conditional write, or one rolled back to before it.
- */
-let backendHonoursExpectedVersion = true;
-
 vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
   requests++;
   const path = url.replace('https://sync.test', '');
@@ -67,24 +61,13 @@ vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       insideThePushGap = undefined;
       run();
     }
-    // The compare-and-swap the real handler now performs in one transaction: a
-    // write is accepted only from the version it names. A body without the field
-    // is an older client and keeps the original last-writer-wins behaviour.
-    if (
-      backendHonoursExpectedVersion &&
-      body.expectedVersion !== undefined &&
-      body.expectedVersion !== cloud.get(keyId)!.version
-    ) {
-      return {
-        ok: false,
-        status: 409,
-        text: async () => 'version mismatch',
-      };
+    // The real handler's compare-and-swap: a write lands only from the version it names.
+    if (!Number.isInteger(body.expectedVersion)) {
+      return { ok: false, status: 400, text: async () => 'expectedVersion is required' };
     }
-    // Unconditional, exactly like the real backend: it takes no expected
-    // version, which is why the compare-and-swap has to happen in the client.
-    // The version is the server's, and the client only ever stores what it is
-    // handed back — nothing on a device invents one.
+    if (body.expectedVersion !== cloud.get(keyId)!.version) {
+      return { ok: false, status: 409, text: async () => 'version mismatch' };
+    }
     const current = cloud.get(keyId)!;
     const next = {
       version: current.version + 1,
@@ -113,6 +96,7 @@ import { SyncService } from './Syncer';
 import { decryptJson, encryptJson, type CryptoMeta } from './crypto';
 import type { Snapshot } from './types';
 import { SyncConflictError } from './conflict';
+import { getPendingChangeSince, markPendingChange } from './state';
 import { ValueModel } from '@/features/wealth/ValueModel';
 import type { IAsset } from '@/features/wealth/Asset';
 import type { IExpense } from '@/features/expense/Expense';
@@ -207,7 +191,7 @@ async function expenseDescriptions(): Promise<string[]> {
 /** Sets up one device with sync, then returns a second device linked to it. */
 async function twoLinkedDevices(): Promise<{ keyId: string; deviceA: Device; deviceB: Device }> {
   await assets.create(asset('Shared gold'));
-  const { keyId } = await SyncService.setupSync(PASSPHRASE, true);
+  const { keyId } = await SyncService.setupSync(PASSPHRASE);
   const deviceA = await captureDevice();
 
   // A second device: empty store, no sync state, then linked to the same key.
@@ -215,7 +199,7 @@ async function twoLinkedDevices(): Promise<{ keyId: string; deviceA: Device; dev
     tables: Object.fromEntries(ALL_TABLES.map(t => [t.name, []])),
     state: new Map(),
   });
-  await SyncService.linkSync(keyId, PASSPHRASE, true);
+  await SyncService.linkSync(keyId, PASSPHRASE);
   const deviceB = await captureDevice();
 
   return { keyId, deviceA, deviceB };
@@ -226,7 +210,6 @@ beforeEach(async () => {
   requests = 0;
   puts = 0;
   insideThePushGap = undefined;
-  backendHonoursExpectedVersion = true;
   stored.clear();
   if (!db.isOpen()) await db.open();
   await db.transaction('rw', ALL_TABLES, async () => {
@@ -239,6 +222,34 @@ describe('linking a second device', () => {
     const { deviceB } = await twoLinkedDevices();
     await restoreDevice(deviceB);
     expect(await assetNames()).toEqual(['Shared gold']);
+  });
+});
+
+describe('a linked device', () => {
+  it('syncs on its own with the passphrase it was linked with', async () => {
+    const { deviceA, deviceB } = await twoLinkedDevices();
+    await restoreDevice(deviceA);
+    await expenses.create(expense('Lunch'));
+    await SyncService.push();
+
+    await restoreDevice(deviceB);
+    await SyncService.autoSync();
+
+    expect(await expenseDescriptions()).toEqual(['Lunch']);
+  });
+});
+
+describe('an edit made while a push is uploading', () => {
+  it('stays marked as unpushed, so a pull cannot erase it', async () => {
+    const { deviceA } = await twoLinkedDevices();
+    await restoreDevice(deviceA);
+    await expenses.create(expense('Lunch'));
+    // What the change hook does for an edit landing after the snapshot was read.
+    insideThePushGap = () => markPendingChange();
+
+    await SyncService.push();
+
+    expect(getPendingChangeSince()).toBeDefined();
   });
 });
 
@@ -459,53 +470,7 @@ describe('two pushes landing in the same moment', () => {
     // device wrote — so this is caught by `expectedVersion` alone.
     await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
 
-    // A question, not a report: nothing was overwritten, so there is nothing to
-    // warn about and the user is asked which copy to keep.
-    expect(SyncService.getStatus().overwrite).toBeUndefined();
     expect(SyncService.getStatus().conflict?.direction).toBe('push');
-  });
-
-  it('is still caught after the fact if the backend stops honouring the condition', async () => {
-    // The server's promise is made by a deployment, not by this code. An older
-    // backend, or one rolled back, quietly accepts every PUT again — and the
-    // version gap is the only thing that would notice.
-    const { keyId, deviceA } = await twoLinkedDevices();
-    backendHonoursExpectedVersion = false;
-
-    await restoreDevice(deviceA);
-    await expenses.create(expense('A work'));
-    anotherDevicePushesInTheGap(keyId);
-
-    await SyncService.push(PASSPHRASE);
-
-    // Based on v1, landed as v3: one write happened in between.
-    expect(SyncService.getStatus().overwrite).toMatchObject({ baseVersion: 1, resultVersion: 3 });
-    // A report, not a stop — this device is in step and keeps syncing.
-    expect(SyncService.getStatus().conflict).toBeUndefined();
-  });
-
-  it('says nothing about an ordinary push, which lands exactly one step on', async () => {
-    const { deviceA } = await twoLinkedDevices();
-
-    await restoreDevice(deviceA);
-    await expenses.create(expense('A work'));
-    await SyncService.push(PASSPHRASE);
-
-    expect(SyncService.getStatus().overwrite).toBeUndefined();
-  });
-
-  it('says nothing when the user forces a push to resolve a conflict', async () => {
-    // A forced push is expected not to line up — that is the user deliberately
-    // choosing this device — so reporting it would cry wolf every time.
-    const { deviceB } = await twoLinkedDevices();
-
-    await restoreDevice(deviceB);
-    await expenses.create(expense('B work'));
-    await SyncService.push(PASSPHRASE);
-
-    await restoreDevice(deviceB);
-    await SyncService.resolveConflict('keep-local', PASSPHRASE);
-    expect(SyncService.getStatus().overwrite).toBeUndefined();
   });
 });
 
@@ -595,7 +560,7 @@ describe('a snapshot from a build that is not this one', () => {
 
 describe('a database too large for the backend to store', () => {
   it('is refused before the write, said so, and cleared once it fits again', async () => {
-    await SyncService.setupSync(PASSPHRASE, true);
+    await SyncService.setupSync(PASSPHRASE);
     const noise = () => Array.from(crypto.getRandomValues(new Uint8Array(30_000)), String).join('');
     await AutoSyncService.withoutScheduling(async () => {
       for (let i = 0; i < 20; i++) await expenses.create(expense(noise()));

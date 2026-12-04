@@ -1,5 +1,5 @@
 import { Currency } from '@/shared/Currency';
-import { formatMoney, localeForCurrency } from '@/shared/MoneyFormat';
+import { formatMoney } from '@/shared/MoneyFormat';
 
 export class UIUtils {
   static formatMonth(month: Date): string {
@@ -25,24 +25,6 @@ export class UIUtils {
     return `${sign}${percentage.toFixed(2)}%`;
   }
 
-  public static formatNumberInput(value: string, currency: Currency): string {
-    // Remove any existing formatting and non-numeric characters except decimal point
-    const cleanValue = value.replace(/[^\d.]/g, '');
-    const numericValue = parseFloat(cleanValue);
-
-    if (isNaN(numericValue) || cleanValue === '') {
-      return '';
-    }
-
-    return numericValue.toLocaleString(localeForCurrency(currency));
-  }
-
-  public static parseFormattedNumber(formattedValue: string): number {
-    // Remove all formatting and parse as number
-    const cleanValue = formattedValue.replace(/[^\d.]/g, '');
-    return parseFloat(cleanValue) || 0;
-  }
-
   /**
    * Renders a calendar date. Pinned to UTC, and that is the whole point: the
    * stored value is UTC midnight, so formatting it in the browser's zone shows
@@ -50,9 +32,8 @@ export class UIUtils {
    * the card reads 31 Dec. `timeZone: 'UTC'` is what makes the date read back as
    * the one that was typed, on every device.
    *
-   * This is only for the date-only fields. A machine timestamp — `updatedAt`, a
-   * value-refresh stamp, a recovery copy's `takenAt` — is a real instant and is
-   * still shown in local time, because for those the time of day is the content.
+   * Only for date-only fields. A machine timestamp (`updatedAt`, a value-refresh
+   * stamp) is a real instant and is shown in local time.
    */
   public static formatDate(date: Date): string {
     return date.toLocaleDateString('en-IN', {

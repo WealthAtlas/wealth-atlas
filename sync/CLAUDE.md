@@ -21,15 +21,14 @@ id is an unguessable UUID and the payload is encrypted client-side, so the serve
 
 - **Two items per dataset**: `<keyId>` is the pointer `{version, updatedAt}`, `<keyId>#payload`
   the blob. `GET /data/{keyId}/version` reads only the pointer, because DynamoDB bills a read by
-  the stored item size — a projection would not make it cheap. Pre-split datasets (everything on
-  `<keyId>`) are still read, and migrated by their next PUT.
-- **`version` is a server-owned counter**, +1 per accepted write. Clients detect intervening
-  writes by counting, so never replace it with a timestamp or let a client set it.
-- **PUT with `expectedVersion`** writes pointer and blob in one `TransactWriteCommand`, conditional
-  on the stored version; a mismatch is **409** with the current `version`/`updatedAt` in the body,
-  which the client turns into a `SyncConflict`. **Without** it the write stays unconditional
-  last-writer-wins (two separate writes, pointer first) so older app builds keep working — that
-  path can leave pointer and blob on different versions, which only a later conditional PUT heals.
+  the stored item size — a projection would not make it cheap.
+- **`version` is a server-owned counter**, +1 per accepted write. Never replace it with a
+  timestamp or let a client set it.
+- **Every PUT names `expectedVersion`** (400 without it) and writes pointer and blob in one
+  `TransactWriteCommand`, conditional on the stored version; a mismatch is **409** with the
+  current `version`/`updatedAt` in the body, which the client turns into a `SyncConflict`.
+- **Deploy order:** the app first, then the backend. A backend that requires `expectedVersion`
+  refuses every push from an app build that does not send it.
 - Responses carry CORS headers on every route; new routes need their `options` event in
   `serverless.yml` too.
 - `package.patterns` is an allow-list (`dist/handler.js` only) so local files such as

@@ -2,7 +2,7 @@ import { Asset } from './Asset';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { ICategoryTarget } from '@/shared/Settings';
-import { round } from '@/shared/Coercion';
+import { round } from '@/shared/MoneyFormat';
 
 /**
  * How far the portfolio has drifted from the allocation the user intended.

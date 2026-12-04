@@ -30,18 +30,7 @@ export class WealthAtlasDB extends Dexie {
     this.setupAutoSync();
   }
 
-  /**
-   * One version, declared whole.
-   *
-   * Dexie diffs this against whatever the device actually holds, so a store left
-   * at an older version picks up the index changes on open and nothing else.
-   * There are no upgrade handlers on purpose: every transform the earlier
-   * versions ran has long since run on every device that was there for it, and a
-   * handler kept only for a device nobody has is a handler nothing tests.
-   *
-   * The tables, their indexes and the version live in `tables.ts`. A retired
-   * table is declared `null`, which makes Dexie drop it.
-   */
+  /** One version, declared whole; Dexie diffs it against the device. No upgrade handlers. */
   private setupSchema(): void {
     this.version(SCHEMA_VERSION).stores({
       ...Object.fromEntries(TABLE_NAMES.map(name => [name, TABLES[name].schema])),
@@ -49,13 +38,7 @@ export class WealthAtlasDB extends Dexie {
     });
   }
 
-  /**
-   * Truncates every calendar-day column on the way in, in one place.
-   *
-   * A repository cannot forget it here, and a new one cannot be written without
-   * it. `tables.ts` says which columns are days and which are instants, and
-   * why the distinction is load-bearing.
-   */
+  /** Truncates every calendar-day column on write, so no repository can forget. */
   private setupCalendarDates(): void {
     const tables = this.tables as Table<Record<string, unknown>>[];
 
@@ -66,10 +49,7 @@ export class WealthAtlasDB extends Dexie {
       table.hook('updating', modifications => {
         const mods = modifications as Record<string, unknown>;
         const days = calendarDateModifications(table.name, mods);
-        // Folded into `mods` as well as returned, so that `AutoSyncService`'s own
-        // `updating` hook judges the values that will actually be stored: a
-        // re-save of an already-clean row stays a no-op and arms no push, while
-        // one that genuinely normalises a legacy value counts as the change it is.
+        // Folded into `mods` too, so the sync hook's no-op check sees the stored values.
         Object.assign(mods, days);
         return days;
       });
@@ -77,7 +57,6 @@ export class WealthAtlasDB extends Dexie {
   }
 
   private setupAutoSync(): void {
-    // Initialize auto-sync service when database is ready
     this.on('ready', () => {
       AutoSyncService.startListening();
     });
@@ -89,11 +68,7 @@ export const db = new WealthAtlasDB();
 /** Every table, in dependency order. Used for whole-database transactions. */
 export const ALL_TABLES = TABLE_NAMES.map(name => db.table(name));
 
-/**
- * Every table's rows keyed by its name — the shape a sync snapshot and a backup
- * file both carry. Driven by `ALL_TABLES`, so a new table travels in both once
- * it is listed there.
- */
+/** Every table's rows keyed by name: the shape of a sync snapshot and a backup file. */
 export async function readAllTables(): Promise<Record<string, unknown[]>> {
   const rows = await Promise.all(ALL_TABLES.map(table => table.toArray()));
   const data = Object.fromEntries(
@@ -132,27 +107,10 @@ export async function replaceAllTables(
   }
 }
 
-/**
- * Why the store would not open.
- *
- * `stale-build` is the one that matters, and it is not a corruption: IndexedDB
- * refuses to open a database at a version higher than the code asks for, so it
- * means *this bundle is older than the data on this device*. A PWA makes that
- * ordinary rather than exotic — a service worker can serve a precached build for
- * as long as it likes, and one device updating before another is the whole
- * premise of syncing.
- */
+/** Why the store would not open. `stale-build`: this bundle is older than the data (a cached PWA build). */
 export type DatabaseOpenFailure = 'stale-build' | 'unavailable';
 
-/**
- * Opens the store, reporting why rather than throwing.
- *
- * Nothing used to ask. Dexie opens lazily on the first query, so a store that
- * cannot open surfaced as every screen failing at once with no explanation —
- * and the only remedy a user can find on their own is to clear the site's
- * storage, which is where all their records are. That is how a failure to
- * *read* became a permanent loss.
- */
+/** Opens the store, reporting why rather than throwing, so the shell can explain instead of failing blank. */
 export async function openDatabase(): Promise<DatabaseOpenFailure | undefined> {
   try {
     await db.open();
@@ -172,7 +130,7 @@ export async function readRow(table: string, id: unknown): Promise<unknown> {
 
 /**
  * Runs `fn` inside a single read-write transaction spanning every table, so a
- * multi-entity write (such as applying an import plan) is all-or-nothing.
+ * multi-entity write (such as a bridge batch) is all-or-nothing.
  */
 export function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
   return db.transaction('rw', ALL_TABLES, fn);

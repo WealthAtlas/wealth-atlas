@@ -10,21 +10,20 @@ describe('TABLES', () => {
   it('declares the schema the devices already hold', () => {
     const stores = Object.fromEntries(TABLE_NAMES.map(name => [name, TABLES[name].schema]));
     expect({ version: SCHEMA_VERSION, stores }).toEqual({
-      version: 14,
+      version: 15,
       stores: {
-        assets:
-          '++id, name, description, category, currency, valueModel, interestRate, maturityDate, maturityAmount, manualValue, manualValueUpdatedAt, scriptValue, scriptValueUpdatedAt',
-        investments: '++id, assetId, sipId, type, quantity, totalAmount, date',
-        sips: '++id, assetId, quantity, price, startDate, endDate, frequency, lastGeneratedDate',
-        expenses: '++id, amount, currency, date, category, isEssential, description',
-        loans: '++id, name, principalAmount, currency, startDate, description',
-        emis: '++id, loanId, name, amount, frequency, startDate, endDate, lastGeneratedDate',
-        payments: '++id, loanId, emiId, date, amount, description',
-        goals: '++id, name, targetAmount, maturityDate, inflationRate, currency, createdAt',
-        allocations: '++id, assetId, goalId, allocationPercentage',
+        assets: '++id',
+        investments: '++id, assetId, sipId',
+        sips: '++id, assetId',
+        expenses: '++id',
+        loans: '++id',
+        emis: '++id, loanId',
+        payments: '++id, loanId, emiId',
+        goals: '++id',
+        allocations: '++id, assetId, goalId',
         settings: 'id',
         currencyRates: '++id, &code',
-        decisions: '++id, createdAt, category, action, status',
+        decisions: '++id, createdAt',
       },
     });
   });

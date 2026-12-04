@@ -6,8 +6,7 @@ import {
 import { withTransaction } from '@/platform/database';
 import { emitDatabaseReplaced } from '@/platform/databaseEvents';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
-import { AssetRepository, hasEmbeddedCollections } from './AssetRepository';
-import { clearScriptFailure, recordScriptFailure, shouldAttemptScript } from './ScriptAttemptLog';
+import { AssetRepository } from './AssetRepository';
 import { InvestmentRepository } from './InvestmentRepository';
 import { AllocationRepository } from './AllocationRepository';
 import { SIPRepository } from './SIPRepository';
@@ -19,7 +18,7 @@ import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { mapWithConcurrency } from '@/shared/Concurrency';
 import { Logger } from '@/shared/Logger';
 import { processSchedules } from '@/platform/ScheduleProcessor';
-import { executeValueScript } from '@/platform/ScriptExecutor';
+import { executeValueScript, recentlyFailed } from '@/platform/ScriptExecutor';
 
 /**
  * Portfolio totals across assets that may each be in a different currency, so
@@ -77,13 +76,7 @@ export interface ScriptTestOutcome {
   error?: string;
 }
 
-/**
- * How many value scripts may be in flight at once.
- *
- * Modest for `FundSources`' reason: these are third-party APIs nobody here has
- * an agreement with, and a portfolio's scripts are often several against the
- * same host.
- */
+/** Value scripts in flight at once: modest, since they hit third-party APIs, often the same host. */
 const SCRIPT_CONCURRENCY = 6;
 
 export class AssetService {
@@ -110,22 +103,13 @@ export class AssetService {
   }
 
   /**
-   * A changed script discards the value the old one produced.
-   *
-   * Every caller hands back the whole row it was given, and the form carries
-   * `scriptValue` and `scriptValueUpdatedAt` through untouched. So changing the script — pointing it at a different scheme code,
-   * or fixing one that was broken — left yesterday's stamp in place, and
-   * `needsScriptExecution` then answered "no" for up to a day: the asset went on
-   * showing the *old instrument's* price, and a fix appeared not to work.
-   *
-   * The failure throttle is cleared for the same reason. Someone who has just
-   * rewritten a script that was failing is owed an attempt now, not in an hour.
+   * A changed script discards the old script's value, so the new one runs now
+   * instead of the old price showing for up to a day.
    */
   public async updateAsset(asset: IAsset, { refreshValue = true } = {}): Promise<Asset> {
     const stored =
       asset.id === undefined ? undefined : await this.assetRepository.getById(asset.id);
     const scriptChanged = stored !== undefined && stored.script !== asset.script;
-    if (scriptChanged && asset.id !== undefined) clearScriptFailure(asset.id);
 
     const updatedAsset = await this.assetRepository
       .update(
@@ -160,8 +144,7 @@ export class AssetService {
   }
 
   public async getAssets(): Promise<Asset[]> {
-    // By name: the old "by manual value when both have one" rule was not a
-    // consistent order, so the list could shuffle between loads.
+    // By name: a stable order between loads.
     const assets = (await this.assetRepository.getAll()).sort((a, b) =>
       a.name.localeCompare(b.name)
     );
@@ -233,82 +216,24 @@ export class AssetService {
     });
   }
 
-  /**
-   * Clears the transaction copies a past whole-row value write left inside the
-   * asset rows — see `hasEmbeddedCollections` for how they got there.
-   *
-   * Here rather than in a schema upgrade, deliberately. A `version().upgrade()`
-   * would cost a Dexie version bump, and a store at a version above what an
-   * older bundle asks for is a store that bundle cannot open at all — a real
-   * cost to every other device, paid to remove bytes nothing reads. This sweep
-   * needs no such promise: it is idempotent, it runs off a read the value
-   * refresh was making anyway, and a device that has not run it yet is a device
-   * carrying a slightly larger row.
-   *
-   * Suppressed for the reason every non-user write is. These rows are not the
-   * user changing their mind, so publishing them would have every device push
-   * its whole database on the first launch after this build, racing its own
-   * first pull — and the wrapper spans only the writes, never a wait.
-   *
-   * A pull can hand back rows another device has not swept yet. That settles
-   * itself: `App` pulls before it refreshes values, so the very next launch
-   * cleans what arrived.
-   */
-  private async pruneEmbeddedCollections(rows: IAsset[]): Promise<void> {
-    const embedded = rows.filter(hasEmbeddedCollections);
-    if (embedded.length === 0) return;
-
-    Logger.info(`Removing embedded transaction copies from ${embedded.length} asset rows`);
-    await AutoSyncService.withoutScheduling(async () => {
-      for (const row of embedded) {
-        if (row.id === undefined) continue;
-        await this.assetRepository.clearEmbeddedCollections(row.id);
-      }
-    });
-  }
-
-  /**
-   * Puts a single failed run on the toast surface.
-   *
-   * Saving an asset runs its script too, and that run failing is the moment the
-   * user is most able to act on it — they are looking at the script they just
-   * wrote. There is no matching success announcement because the dialog's own
-   * reload already shows the new figure.
-   */
+  /** Toasts a failed run from a save: the user is looking at the script they just wrote. */
   private announceFailure(outcome: AssetValueOutcome): void {
     if (!outcome.failure) return;
     emitAssetValuesRefreshed({ updated: 0, failures: [outcome.failure] });
   }
 
   /**
-   * Refreshes one asset's script value.
-   *
-   * The write is suppressed and the script run is not, and the split is the
-   * point. Suppression is a global flag, not something scoped to the work that
-   * asked for it, so anything it spans is claimed as automatic — including an
-   * edit the *user* makes in the meantime, which then gets no new `updatedAt`
-   * and no unpushed mark, and is silently overwritten by the next merge. Holding
-   * it across a script that fetches a price left that window open for as long as
-   * the network took, once per asset, on every launch.
-   *
-   * The write itself does belong under it: a value refresh is not the user
-   * changing their mind, so it must neither wake a push nor outrank a real edit
-   * made on another device. It goes through `updateScriptValue` rather than a
-   * whole row for the reasons stated there — the same edit-in-flight the split
-   * above protects is one a full-row write would have clobbered anyway.
-   *
-   * The value is stamped even when it comes back unchanged, unlike
-   * `CurrencyService.updateRate`, which skips that write. The stamp *is* the
-   * freshness gate here, so leaving it alone on an unchanged NAV — a weekend, a
-   * holiday — would ask for the same figure again on the next launch, and the
-   * write costs nothing it can push.
+   * Refreshes one asset's script value. Only the write is suppressed, never the
+   * network wait: suppression is process-wide, and a user edit inside it would
+   * go unmarked. `updateScriptValue` writes two columns, so an edit made while
+   * the script ran is not overwritten. Stamped even when unchanged: the stamp is
+   * the freshness gate.
    */
   private async updateValue(asset: IAsset): Promise<AssetValueOutcome> {
     if (asset.id === undefined || !needsScriptExecution(asset)) return {};
 
-    // A failing script has no stamp to gate it, so without this it is retried on
-    // every launch for ever. See `ScriptAttemptLog`.
-    if (!shouldAttemptScript(asset.id)) return {};
+    // A failure writes no stamp, so without this a broken script runs every launch.
+    if (recentlyFailed(asset.script!)) return {};
 
     try {
       const newValue = await executeValueScript(asset.script!);
@@ -316,10 +241,8 @@ export class AssetService {
       await AutoSyncService.withoutScheduling(() =>
         this.assetRepository.updateScriptValue(asset.id!, newValue, new Date())
       );
-      clearScriptFailure(asset.id);
       return { updated: true };
     } catch (error) {
-      recordScriptFailure(asset.id);
       Logger.warn(`Failed to update script value for ${asset.name}:`, error);
       return {
         failure: {
@@ -331,17 +254,8 @@ export class AssetService {
   }
 
   /**
-   * Runs a script right now and, for an asset that already exists, writes
-   * what it returns straight through — bypassing the staleness gate and the
-   * failure throttle, because a user pressing "Test Script" is asking for
-   * exactly the attempt those two exist to postpone.
-   *
-   * Without the write, the dialog's alert showed a live figure the stored
-   * asset never actually held: `needsScriptExecution` still saw yesterday's
-   * stamp (or none) and `updateValues()` would not run this script again for
-   * up to a day, so the page kept showing the old value after a successful
-   * test. A brand-new asset has no row yet, so there is nothing to write to
-   * here - `createAsset` runs the script again once it exists.
+   * "Test Script": runs now, bypassing the staleness gate and the failure
+   * throttle, and writes the value for an existing asset so the page shows it.
    */
   public async testScript(asset: IAsset): Promise<ScriptTestOutcome> {
     if (!asset.script || asset.script.trim() === '') {
@@ -355,36 +269,17 @@ export class AssetService {
         await AutoSyncService.withoutScheduling(() =>
           this.assetRepository.updateScriptValue(asset.id!, value, scriptValueUpdatedAt)
         );
-        clearScriptFailure(asset.id);
         emitDatabaseReplaced();
       }
       return { value, scriptValueUpdatedAt };
     } catch (error) {
-      if (asset.id !== undefined) recordScriptFailure(asset.id);
       return { error: error instanceof Error ? error.message : String(error) };
     }
   }
 
-  /**
-   * Runs every stale value script and announces what happened.
-   *
-   * Reads the rows rather than `getAssets()`: the staleness question never looks
-   * at a transaction, and building the entities to ask it costs two extra
-   * queries per asset.
-   *
-   * Concurrent rather than serial. One at a time meant the last asset's price
-   * arrived N round trips after the first, so on a portfolio of any size the
-   * figures kept changing under a user who was already reading them — and the
-   * ones at the end of the list simply never arrived if the tab was closed
-   * first. The limit is modest because these scripts hit third-party APIs
-   * nobody here has an agreement with, and several of them are usually the same
-   * host.
-   */
+  /** Runs every stale value script, a few at a time, and announces what happened. */
   public async updateValues(): Promise<AssetValueRefreshReport> {
-    const rows = await this.assetRepository.getAll();
-    await this.pruneEmbeddedCollections(rows);
-
-    const stale = rows.filter(needsScriptExecution);
+    const stale = (await this.assetRepository.getAll()).filter(needsScriptExecution);
 
     const outcomes = await mapWithConcurrency(
       stale,
@@ -402,11 +297,7 @@ export class AssetService {
       else if (outcome.value.updated) updated++;
     }
 
-    // Two announcements, because they are two different pieces of news. A
-    // rewritten row is the one thing every container that holds assets has to
-    // hear about — which is what `onDatabaseReplaced` already means to them, and
-    // reusing it is what saves each of them a second subscription. The report is
-    // for whoever is going to tell the user, and only that.
+    // Containers reload on `databaseReplaced`; the report is for the toast.
     if (updated > 0) emitDatabaseReplaced();
 
     const report = { updated, failures };
@@ -415,8 +306,7 @@ export class AssetService {
   }
 
   public async createSIPInvestments(): Promise<void> {
-    // Two reads, not one per asset: only the schedules are needed. A SIP whose
-    // asset is gone is skipped, as it was when this walked the assets.
+    // A SIP whose asset is gone is skipped.
     const [assets, sips] = await Promise.all([
       this.assetRepository.getAll(),
       this.sipRepository.getAll(),

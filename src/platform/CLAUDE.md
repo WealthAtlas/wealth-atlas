@@ -29,12 +29,12 @@ keys) from every backup and snapshot.
 
 **Settings.** Every preference the Settings page edits lives in the `settings` singleton (`ISettings`):
 base currency, the currency list and rates, target allocation. So it travels through sync and backup.
-Only the sync identity (key id, passphrase, auto-sync toggle in `sync/state.ts`) is device-local.
+Only the sync identity (key id and passphrase, in `sync/state.ts`) is device-local.
 
 **A replaced database.** A sync pull and a backup restore replace every table at once, and both call
 `emitDatabaseReplaced()`. Anything holding synced state subscribes with `useDatabaseReplaced`, or
 `useDatabaseVersion` when it reads during render. A loader keyed on `converter` already re-runs,
 because `CurrencyProvider` subscribes. An editable draft adopts the new value only while it is clean.
 
-**Tests.** The one exception to "no repository tests": `SyncE2E`, `Deletion`, `ScheduleUpdate` and
-`BackupService` run the real Dexie store through `fake-indexeddb`.
+**Tests.** The one exception to "no repository tests": `SyncE2E`, `Deletion`, `ScheduleUpdate`, `BackupService`
+and `CurrencyService` run the real Dexie store through `fake-indexeddb`.

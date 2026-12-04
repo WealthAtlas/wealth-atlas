@@ -1,3 +1,4 @@
+import { AmountField } from '@/ui/AmountField';
 import { FormDialog } from '@/ui/FormDialog';
 import { validateAsset } from './EntityValidators';
 import { isValid } from '@/shared/ValidationIssue';
@@ -335,21 +336,15 @@ export function AssetFormDialog({
                     InputLabelProps={{ shrink: true }}
                     error={!asset.maturityDate}
                   />
-                  <TextField
+                  <AmountField
                     label="Maturity Amount"
-                    value={asset.maturityAmount || ''}
-                    onChange={e =>
-                      onAssetChange({
-                        ...asset,
-                        maturityAmount: parseFloat(e.target.value) || undefined,
-                      })
+                    value={asset.maturityAmount ?? 0}
+                    currency={asset.currency}
+                    onValueChange={amount =>
+                      onAssetChange({ ...asset, maturityAmount: amount || undefined })
                     }
-                    type="number"
-                    fullWidth
                     margin="normal"
-                    required
                     placeholder="Final amount at maturity"
-                    inputProps={{ min: 0, step: 0.01 }}
                     error={!asset.maturityAmount || asset.maturityAmount <= 0}
                     helperText="Expected amount to be received at maturity"
                   />
@@ -376,11 +371,12 @@ export function AssetFormDialog({
                 </Typography>
                 <TextField
                   label="Current Market Value (Optional)"
-                  value={asset.manualValue || ''}
+                  value={asset.manualValue ?? ''}
                   onChange={e =>
                     onAssetChange({
                       ...asset,
-                      manualValue: parseFloat(e.target.value) || undefined,
+                      // 0 is a real value (written off); only an empty box is "none".
+                      manualValue: e.target.value === '' ? undefined : Number(e.target.value),
                       manualValueUpdatedAt: new Date(),
                     })
                   }

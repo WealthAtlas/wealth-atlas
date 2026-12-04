@@ -388,3 +388,45 @@ describe('Asset IRR', () => {
     solve.mockRestore();
   });
 });
+
+describe('an asset written down to nothing', () => {
+  it('reports the whole amount invested as the loss', () => {
+    const asset = new Asset({
+      ...BASE,
+      manualValue: 0,
+      manualValueUpdatedAt: new Date(),
+      investments: [tx(InvestmentType.BUY, 0, 1000)],
+      sips: [],
+    });
+
+    expect(asset.getValue()).toBe(0);
+    expect(asset.getProfitLoss()).toBe(-1000);
+  });
+});
+
+describe('an asset with no price yet', () => {
+  it('is valued at what went in, not at nothing', () => {
+    const asset = assetWith([tx(InvestmentType.BUY, 0, 1000)]);
+
+    expect(asset.getValue()).toBe(1000);
+    expect(asset.getProfitLoss()).toBe(0);
+  });
+});
+
+describe('a position sold in full', () => {
+  it('is not a total loss, and was worth something while it was held', () => {
+    const asset = new Asset({
+      ...BASE,
+      scriptValue: 150,
+      scriptValueUpdatedAt: new Date(),
+      investments: [
+        tx(InvestmentType.BUY, 10, 1000, daysAgo(400)),
+        tx(InvestmentType.SELL, 10, 1500, daysAgo(30)),
+      ],
+      sips: [],
+    });
+
+    expect(asset.getIRR()).not.toBe(-100);
+    expect(asset.getValueOn(daysAgo(200))).toBeGreaterThan(0);
+  });
+});

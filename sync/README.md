@@ -75,7 +75,7 @@ Retrieve a dataset by its key.
 ### PUT /data/{keyId}
 Update an existing dataset (increments version).
 
-**Request Body:** Same as POST, plus an optional `expectedVersion`:
+**Request Body:** Same as POST, plus the required `expectedVersion`:
 
 ```json
 {
@@ -85,14 +85,10 @@ Update an existing dataset (increments version).
 }
 ```
 
-`expectedVersion` is the version the client believes it is replacing. When
-present, the write is applied **only** if the stored version still equals it, and
-both the pointer and the payload are written in one transaction. That is what
-makes concurrent writers safe: the second of two racing PUTs is refused rather
-than applied, so neither client's data is silently replaced.
-
-Omit it and the write is unconditional last-writer-wins, exactly as before — an
-older client keeps working, at the cost of that safety.
+`expectedVersion` is the version the client is replacing. The write is applied
+**only** if the stored version still equals it, with the pointer and the payload
+written in one transaction, so the second of two racing PUTs is refused rather
+than applied.
 
 **Success Response (200):**
 ```json
@@ -104,7 +100,7 @@ older client keeps working, at the cost of that safety.
 ```
 
 **Error Responses:**
-- `400` - Missing required `payload` field, or a non-integer `expectedVersion`
+- `400` - Missing `payload`, or a missing or non-integer `expectedVersion`
 - `404` - Dataset not found
 - `409` - `expectedVersion` does not match the stored version. The body carries
   the current state so the client can report what it is behind:
@@ -117,20 +113,6 @@ older client keeps working, at the cost of that safety.
     "updatedAt": "2025-08-22T14:41:00.000Z"
   }
   ```
-
-### DELETE /data/{keyId}
-Delete a dataset permanently.
-
-**Success Response (200):**
-```json
-{
-  "message": "Dataset deleted successfully",
-  "keyId": "550e8400-e29b-41d4-a716-446655440000"
-}
-```
-
-**Error Responses:**
-- `404` - Dataset not found
 
 ## Quick Start
 
@@ -217,13 +199,9 @@ Attributes:
 
 ### Versioning Strategy
 - **Server-Managed**: Version numbers automatically increment by one on each update
-- **Compare-and-Swap (opt-in)**: A PUT carrying `expectedVersion` is applied only
-  if the stored version still matches, and is refused with `409` otherwise. The
-  pointer and payload are written in a single transaction, so they can never
-  disagree — which also rules out the state where `/version` and `/data`
-  permanently report different versions.
-- **Last-Writer-Wins (default)**: A PUT without `expectedVersion` still overwrites
-  unconditionally, so older clients are unaffected.
+- **Compare-and-Swap**: Every PUT carries `expectedVersion` and is applied only
+  if the stored version still matches, otherwise refused with `409`. The pointer
+  and payload are written in a single transaction, so they can never disagree.
 - **No merging**: The server never interprets or combines payloads. Resolving a
   `409` is the client's decision.
 
@@ -235,68 +213,7 @@ Attributes:
 
 ## Client Integration
 
-### JavaScript/TypeScript Example
-```typescript
-class SyncClient {
-  constructor(private baseUrl: string) {}
-
-  async create(payload: string, meta?: any) {
-    const response = await fetch(`${this.baseUrl}/data`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ payload, meta })
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-    }
-    
-    return response.json(); // { keyId, version, updatedAt }
-  }
-
-  async get(keyId: string) {
-    const response = await fetch(`${this.baseUrl}/data/${keyId}`);
-    
-    if (!response.ok) {
-      if (response.status === 404) return null;
-      throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-    }
-    
-    return response.json(); // { keyId, version, payload, meta, updatedAt }
-  }
-
-  async update(keyId: string, payload: string, meta?: any) {
-    const response = await fetch(`${this.baseUrl}/data/${keyId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ payload, meta })
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-    }
-    
-    return response.json(); // { keyId, version, updatedAt }
-  }
-
-  async delete(keyId: string) {
-    const response = await fetch(`${this.baseUrl}/data/${keyId}`, {
-      method: 'DELETE'
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-    }
-    
-    return response.json(); // { message, keyId }
-  }
-}
-
-// Usage
-const client = new SyncClient('https://your-api.amazonaws.com/prod');
-const { keyId } = await client.create('{"user": "data"}', { type: 'user_profile' });
-const data = await client.get(keyId);
-```
+The app's client is `src/platform/sync/Syncer.ts`.
 
 ### cURL Examples
 ```bash
@@ -311,10 +228,7 @@ curl https://your-api.amazonaws.com/dev/data/YOUR_KEY_ID
 # Update dataset
 curl -X PUT https://your-api.amazonaws.com/dev/data/YOUR_KEY_ID \
   -H "Content-Type: application/json" \
-  -d '{"payload": "updated data", "meta": {"version": 2}}'
-
-# Delete dataset
-curl -X DELETE https://your-api.amazonaws.com/dev/data/YOUR_KEY_ID
+  -d '{"payload": "updated data", "expectedVersion": 1}'
 ```
 
 ## Security & Operations

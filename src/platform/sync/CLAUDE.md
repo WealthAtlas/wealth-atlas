@@ -8,19 +8,17 @@ silent, and two devices editing one record at once is rare enough for one person
 the user answers, with both copies intact. These rules are the whole design:
 
 - **A push may only overwrite the exact version it was based on.** `decidePush` reads the remote
-  version and writes only if it *equals* `lastRemoteVersion`. A remote version *below* the base
-  means the blob it names is gone (a recreated key, a reset backend), so it is a conflict too, as is
-  an unknown base. `requireRemoteVersion` falls back to a full GET on backends without `/version`:
-  for a push, "could not tell" never means "go ahead". Every write publishes: the `AutoSyncService`
-  hooks schedule a debounced `SyncService.push()`, which lands or records a conflict and stops.
+  version (`/version`) and writes only if it *equals* `lastRemoteVersion`. A remote version *below*
+  the base means the blob it names is gone (a recreated key, a reset backend), so it is a conflict
+  too, as is an unknown base. Every write publishes: the `AutoSyncService` hooks schedule a
+  debounced `SyncService.push()`, which lands or records a conflict and stops.
 - **The write itself is conditional.** Between the read and the PUT two devices can both pass
-  `decidePush`, so the push sends `expectedVersion` and the backend (`sync/`) refuses a mismatch with
-  **409**, which `pushSnapshot` turns into the same `SyncConflictError`. A forced push omits it. The
-  pre-flight check stays in front, to settle a stale device before encrypting and uploading. The
-  `+1` check after a push is a backstop for a backend rolled back to unconditional writes: more than
-  one step on means writes landed in between, recorded as a `SyncOverwrite` (not a conflict; the
-  device stays in step). Its alert says the copies diverged and points at the *other* device to
-  export from, because the pointer and payload are separate writes and it cannot name a winner.
+  `decidePush`, so every push sends `expectedVersion` and the backend (`sync/`) refuses a mismatch
+  with **409**, which `pushSnapshot` turns into the same `SyncConflictError`. A forced push (the user
+  kept this device in a conflict) sends the version it just read. The pre-flight check stays in
+  front, to settle a stale device before encrypting and uploading.
+- **An edit during a push stays unpushed.** `pushSnapshot` clears `pendingChangeSince` only if
+  `getChangeCount()` has not moved since it read the snapshot.
 - **The device pulls before it does anything else.** `App` runs `SyncService.autoSync()` before the
   SIP/EMI conversions and `updateValues()`, because both write and converting against a stale
   database creates rows the cloud holds under other ids. The 5-minute poll keeps a long-open tab
@@ -37,7 +35,8 @@ the user answers, with both copies intact. These rules are the whole design:
 anything it spans counts as automatic, a user's edit included: that edit gets no push and no unpushed
 mark, and the next pull erases it. Wrap every path that replays rows wholesale (restore, sync import,
 a future `version().upgrade()`); unwrapped, a device publishes its whole database racing its own first
-pull. `App` suppresses only the SIP/EMI conversions; `AssetService.updateValue` only its final write.
+pull. `App` suppresses only the SIP/EMI conversions; `AssetService.updateValue` and
+`CurrencyService.updateRate` only their final write.
 
 **A write that changes nothing claims nothing.** `isNoOpUpdate` (`RowChanges.ts`) gates the push: a
 dialog saved without edits fires the `updating` hooks with no change, and since a push publishes the
@@ -61,9 +60,12 @@ any write and persists it (`getSyncTooLarge`) for Settings to show.
 **The accepted limit:** two devices editing at once still lose one side to whichever copy the user
 keeps, with no recovery copy behind it. The conditional write removed only the *silent* version.
 
-**Settings → Sync stays small:** Key ID, last sync, one auto-sync switch, Disconnect, the setup and
-link forms, and the conflict card. Opening the app pulls and every edit publishes, so a manual
-button would only be another way to replace a whole database by hand.
+**Settings → Sync stays small:** Key ID, last sync, Disconnect, the setup and link forms, and the
+conflict card. There is no auto-sync switch: setup and link store the passphrase, opening the app
+pulls and every edit on a linked device is marked and published. An off switch left edits unmarked,
+so the next pull erased them; a manual button would only be another way to replace a whole database.
+A device that had the switch off holds a key id but no passphrase: `needsRelink` tells Settings to
+ask the user to disconnect and connect again.
 
 **Testing.** `SyncE2E.test.ts` drives the real Dexie store (`fake-indexeddb`) and the real
 `SyncService` against a fake backend; it simulates two devices by swapping the store and the local

@@ -52,7 +52,7 @@ a set over 100%; under 100% is allowed and reported as `untargeted`.
 ## Module
 
 One flat folder: entities, `EntityValidators.ts` (every wealth validator), repositories, services,
-`ScriptTemplate.ts`/`ScriptAttemptLog.ts` (value scripts), `assetValueEvents.ts`, the screen
+`ScriptTemplate.ts` (value scripts; the failure throttle is in `platform/ScriptExecutor.ts`), `assetValueEvents.ts`, the screen
 containers (`AssetsContainer`, `AssetDetailContainer`, `GoalsContainer`) and one container per form
 dialog; every other component is presentational. `index.ts` is the public API. Imports no other
 feature; the journal imports this one (one-way). Test: `pnpm vitest run src/features/wealth`.

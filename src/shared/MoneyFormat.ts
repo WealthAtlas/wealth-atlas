@@ -44,3 +44,8 @@ export function formatMoney(amount: number, currency: Currency): string {
     })}`;
   }
 }
+
+/** Two decimal places. */
+export function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}

@@ -17,9 +17,10 @@
  * truncated. Only top-level fields are walked, so `decisions.evidence` must hold
  * no Date: a nested one would arrive from a snapshot as a string and stay one.
  *
+ * Index only what a repository queries (`where`/`orderBy`); every index costs each write.
  * Changing a `schema` string changes the store: bump `SCHEMA_VERSION` with it.
  */
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 interface TableSpec {
   schema: string;
@@ -29,47 +30,46 @@ interface TableSpec {
 
 export const TABLES = {
   assets: {
-    schema:
-      '++id, name, description, category, currency, valueModel, interestRate, maturityDate, maturityAmount, manualValue, manualValueUpdatedAt, scriptValue, scriptValueUpdatedAt',
+    schema: '++id',
     days: ['maturityDate'],
     instants: ['manualValueUpdatedAt', 'scriptValueUpdatedAt'],
   },
   investments: {
-    schema: '++id, assetId, sipId, type, quantity, totalAmount, date',
+    schema: '++id, assetId, sipId',
     days: ['date'],
     instants: [],
   },
   sips: {
-    schema: '++id, assetId, quantity, price, startDate, endDate, frequency, lastGeneratedDate',
+    schema: '++id, assetId',
     days: ['startDate', 'endDate', 'lastGeneratedDate'],
     instants: [],
   },
   expenses: {
-    schema: '++id, amount, currency, date, category, isEssential, description',
+    schema: '++id',
     days: ['date'],
     instants: [],
   },
   loans: {
-    schema: '++id, name, principalAmount, currency, startDate, description',
+    schema: '++id',
     days: ['startDate'],
     instants: [],
   },
   emis: {
-    schema: '++id, loanId, name, amount, frequency, startDate, endDate, lastGeneratedDate',
+    schema: '++id, loanId',
     days: ['startDate', 'endDate', 'lastGeneratedDate'],
     instants: [],
   },
   payments: {
-    schema: '++id, loanId, emiId, date, amount, description',
+    schema: '++id, loanId, emiId',
     days: ['date'],
     instants: [],
   },
   goals: {
-    schema: '++id, name, targetAmount, maturityDate, inflationRate, currency, createdAt',
+    schema: '++id',
     days: ['maturityDate'],
     instants: ['createdAt'],
   },
-  allocations: { schema: '++id, assetId, goalId, allocationPercentage', days: [], instants: [] },
+  allocations: { schema: '++id, assetId, goalId', days: [], instants: [] },
   settings: { schema: 'id', days: [], instants: [] },
   currencyRates: {
     schema: '++id, &code',
@@ -77,7 +77,7 @@ export const TABLES = {
     instants: ['manualUpdatedAt', 'scriptUpdatedAt'],
   },
   decisions: {
-    schema: '++id, createdAt, category, action, status',
+    schema: '++id, createdAt',
     days: [],
     instants: ['createdAt', 'reviewedAt'],
   },

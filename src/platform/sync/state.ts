@@ -4,7 +4,6 @@ const KEY_ID = 'sync.keyId';
 const LAST_VERSION = 'sync.lastRemoteVersion';
 const LAST_SYNC_AT = 'sync.lastSyncAt';
 const PASSPHRASE = 'sync.passphrase';
-const AUTO_SYNC_ENABLED = 'sync.autoSyncEnabled';
 
 export function getKeyId(): string | undefined {
   return localStorage.getItem(KEY_ID) || undefined;
@@ -43,14 +42,6 @@ export function setPassphrase(passphrase: string | undefined): void {
   else localStorage.removeItem(PASSPHRASE);
 }
 
-export function getAutoSyncEnabled(): boolean {
-  return localStorage.getItem(AUTO_SYNC_ENABLED) === 'true';
-}
-
-export function setAutoSyncEnabled(enabled: boolean): void {
-  localStorage.setItem(AUTO_SYNC_ENABLED, String(enabled));
-}
-
 /**
  * When this device first changed something it has not successfully pushed.
  *
@@ -68,7 +59,15 @@ export function getPendingChangeSince(): string | undefined {
   return localStorage.getItem(PENDING_CHANGE_SINCE) || undefined;
 }
 
+/** Edits seen by this tab, so a push can tell whether one landed while it uploaded. */
+let changeCount = 0;
+
+export function getChangeCount(): number {
+  return changeCount;
+}
+
 export function markPendingChange(): void {
+  changeCount++;
   if (localStorage.getItem(PENDING_CHANGE_SINCE)) return;
   localStorage.setItem(PENDING_CHANGE_SINCE, new Date().toISOString());
 }

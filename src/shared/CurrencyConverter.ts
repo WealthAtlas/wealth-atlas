@@ -1,5 +1,5 @@
 import { Currency } from './Currency';
-import { round } from './Coercion';
+import { round } from './MoneyFormat';
 
 /**
  * Translates amounts between currencies for the length of one render.
