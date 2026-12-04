@@ -1,19 +1,19 @@
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { useNotification } from '@/ui/NotificationContext';
-import { DecisionDraft, DecisionJournalPage } from '@/app/components/pages/DecisionJournalPage';
+import { DecisionDraft, DecisionJournalPage } from './DecisionJournalPage';
 import { useDatabaseReplaced } from '@/ui/useDatabaseReplaced';
-import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
+import { AssetCategory } from '@/shared/AssetCategory';
 import {
   DecisionAction,
   DecisionEntry,
   DecisionStatus,
   IDecisionEvidence,
-} from '@/domain/entities/journal/DecisionEntry';
+  validateDecisionEntry,
+} from './DecisionEntry';
 import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
-import { DecisionJournalService } from '@/domain/services/DecisionJournalService';
+import { DecisionJournalService } from './DecisionJournalService';
 import { Logger } from '@/shared/Logger';
-import { validateDecisionEntry } from '@/domain/validation/EntityValidators';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const EMPTY_DRAFT: DecisionDraft = {

@@ -6,7 +6,6 @@ import { isoDate, parseIsoDay } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
 import {
   validateAsset,
-  validateDecisionEntry,
   validateEMI,
   validateExpense,
   validateGoal,
@@ -20,7 +19,7 @@ import { AssetService } from './AssetService';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
 import { DashboardService } from './DashboardService';
-import { DecisionJournalService } from './DecisionJournalService';
+import { DecisionJournalService, validateDecisionEntry } from '@/features/journal';
 import { ExpenseService } from './ExpenseService';
 import { computeGoalProgress, GoalService } from './GoalService';
 import { LoanService } from './LoanService';

@@ -1,4 +1,11 @@
+import { AssetCategory } from '@/shared/AssetCategory';
 import { Currency } from '@/shared/Currency';
+import {
+  isPositiveNumber,
+  isUsableDate,
+  validateCurrency,
+  ValidationIssue,
+} from '@/shared/ValidationIssue';
 
 /**
  * One recorded investment decision, with the evidence that was in front of the
@@ -80,4 +87,50 @@ export class DecisionEntry implements IDecisionEntry {
     this.reviewedAt = entry.reviewedAt ? new Date(entry.reviewedAt) : undefined;
     this.reviewNote = entry.reviewNote;
   }
+}
+
+const DECISION_ACTIONS = ['buy', 'sell', 'hold'];
+const DECISION_STATUSES = ['proposed', 'acted', 'declined'];
+
+/**
+ * A journal entry is only worth keeping if it records *why*. An entry with an
+ * empty rationale is a trade log line, and a trade log cannot be reviewed for
+ * whether the thinking held up — which is the entire purpose of the journal.
+ */
+export function validateDecisionEntry(entry: IDecisionEntry): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!isUsableDate(entry.createdAt)) {
+    issues.push({ field: 'createdAt', message: 'A valid date is required' });
+  }
+  if (!entry.category || typeof entry.category !== 'string') {
+    issues.push({ field: 'category', message: 'A category is required' });
+  } else if (!(Object.values(AssetCategory) as string[]).includes(entry.category)) {
+    issues.push({ field: 'category', message: `"${entry.category}" is not an asset category` });
+  }
+  if (!DECISION_ACTIONS.includes(entry.action)) {
+    issues.push({ field: 'action', message: 'Action must be buy, sell or hold' });
+  }
+  if (!DECISION_STATUSES.includes(entry.status)) {
+    issues.push({ field: 'status', message: 'Status must be proposed, acted or declined' });
+  }
+  if (!entry.rationale || entry.rationale.trim() === '') {
+    issues.push({
+      field: 'rationale',
+      message: 'Say why — an entry with no reasoning cannot be reviewed',
+    });
+  }
+
+  validateCurrency(entry.currency, issues);
+
+  if (entry.amount !== undefined && !isPositiveNumber(entry.amount)) {
+    issues.push({ field: 'amount', message: 'Amount must be a positive number when given' });
+  }
+  // A trade that moved money but recorded none leaves the journal unable to say
+  // how much the decision was worth being right about.
+  if (entry.status === 'acted' && entry.action !== 'hold' && entry.amount === undefined) {
+    issues.push({ field: 'amount', message: 'Record how much was moved' });
+  }
+
+  return issues;
 }

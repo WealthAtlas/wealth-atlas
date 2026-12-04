@@ -29,7 +29,15 @@ function boundary(dir, banned, typesOnly = []) {
 export default tseslint.config(
   {
     // sync/ is the Lambda backend, a separate package with its own tsconfig.
-    ignores: ['dist/**', 'node_modules/**', 'sync/**', 'mcp/**', '.remember/**', 'graphify-out/**', 'docs/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'sync/**',
+      'mcp/**',
+      '.remember/**',
+      'graphify-out/**',
+      'docs/**',
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
@@ -79,11 +87,26 @@ export default tseslint.config(
     },
   },
   // Module boundaries. shared ← platform ← ui ← features ← app: a module imports
-  // only from modules to its left. platform may name a feature's row types.
-  // Tests are exempt: they wire real modules together on purpose.
-  boundary('src/shared/**', ['@/platform/*', '@/ui/*', '@/domain/*', '@/data/*', '@/app/*', '../*']),
-  boundary('src/platform/**', ['@/ui/*', '@/app/*', '../../*'], ['@/domain/*', '@/data/*']),
-  boundary('src/ui/**', ['@/domain/*', '@/data/*', '@/app/*', '../*']),
+  // only from modules to its left, and a feature only through its `index.ts`.
+  // platform may name a feature's row types. Tests are exempt: they wire real
+  // modules together on purpose.
+  boundary('src/shared/**', [
+    '@/platform/*',
+    '@/ui/*',
+    '@/features/*',
+    '@/domain/*',
+    '@/data/*',
+    '@/app/*',
+    '../*',
+  ]),
+  boundary(
+    'src/platform/**',
+    ['@/ui/*', '@/app/*', '@/features/*/*', '../../*'],
+    ['@/domain/*', '@/data/*', '@/features/*']
+  ),
+  boundary('src/ui/**', ['@/features/*', '@/domain/*', '@/data/*', '@/app/*', '../*']),
+  boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
+  boundary('src/{app,domain,data}/**', ['@/features/*/*']),
   {
     // Command-line tools, where stdout is the product rather than a stray debug
     // line. `Logger` is for the app, which has a user to notify instead.

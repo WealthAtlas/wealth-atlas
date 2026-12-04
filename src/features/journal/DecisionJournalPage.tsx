@@ -1,8 +1,8 @@
 import { PageShell } from '@/ui/PageShell';
 import { UIUtils } from '@/ui/UIUtils';
-import { DecisionAction, DecisionStatus } from '@/domain/entities/journal/DecisionEntry';
+import { DecisionAction, DecisionStatus } from './DecisionEntry';
 import { Currency } from '@/shared/Currency';
-import { DecisionEntry } from '@/domain/entities/journal/DecisionEntry';
+import { DecisionEntry } from './DecisionEntry';
 import { Delete } from '@mui/icons-material';
 import {
   Alert,

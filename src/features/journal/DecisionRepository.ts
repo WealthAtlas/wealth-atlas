@@ -1,5 +1,5 @@
 import { db } from '@/platform/database';
-import { DecisionEntry, IDecisionEntry } from '@/domain/entities/journal/DecisionEntry';
+import { DecisionEntry, IDecisionEntry } from './DecisionEntry';
 
 /**
  * The decision journal. Newest first, because that is the only order it is ever

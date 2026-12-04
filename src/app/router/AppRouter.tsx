@@ -5,7 +5,7 @@ import { AssetsContainer } from '../containers/assets/AssetsContainer';
 import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
 import { ExpensesContainer } from '../containers/expense/ExpensesContainer';
 import { GoalsContainer } from '../containers/goal/GoalsContainer';
-import { DecisionJournalContainer } from '../containers/journal/DecisionJournalContainer';
+import { DecisionJournalContainer } from '@/features/journal';
 import { LoanDetailContainer } from '../containers/loan/LoanDetailContainer';
 import { LoansContainer } from '../containers/loan/LoansContainer';
 import { SettingsContainer } from '../containers/settings/SettingsContainer';

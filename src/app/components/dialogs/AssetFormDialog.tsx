@@ -1,7 +1,7 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { validateAsset } from '@/domain/validation/EntityValidators';
 import { isValid } from '@/shared/ValidationIssue';
-import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
+import { AssetCategory } from '@/shared/AssetCategory';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { ScriptTestOutcome } from '@/domain/services/AssetService';

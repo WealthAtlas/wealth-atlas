@@ -70,7 +70,7 @@ Run the restructure sequentially. Each move rewrites imports across the tree, so
 - [x] **2. Skeleton.** Use `git mv` to create `shared/`, `platform/` and `ui/`, then rewrite imports with a throwaway node script kept in the scratchpad, not committed.
   - Fix the `@/` aliases in `tsconfig.json` and `vite.config.ts` if needed.
   - Add the boundary lint rules for `shared`, `platform` and `ui` now.
-- [ ] **3. journal** (the pilot, because it is the smallest). Move its files into `features/journal/`, write `index.ts`, and turn `src/domain/entities/journal/CLAUDE.md` into the feature `CLAUDE.md`. Record the procedure that worked as a "Move recipe" section of the spec, which later phases follow.
+- [x] **3. journal** (the pilot, because it is the smallest). Move its files into `features/journal/`, write `index.ts`, and turn `src/domain/entities/journal/CLAUDE.md` into the feature `CLAUDE.md`. Record the procedure that worked as a "Move recipe" section of the spec, which later phases follow.
 - [ ] **4. expense.** Move it, apply the one-container-per-screen rule, and add the index and `CLAUDE.md`.
   - Add a lint rule banning `CurrencyConverter` imports inside `features/expense/`. That rule replaces the root `CLAUDE.md` paragraph on expense conversion.
 - [ ] **5. loan** (loan, emi, payment). Merge the `emi/` and `payment/` child containers into the screen containers where they only pass data down.
@@ -111,10 +111,20 @@ Run the restructure sequentially. Each move rewrites imports across the tree, so
 
 ## Move recipe
 
-_Filled in by Phase 3 (journal pilot)._
+Worked for journal (Phase 3). One feature per session, one commit.
+
+1. **Map it.** `git grep -n "<Entity>|<Service>|<Container>|<Page>|validate<Entity>" -- src mcp` to list the feature's files and every outside importer. Note what the feature itself imports from *other* features: each one is either shared vocabulary (move it to `shared/`, as `AssetCategory` was) or a real dependency (keep it, one-way, and say so in the feature `CLAUDE.md`).
+2. **Move.** Write `[[old,new],...]` to `moves.json` and run the scratchpad `move.mjs` (`git mv` + rewrite of every `from`/`import()`/`vi.mock` specifier + path mentions in `.md`/config). Same-folder targets become `./X`, others `@/...`. Then `find src -type d -empty -delete`. Folder is **flat**: entity, repository, service, containers, pages, views, dialogs side by side.
+3. **Pull its validator out of `EntityValidators.ts`** into the entity file, and its `describe` block out of `EntityValidators.test.ts` into `<Entity>.test.ts` beside it. Generic checks (`isUsableDate`, `isPositiveNumber`, `validateCurrency`) are in `shared/ValidationIssue.ts`; move any other one the feature needs there too.
+4. **`index.ts`** exports only what outside importers use (container for the router, service + validator for `BridgeService`, row type for `database.ts` as `export type`). Repoint them: `sed -i '' "s#'@/features/<x>/[A-Za-z]*'#'@/features/<x>'#"`, then merge any duplicate imports.
+5. **`CLAUDE.md`** in the folder: the old subsystem doc's invariants + a 3-line "Module" note (contents, public API, cross-feature deps, test command). ≤ 40 lines.
+6. **Verify:** `pnpm -s format && pnpm quality && pnpm test:run && pnpm build`; `git grep` the old paths (excluding `docs/`, `graphify-out/`); `graphify update .`; tick + log + commit.
+
+The lint already bans deep imports (`@/features/x/...`) everywhere and features importing `@/app`; tests are exempt.
 
 ## Progress log
 
 - 2026-12-04 Phase 0: lint ignores `.remember/`, `graphify-out/`, `docs/`; CI runs unit tests; `pnpm test:changed` added.
 - 2026-12-04 Phase 1: `src/data/tables.ts` is the one table list (schema, `days`, `instants`, `SCHEMA_VERSION`); Dexie stores, `ALL_TABLES`, date hooks, `CALENDAR_DATE_FIELDS`, `DATE_FIELDS`, auto-sync listener, `Snapshot.data` and `BackupData` derive from it. New table = 1 registry entry + 1 typed `Table` field (was ~10 edits). `tables.test.ts` pins the v14 schema strings. Net −119 lines; 390 tests green in 4 TZs. (Syncer/backup export, clear and restore already went through `ALL_TABLES`.)
 - 2026-12-04 Phase 2: 74 files `git mv`'d into `src/shared/` (25, pure kernel incl. `Settings`/`CurrencyRate` entities), `src/platform/` (17 + `sync/` 13: Dexie, registry, date hooks, sync, backup, currency/settings repos+service, `ScriptExecutor`, `ScheduleProcessor` — the last because loan *and* wealth use it) and `src/ui/` (26, flat: theme, common components, `AmountField`/`FormDialog`/`ConfirmDeleteDialog`/`RecordTable`/`ScheduleDurationFields`, providers, hooks). `@/*` alias already generic, no config change. Boundary lint via `boundary()` in `eslint.config.mjs` (tests exempt; platform may `import type` from domain). Left for their feature phase: `ScriptTemplate`, `assetValueEvents`. 390 tests green (UTC, New York), build OK.
+- 2026-12-04 Phase 3: `src/features/journal/` (8 files, 1 dir; was 6 files in 5 dirs + validator/test inside the shared `EntityValidators`). `validateDecisionEntry` + its tests moved beside the entity; `isUsableDate`/`isPositiveNumber`/`validateCurrency` exported from `shared/ValidationIssue.ts`; `AssetCategory` → `shared/` (journal, wealth, settings all name it). Journal → wealth (`AllocationPolicyService`) stays, one-way. Lint: features may not import `@/app` or another feature's internals; `platform` may `import type` from a feature index. Move recipe written. 390 tests green, build OK.

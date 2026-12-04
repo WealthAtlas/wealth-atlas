@@ -1,20 +1,23 @@
 import { IAsset } from '../entities/assets/Asset';
-import { AssetCategory } from '../entities/assets/AssetCategory';
+import { AssetCategory } from '@/shared/AssetCategory';
 import { IInvestment, InvestmentType } from '../entities/assets/Investment';
 import { ISIP } from '../entities/assets/SIP';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { IExpense } from '../entities/expenses/Expense';
 import { IAllocation } from '../entities/goals/Allocation';
 import { IGoal } from '../entities/goals/Goal';
-import { IDecisionEntry } from '../entities/journal/DecisionEntry';
 import { IEMI } from '../entities/loans/EMI';
 import { ILoan } from '../entities/loans/Loan';
 import { IPayment } from '../entities/loans/Payment';
-import { isCurrencyCode } from '@/shared/Currency';
 import { ICategoryTarget } from '@/shared/Settings';
 import { Frequency } from '@/shared/Frequency';
 import { IScheduleBase } from '@/shared/AbstractSchedule';
-import { ValidationIssue } from '@/shared/ValidationIssue';
+import {
+  isPositiveNumber,
+  isUsableDate,
+  validateCurrency,
+  ValidationIssue,
+} from '@/shared/ValidationIssue';
 
 /**
  * Entity validation lives here rather than in the dialogs so that every write
@@ -24,24 +27,8 @@ import { ValidationIssue } from '@/shared/ValidationIssue';
  * can render them inline or ignore them.
  */
 
-function isPositiveNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0;
-}
-
-function isUsableDate(value: unknown): value is Date {
-  return value instanceof Date && !Number.isNaN(value.getTime());
-}
-
 function isKnownFrequency(value: unknown): boolean {
   return (Object.values(Frequency) as unknown[]).includes(value);
-}
-
-function validateCurrency(currency: unknown, issues: ValidationIssue[]): void {
-  if (!currency) {
-    issues.push({ field: 'currency', message: 'Currency is required' });
-  } else if (typeof currency !== 'string' || !isCurrencyCode(currency)) {
-    issues.push({ field: 'currency', message: `Unsupported currency "${String(currency)}"` });
-  }
 }
 
 function validateSchedule(schedule: IScheduleBase, issues: ValidationIssue[]): void {
@@ -339,52 +326,6 @@ export function validateGoalAllocations(
       });
     }
   });
-
-  return issues;
-}
-
-const DECISION_ACTIONS = ['buy', 'sell', 'hold'];
-const DECISION_STATUSES = ['proposed', 'acted', 'declined'];
-
-/**
- * A journal entry is only worth keeping if it records *why*. An entry with an
- * empty rationale is a trade log line, and a trade log cannot be reviewed for
- * whether the thinking held up — which is the entire purpose of the journal.
- */
-export function validateDecisionEntry(entry: IDecisionEntry): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
-
-  if (!isUsableDate(entry.createdAt)) {
-    issues.push({ field: 'createdAt', message: 'A valid date is required' });
-  }
-  if (!entry.category || typeof entry.category !== 'string') {
-    issues.push({ field: 'category', message: 'A category is required' });
-  } else if (!(Object.values(AssetCategory) as string[]).includes(entry.category)) {
-    issues.push({ field: 'category', message: `"${entry.category}" is not an asset category` });
-  }
-  if (!DECISION_ACTIONS.includes(entry.action)) {
-    issues.push({ field: 'action', message: 'Action must be buy, sell or hold' });
-  }
-  if (!DECISION_STATUSES.includes(entry.status)) {
-    issues.push({ field: 'status', message: 'Status must be proposed, acted or declined' });
-  }
-  if (!entry.rationale || entry.rationale.trim() === '') {
-    issues.push({
-      field: 'rationale',
-      message: 'Say why — an entry with no reasoning cannot be reviewed',
-    });
-  }
-
-  validateCurrency(entry.currency, issues);
-
-  if (entry.amount !== undefined && !isPositiveNumber(entry.amount)) {
-    issues.push({ field: 'amount', message: 'Amount must be a positive number when given' });
-  }
-  // A trade that moved money but recorded none leaves the journal unable to say
-  // how much the decision was worth being right about.
-  if (entry.status === 'acted' && entry.action !== 'hold' && entry.amount === undefined) {
-    issues.push({ field: 'amount', message: 'Record how much was moved' });
-  }
 
   return issues;
 }

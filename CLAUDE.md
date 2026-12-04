@@ -29,7 +29,7 @@ Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: 
 - `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
 - `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
 
-Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks. `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
+Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
@@ -61,7 +61,7 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
 - Use existing domain classes; don't create new ones unless the domain model requires it.
 - Use `Logger` utility instead of `console.*`.
 - No custom CSS — Material-UI components exclusively.
-- Entity validation lives in `src/domain/validation/`, never inline in a dialog — so every write path shares the same rules.
+- Entity validation lives in `src/domain/validation/` (or, for a moved feature, beside its entity in `src/features/<x>/`), never inline in a dialog — so every write path shares the same rules.
 - Report user-visible failures through `useNotification()`; `Logger` is for diagnostics only. No `alert()`.
 - A form saves through `useSave` (`src/ui/useSave.ts`), which closes only on success, and renders
   in `FormDialog`. `GoalFormDialog` keeps its own stepper frame but uses the same hook.
@@ -164,7 +164,7 @@ catch.
 
 - **Target allocation** — `src/domain/market/CLAUDE.md`: `AllocationDrift`,
   `ISettings.targetAllocation` (no default; empty ≠ on target; 0% is meaningful).
-- **Decision journal** — `src/domain/entities/journal/CLAUDE.md`: a plain log of reasoning.
+- **Decision journal** — `src/features/journal/CLAUDE.md`: a plain log of reasoning.
 - **Financial model** — `src/domain/entities/CLAUDE.md`: the three asset value models, value
   scripts, `IRRCalculator` behaviour, SIP/EMI schedule materialisation, loan cost vs. schedule,
   goal progress, and units (`interestRate` is percent, `Goal.inflationRate` is a fraction).

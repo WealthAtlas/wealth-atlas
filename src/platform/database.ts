@@ -3,7 +3,7 @@ import type { IAsset } from '@/domain/entities/assets/Asset';
 import type { IInvestment } from '@/domain/entities/assets/Investment';
 import type { ISIP } from '@/domain/entities/assets/SIP';
 import type { IExpense } from '@/domain/entities/expenses/Expense';
-import type { IDecisionEntry } from '@/domain/entities/journal/DecisionEntry';
+import type { IDecisionEntry } from '@/features/journal';
 import type { IAllocation } from '@/domain/entities/goals/Allocation';
 import type { IGoal } from '@/domain/entities/goals/Goal';
 import type { IEMI } from '@/domain/entities/loans/EMI';

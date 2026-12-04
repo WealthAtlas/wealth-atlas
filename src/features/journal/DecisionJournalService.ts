@@ -1,10 +1,10 @@
-import { DecisionRepository } from '@/data/repositories/journal/DecisionRepository';
+import { DecisionRepository } from './DecisionRepository';
 import {
   DecisionEntry,
   IDecisionEntry,
   IDecisionEvidence,
-} from '../entities/journal/DecisionEntry';
-import { validateDecisionEntry } from '../validation/EntityValidators';
+  validateDecisionEntry,
+} from './DecisionEntry';
 import { summariseIssues } from '@/shared/ValidationIssue';
 
 /** The decision journal: record a decision with the evidence behind it. */

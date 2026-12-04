@@ -6,7 +6,7 @@ import {
 } from '@/app/components/views/TargetAllocationSettingsView';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSavedDraft } from '@/ui/useSavedDraft';
-import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
+import { AssetCategory } from '@/shared/AssetCategory';
 import { ICategoryTarget } from '@/shared/Settings';
 import { AllocationDrift, DriftRow } from '@/domain/market/AllocationDrift';
 import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
