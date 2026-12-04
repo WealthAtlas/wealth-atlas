@@ -119,11 +119,12 @@ export class Asset implements IAsset {
    * full still showed a unit's worth rather than nothing.
    */
   public getCurrentHoldings(): number | undefined {
-    if (!this.investments.some(transaction => transaction.quantity !== 0)) return undefined;
-    return this.investments.reduce(
-      (total, transaction) => total + transaction.getSignedQuantity(),
-      0
-    );
+    if (!this.tracksQuantity()) return undefined;
+    return soldOutToZero(this.getTotalQty(undefined, false));
+  }
+
+  private tracksQuantity(): boolean {
+    return this.investments.some(transaction => (transaction.quantity ?? 0) !== 0);
   }
 
   public getProfitLoss(): number | undefined {
@@ -174,6 +175,12 @@ export class Asset implements IAsset {
         // none yet by `date`: nothing was held then, so 0 (not today's value).
         if (this.investments.length === 0) return this.getMarketValue();
         if (investments.length === 0) return 0;
+        // Every unit sold by `date`: worth nothing, whatever the cash flows sum to.
+        if (
+          this.tracksQuantity() &&
+          soldOutToZero(this.getTotalQty(date, includeFutureInvestments)) === 0
+        )
+          return 0;
 
         const irr = this.getIRR();
         if (irr === undefined) return undefined;
@@ -320,6 +327,11 @@ export class Asset implements IAsset {
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Fractional units bought and sold leave float dust (0.1 × 3 − 0.3 ≈ 5.5e-17), not 0. */
+function soldOutToZero(quantity: number): number {
+  return Math.abs(quantity) < 1e-9 ? 0 : quantity;
+}
 
 /**
  * Whether this asset's value script is due a run.

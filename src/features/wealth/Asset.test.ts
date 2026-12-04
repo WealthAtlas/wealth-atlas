@@ -426,7 +426,26 @@ describe('a position sold in full', () => {
       sips: [],
     });
 
+    expect(asset.getValue()).toBe(0);
     expect(asset.getIRR()).not.toBe(-100);
     expect(asset.getValueOn(daysAgo(200))).toBeGreaterThan(0);
+  });
+
+  it('counts fractional units that sum to a rounding error as sold', () => {
+    const asset = new Asset({
+      ...BASE,
+      scriptValue: 150,
+      scriptValueUpdatedAt: new Date(),
+      investments: [
+        tx(InvestmentType.BUY, 0.1, 100, daysAgo(400)),
+        tx(InvestmentType.BUY, 0.1, 100, daysAgo(300)),
+        tx(InvestmentType.BUY, 0.1, 100, daysAgo(200)),
+        tx(InvestmentType.SELL, 0.3, 450, daysAgo(30)),
+      ],
+      sips: [],
+    });
+
+    expect(asset.getCurrentHoldings()).toBe(0);
+    expect(asset.getValue()).toBe(0);
   });
 });
