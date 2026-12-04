@@ -1,5 +1,6 @@
 packages:
   - sync
+  - mcp
 
 # pnpm settings (pnpm 10+ no longer reads the "pnpm" field in package.json).
 # Dependency lifecycle scripts are blocked by default; only these may run.

@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     // sync/ is the Lambda backend, a separate package with its own tsconfig.
-    ignores: ['dist/**', 'node_modules/**', 'sync/**'],
+    ignores: ['dist/**', 'node_modules/**', 'sync/**', 'mcp/**'],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,

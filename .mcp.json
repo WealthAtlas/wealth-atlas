@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "wealth-atlas": {
+      "command": "node",
+      "args": ["mcp/server.js"],
+      "env": {
+        "WEALTH_ATLAS_ORIGINS": "https://wealthatlas.github.io,http://localhost:3000"
+      }
+    }
+  }
+}

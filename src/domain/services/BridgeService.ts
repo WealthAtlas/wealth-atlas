@@ -17,6 +17,7 @@ import {
 } from '../validation/EntityValidators';
 import { summariseIssues, ValidationIssue } from '../validation/ValidationIssue';
 import { AssetService } from './AssetService';
+import { BackupService } from './BackupService';
 import { CurrencyService } from './CurrencyService';
 import { DashboardService } from './DashboardService';
 import { DecisionJournalService } from './DecisionJournalService';
@@ -266,6 +267,8 @@ export class BridgeService {
         return this.preview(input.operations);
       case 'apply':
         return this.apply(input.operations, input.fingerprint);
+      case 'backup':
+        return BackupService.exportData();
       default:
         throw new Error(`Unknown bridge method "${method}"`);
     }

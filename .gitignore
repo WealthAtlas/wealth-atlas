@@ -41,3 +41,8 @@ wealth-atlas-backup-*.json
 
 # graphify (machine-local knowledge graph)
 graphify-out/
+
+# Claude bridge: the pairing code and the plaintext backups it saves
+mcp/.token
+mcp/backups/
+mcp/node_modules

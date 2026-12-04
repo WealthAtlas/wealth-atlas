@@ -60,8 +60,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    // sync/ runs its own tests, under Node.
-    exclude: [...configDefaults.exclude, 'sync/**'],
+    // sync/ and mcp/ run their own tests, under Node.
+    exclude: [...configDefaults.exclude, 'sync/**', 'mcp/**'],
   },
   server: {
     port: 3000,
