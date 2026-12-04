@@ -16,13 +16,17 @@ export function useLoaded<T>(load: () => Promise<T>, initial: T, subject: string
   const [value, setValue] = useState<T>(initial);
   const [loading, setLoading] = useState(true);
 
+  // Resolves to what was loaded, or undefined if the load failed.
   const run = useCallback(
-    async (announce: boolean) => {
+    async (announce: boolean): Promise<{ value: T } | undefined> => {
       try {
-        setValue(await load());
+        const value = await load();
+        setValue(value);
+        return { value };
       } catch (error) {
         Logger.error(`Failed to load ${subject}:`, error);
         if (announce) notify(`Could not load the ${subject}`, 'error');
+        return undefined;
       } finally {
         setLoading(false);
       }

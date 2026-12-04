@@ -4,14 +4,15 @@ import {
   TargetAllocationRow,
   TargetAllocationSettingsView,
 } from '@/app/components/views/TargetAllocationSettingsView';
-import { useDatabaseReplaced } from '@/app/utils/useDatabaseReplaced';
+import { useLoaded } from '@/app/utils/useLoaded';
+import { useSavedDraft } from '@/app/utils/useSavedDraft';
 import { AssetCategory } from '@/domain/entities/assets/AssetCategory';
 import { ICategoryTarget } from '@/domain/entities/shared/Settings';
 import { AllocationDrift, DriftRow } from '@/domain/market/AllocationDrift';
 import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
 import { Logger } from '@/domain/utils/Logger';
 import { validateTargetAllocation } from '@/domain/validation/EntityValidators';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 /** One draft row per category, so a category is left out by clearing its field. */
 type Draft = Record<string, { targetPercent: string; bandPercent: string }>;
@@ -35,6 +36,12 @@ function toDraft(targets: ICategoryTarget[]): Draft {
   return draft;
 }
 
+function isSameDraft(a: Draft, b: Draft): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+const EMPTY = { targets: [] as ICategoryTarget[], drift: undefined as AllocationDrift | undefined };
+
 /** Empty target means "not part of the policy"; a blank band means "use the default". */
 function toTargets(draft: Draft): ICategoryTarget[] {
   return Object.entries(draft)
@@ -56,50 +63,27 @@ export function TargetAllocationSettingsContainer() {
   const { notify } = useNotification();
   const service = useMemo(() => new AllocationPolicyService(), []);
 
-  const [stored, setStored] = useState<Draft>(emptyDraft);
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [drift, setDrift] = useState<AllocationDrift | undefined>();
-  const [hasSavedPolicy, setHasSavedPolicy] = useState(false);
+  // The saved policy and the drift measured against it load together; the
+  // editor works on a draft of the policy alone.
+  const [saved, reload] = useLoaded(
+    useCallback(async () => {
+      const targets = await service.getTargetAllocation();
+      return { targets, drift: await service.getDrift(converter) };
+    }, [service, converter]),
+    EMPTY,
+    'target allocation'
+  );
+  const { draft, setDraft, isDirty, revert, reloadAndReset } = useSavedDraft(
+    useCallback(async () => toDraft(await service.getTargetAllocation()), [service]),
+    useMemo(() => emptyDraft(), []),
+    'target allocation',
+    isSameDraft
+  );
+  const drift = saved.drift;
+  const hasSavedPolicy = saved.targets.length > 0;
   const [isSaving, setIsSaving] = useState(false);
 
-  // Both held in refs so `load` does not depend on them: a dependency on the
-  // draft would rebuild `load` on every keystroke, and the effect below would
-  // then refetch as the user types.
-  const storedRef = useRef<Draft>(emptyDraft());
-  const draftRef = useRef<Draft>(draft);
-  useLayoutEffect(() => {
-    draftRef.current = draft;
-  });
-
-  const load = useCallback(async () => {
-    const targets = await service.getTargetAllocation();
-    const next = toDraft(targets);
-
-    // Adopted into the editor only when there is nothing to lose. A sync pull
-    // can land while the user is halfway through typing a percentage, and
-    // replacing the field under the cursor is worse than showing it stale.
-    const isClean = JSON.stringify(draftRef.current) === JSON.stringify(storedRef.current);
-    if (isClean) setDraft(next);
-
-    storedRef.current = next;
-    setStored(next);
-    setHasSavedPolicy(targets.length > 0);
-    setDrift(await service.getDrift(converter));
-  }, [service, converter]);
-
-  useEffect(() => {
-    load().catch(error => {
-      Logger.error('Failed to load target allocation:', error);
-      notify('Could not load the target allocation', 'error');
-    });
-  }, [load, notify]);
-
-  useDatabaseReplaced(() => {
-    load().catch(error => Logger.error('Failed to reload target allocation:', error));
-  });
-
   const targets = useMemo(() => toTargets(draft), [draft]);
-  const isDirty = JSON.stringify(draft) !== JSON.stringify(stored);
 
   // Validated on every keystroke so an over-100 total is visible before saving
   // rather than only after the write is refused.
@@ -151,14 +135,14 @@ export function TargetAllocationSettingsContainer() {
         [category]: { ...current[category], [field]: value },
       }));
     },
-    []
+    [setDraft]
   );
 
   const onSave = useCallback(async () => {
     setIsSaving(true);
     try {
       await service.saveTargetAllocation(targets);
-      await load();
+      await Promise.all([reloadAndReset(), reload()]);
       notify('Target allocation saved', 'success');
     } catch (error) {
       Logger.error('Failed to save target allocation:', error);
@@ -166,7 +150,7 @@ export function TargetAllocationSettingsContainer() {
     } finally {
       setIsSaving(false);
     }
-  }, [service, targets, load, notify]);
+  }, [service, targets, reloadAndReset, reload, notify]);
 
   return (
     <TargetAllocationSettingsView
@@ -179,7 +163,7 @@ export function TargetAllocationSettingsContainer() {
       currency={baseCurrency}
       onChange={onChange}
       onSave={onSave}
-      onRevert={() => setDraft(stored)}
+      onRevert={revert}
     />
   );
 }

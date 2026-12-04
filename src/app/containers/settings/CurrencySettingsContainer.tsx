@@ -8,44 +8,30 @@ import {
 } from '@/domain/entities/shared/CurrencyConfig';
 import { CurrencyService } from '@/domain/services/CurrencyService';
 import { Logger } from '@/domain/utils/Logger';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useSavedDraft } from '@/app/utils/useSavedDraft';
 
 export function CurrencySettingsContainer() {
   const { baseCurrency, currencies, reload } = useCurrency();
   const { notify } = useNotification();
   const currencyService = useMemo(() => new CurrencyService(), []);
 
-  const [stored, setStored] = useState('');
-  const [draft, setDraft] = useState('');
+  // Rebuilt from the currency context, which reloads after a save or a sync
+  // pull; the editor adopts it only while it holds no unsaved edits.
+  const { draft, setDraft, isDirty, revert } = useSavedDraft(
+    useCallback(
+      async () =>
+        serializeCurrencyConfig(currencies, await currencyService.getRates(), baseCurrency),
+      [currencyService, currencies, baseCurrency]
+    ),
+    '',
+    'currency settings'
+  );
   const [isSaving, setIsSaving] = useState(false);
-
-  // What the editor was last handed, readable without making `load` depend on it
-  // — the effect below re-runs whenever the currency context reloads, which now
-  // includes a sync pull landing mid-session.
-  const storedRef = useRef('');
-
-  const load = useCallback(async () => {
-    const rates = await currencyService.getRates();
-    const text = serializeCurrencyConfig(currencies, rates, baseCurrency);
-    // Adopted into the editor only when there is nothing to lose. A pull can
-    // arrive while the user is halfway through typing a rate, and silently
-    // replacing the text under the cursor is worse than showing it stale.
-    setDraft(current => (current === storedRef.current ? text : current));
-    storedRef.current = text;
-    setStored(text);
-  }, [currencyService, currencies, baseCurrency]);
-
-  useEffect(() => {
-    load().catch(error => {
-      Logger.error('Failed to load currency settings:', error);
-      notify('Could not load currency settings', 'error');
-    });
-  }, [load, notify]);
 
   // Parsed on every keystroke so problems are visible before saving, rather
   // than only after the user commits.
   const parsed = useMemo(() => parseCurrencyConfig(draft, baseCurrency), [draft, baseCurrency]);
-  const isDirty = draft !== stored;
 
   const handleSaveConfig = useCallback(async () => {
     if (!parsed.config) return;
@@ -91,7 +77,7 @@ export function CurrencySettingsContainer() {
       onBaseCurrencyChange={handleBaseCurrencyChange}
       onConfigChange={setDraft}
       onSaveConfig={handleSaveConfig}
-      onRevertConfig={() => setDraft(stored)}
+      onRevertConfig={revert}
     />
   );
 }
