@@ -108,6 +108,28 @@ export default tseslint.config(
   boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
   boundary('src/{app,domain,data}/**', ['@/features/*/*']),
   {
+    // Expenses are never converted: a settled outflow restated at today's rate is a
+    // figure the user never paid. Spending is reported once per currency instead.
+    // Repeats the features boundary, because a later entry replaces a rule's options.
+    files: ['src/features/expense/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['@/app/*', '@/features/*/*', '../*'], message: 'Crosses a module boundary.' },
+            { group: ['@/shared/CurrencyConverter'], message: 'Expenses are never converted.' },
+          ],
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { property: 'converter', message: 'Expenses are never converted.' },
+      ],
+    },
+  },
+  {
     // Command-line tools, where stdout is the product rather than a stray debug
     // line. `Logger` is for the app, which has a user to notify instead.
     files: ['scripts/**'],

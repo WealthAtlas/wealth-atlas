@@ -1,4 +1,4 @@
-import { IExpense } from '../../../domain/entities/expenses/Expense';
+import { IExpense } from './Expense';
 import { db } from '@/platform/database';
 
 export class ExpenseRepository {

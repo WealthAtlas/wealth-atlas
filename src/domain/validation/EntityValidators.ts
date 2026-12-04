@@ -3,7 +3,6 @@ import { AssetCategory } from '@/shared/AssetCategory';
 import { IInvestment, InvestmentType } from '../entities/assets/Investment';
 import { ISIP } from '../entities/assets/SIP';
 import { ValueModel } from '../entities/assets/ValueModel';
-import { IExpense } from '../entities/expenses/Expense';
 import { IAllocation } from '../entities/goals/Allocation';
 import { IGoal } from '../entities/goals/Goal';
 import { IEMI } from '../entities/loans/EMI';
@@ -143,23 +142,6 @@ export function validateGoal(goal: IGoal): ValidationIssue[] {
     issues.push({ field: 'inflationRate', message: 'Inflation is a fraction, such as 0.06' });
   }
   validateCurrency(goal.currency, issues);
-
-  return issues;
-}
-
-export function validateExpense(expense: IExpense): ValidationIssue[] {
-  const issues: ValidationIssue[] = [];
-
-  if (!isPositiveNumber(expense.amount)) {
-    issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
-  }
-  validateCurrency(expense.currency, issues);
-  if (!isUsableDate(expense.date)) {
-    issues.push({ field: 'date', message: 'A valid date is required' });
-  }
-  if (!expense.category) {
-    issues.push({ field: 'category', message: 'Category is required' });
-  }
 
   return issues;
 }

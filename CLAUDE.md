@@ -29,7 +29,7 @@ Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: 
 - `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
 - `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
 
-Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
+Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal, expense so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
@@ -45,19 +45,11 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
 **Container-presentational split (strict):**
 - `*Container.tsx` — smart; fetches and mutates data via Services only, never repositories directly.
 - `*Page.tsx`, `*Dialog.tsx`, `*View.tsx` — dumb; UI rendering only, no state or business logic.
-- Large presentational components split into child views, each with its own container.
+- One container per screen or dialog. Child views stay presentational and receive props.
 
 **Domain rules:**
 - All portfolio/expense/asset calculations are runtime only — never stored in DB.
-- **Expenses are never converted.** Currency conversion is for assets, loans and goals, where a
-  holding grows and both sides of a ratio move at the same rate. An expense is a settled outflow: it
-  does not grow, no ratio spans two of them, and restating last year's spend at today's rate invents
-  a figure the user never paid. So spending is reported once per currency it was paid in —
-  `MonthlyExpense` and `computeExpenseBreakdown` take a `Currency`, not a `CurrencyConverter`,
-  `ExpenseChartsView` puts both charts behind one currency picker (hidden when there is only one).
-  A missing rate therefore cannot understate spending, so no expense figure carries
-  `unratedCurrencies`. Passing an expense total through `CurrencyConverter` is the regression to
-  watch for.
+- **Expenses are never converted** — see `src/features/expense/CLAUDE.md`; lint enforces it.
 - Use existing domain classes; don't create new ones unless the domain model requires it.
 - Use `Logger` utility instead of `console.*`.
 - No custom CSS — Material-UI components exclusively.

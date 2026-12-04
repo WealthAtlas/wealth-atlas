@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Expense, IExpense } from '../entities/expenses/Expense';
+import { Expense, IExpense } from './Expense';
 
 import { Currency } from '@/shared/Currency';
 import { computeExpenseBreakdown, expenseCurrencies, groupByMonth } from './ExpenseService';

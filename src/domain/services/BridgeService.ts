@@ -7,7 +7,6 @@ import { Logger } from '@/shared/Logger';
 import {
   validateAsset,
   validateEMI,
-  validateExpense,
   validateGoal,
   validateInvestment,
   validateLoan,
@@ -20,7 +19,7 @@ import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
 import { DashboardService } from './DashboardService';
 import { DecisionJournalService, validateDecisionEntry } from '@/features/journal';
-import { ExpenseService } from './ExpenseService';
+import { ExpenseService, validateExpense } from '@/features/expense';
 import { computeGoalProgress, GoalService } from './GoalService';
 import { LoanService } from './LoanService';
 

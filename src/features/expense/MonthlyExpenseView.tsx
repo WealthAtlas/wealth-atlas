@@ -10,8 +10,8 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { Expense } from '../../../domain/entities/expenses/Expense';
-import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
+import { Expense } from './Expense';
+import { MonthlyExpense } from './MonthlyExpense';
 import { UIUtils } from '@/ui/UIUtils';
 import { ExpenseCardView } from './ExpenseCardView';
 

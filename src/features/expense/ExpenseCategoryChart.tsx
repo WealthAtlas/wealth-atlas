@@ -3,7 +3,7 @@ import { chartColors } from '@/ui/chartColors';
 import { Box, Typography, useTheme } from '@mui/material';
 import { PieChart } from '@mui/x-charts';
 import React from 'react';
-import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
+import { MonthlyExpense } from './MonthlyExpense';
 import { Currency } from '@/shared/Currency';
 import { UIUtils } from '@/ui/UIUtils';
 

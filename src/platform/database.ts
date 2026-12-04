@@ -2,7 +2,7 @@ import Dexie, { Table } from 'dexie';
 import type { IAsset } from '@/domain/entities/assets/Asset';
 import type { IInvestment } from '@/domain/entities/assets/Investment';
 import type { ISIP } from '@/domain/entities/assets/SIP';
-import type { IExpense } from '@/domain/entities/expenses/Expense';
+import type { IExpense } from '@/features/expense';
 import type { IDecisionEntry } from '@/features/journal';
 import type { IAllocation } from '@/domain/entities/goals/Allocation';
 import type { IGoal } from '@/domain/entities/goals/Goal';

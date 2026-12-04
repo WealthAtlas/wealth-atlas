@@ -1,6 +1,6 @@
-import { ExpenseRepository } from '@/data/repositories/expense/ExpenseRepository';
-import { currenciesByTotal, Expense, IExpense } from '../entities/expenses/Expense';
-import { MonthlyExpense } from '../entities/expenses/MonthlyExpense';
+import { ExpenseRepository } from './ExpenseRepository';
+import { currenciesByTotal, Expense, IExpense } from './Expense';
+import { MonthlyExpense } from './MonthlyExpense';
 import { Currency } from '@/shared/Currency';
 import { monthKey, utcMonthStart } from '@/shared/DateUtils';
 

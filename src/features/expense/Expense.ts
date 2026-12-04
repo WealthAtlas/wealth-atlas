@@ -1,4 +1,10 @@
 import { Currency } from '@/shared/Currency';
+import {
+  isPositiveNumber,
+  isUsableDate,
+  validateCurrency,
+  ValidationIssue,
+} from '@/shared/ValidationIssue';
 import { normaliseExpenseCategory } from './ExpenseCategory';
 import { utcDay } from '@/shared/DateUtils';
 
@@ -49,4 +55,21 @@ export function currenciesByTotal(expenses: Expense[]): Currency[] {
   return Array.from(totals.keys()).sort(
     (a, b) => (totals.get(b) ?? 0) - (totals.get(a) ?? 0) || a.localeCompare(b)
   );
+}
+
+export function validateExpense(expense: IExpense): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+
+  if (!isPositiveNumber(expense.amount)) {
+    issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
+  }
+  validateCurrency(expense.currency, issues);
+  if (!isUsableDate(expense.date)) {
+    issues.push({ field: 'date', message: 'A valid date is required' });
+  }
+  if (!expense.category) {
+    issues.push({ field: 'category', message: 'Category is required' });
+  }
+
+  return issues;
 }

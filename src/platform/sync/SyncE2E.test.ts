@@ -107,7 +107,7 @@ vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
 import type { Table } from 'dexie';
 import { ALL_TABLES, db } from '@/platform/database';
 import { AssetRepository } from '@/data/repositories/assets/AssetRepository';
-import { ExpenseRepository } from '@/data/repositories/expense/ExpenseRepository';
+import { ExpenseRepository } from '@/features/expense/ExpenseRepository';
 import { AutoSyncService } from './AutoSyncService';
 import { SyncService } from './Syncer';
 import { decryptJson, encryptJson, type CryptoMeta } from './crypto';
@@ -115,7 +115,7 @@ import type { Snapshot } from './types';
 import { SyncConflictError } from './conflict';
 import { ValueModel } from '@/domain/entities/assets/ValueModel';
 import type { IAsset } from '@/domain/entities/assets/Asset';
-import type { IExpense } from '@/domain/entities/expenses/Expense';
+import type { IExpense } from '@/features/expense/Expense';
 
 /**
  * The sync feature end to end: two devices, one cloud, the real service.

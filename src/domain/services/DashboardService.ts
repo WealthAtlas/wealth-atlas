@@ -14,7 +14,6 @@ import {
 import { AssetService } from './AssetService';
 import { LoanService } from './LoanService';
 import { Goal } from '../entities/goals/Goal';
-import { MonthlyExpense } from '../entities/expenses/MonthlyExpense';
 import { ICategoryTarget } from '@/shared/Settings';
 import {
   AllocationDrift,
@@ -23,7 +22,7 @@ import {
   computeAssetCategoryData,
 } from '../market/AllocationDrift';
 import { AllocationPolicyService } from './AllocationPolicyService';
-import { ExpenseService, computeExpenseBreakdown } from './ExpenseService';
+import { ExpenseService, computeExpenseBreakdown, MonthlyExpense } from '@/features/expense';
 import { GoalService, GoalStatus, computeGoalProgress } from './GoalService';
 
 // Moved beside the drift that is measured from it; re-exported for existing callers.

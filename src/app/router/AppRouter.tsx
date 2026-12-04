@@ -3,7 +3,7 @@ import { MainContainer } from '../containers/MainContainer';
 import { AssetDetailContainer } from '../containers/assets/AssetDetailContainer';
 import { AssetsContainer } from '../containers/assets/AssetsContainer';
 import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
-import { ExpensesContainer } from '../containers/expense/ExpensesContainer';
+import { ExpensesContainer } from '@/features/expense';
 import { GoalsContainer } from '../containers/goal/GoalsContainer';
 import { DecisionJournalContainer } from '@/features/journal';
 import { LoanDetailContainer } from '../containers/loan/LoanDetailContainer';

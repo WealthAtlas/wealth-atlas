@@ -1,14 +1,14 @@
-import { ExpenseSummary, ExpensesPage } from '@/app/components/pages/ExpensePage';
+import { ExpenseSummary, ExpensesPage } from './ExpensePage';
 import { useNotification } from '@/ui/NotificationContext';
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useLoaded } from '@/ui/useLoaded';
-import { Expense } from '@/domain/entities/expenses/Expense';
+import { Expense } from './Expense';
 import {
   computeExpenseBreakdown,
   expenseCurrencies,
   ExpenseService,
   groupByMonth,
-} from '@/domain/services/ExpenseService';
+} from './ExpenseService';
 import { addUtcMonths, utcMonthStart, utcToday } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
@@ -95,10 +95,9 @@ export function ExpensesContainer() {
         categories={categories}
         category={category}
         search={search}
-        showAddExpense={showAddExpense}
         onCategoryChange={setCategory}
         onSearchChange={setSearch}
-        setShowAddExpense={setShowAddExpense}
+        onAdd={() => setShowAddExpense(true)}
         onEdit={setExpenseToEdit}
         onDelete={id =>
           confirmDelete(
@@ -107,7 +106,13 @@ export function ExpensesContainer() {
             () => void deleteExpense(id)
           )
         }
-        refresh={loadExpenses}
+      />
+      <ExpenseFormContainer
+        open={showAddExpense}
+        onClose={() => {
+          setShowAddExpense(false);
+          void loadExpenses();
+        }}
       />
       {/* Mounted per use, so each opening starts from the expense it was given. */}
       {expenseToEdit && (

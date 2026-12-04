@@ -1,6 +1,6 @@
 import { Box, Divider, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
 import React from 'react';
-import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
+import { MonthlyExpense } from './MonthlyExpense';
 import { Currency } from '@/shared/Currency';
 import { ExpenseCategoryChart } from './ExpenseCategoryChart';
 import { ExpenseChart } from './MonthlyExpenseChart';

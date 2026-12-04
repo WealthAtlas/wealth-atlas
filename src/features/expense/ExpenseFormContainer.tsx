@@ -1,10 +1,10 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
 import { useCurrency } from '@/ui/CurrencyContext';
-import { ExpenseFormDialog } from '@/app/components/dialogs/ExpenseFormDialog';
-import { Expense, IExpense } from '@/domain/entities/expenses/Expense';
-import { ExpenseCategory } from '@/domain/entities/expenses/ExpenseCategory';
-import { ExpenseService } from '@/domain/services/ExpenseService';
+import { ExpenseFormDialog } from './ExpenseFormDialog';
+import { Expense, IExpense } from './Expense';
+import { ExpenseCategory } from './ExpenseCategory';
+import { ExpenseService } from './ExpenseService';
 import { useMemo } from 'react';
 
 export interface ExpenseFormContainerProps {

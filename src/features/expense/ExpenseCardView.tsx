@@ -1,6 +1,6 @@
 import { Delete, Edit } from '@mui/icons-material';
 import { Box, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
-import { Expense } from '../../../domain/entities/expenses/Expense';
+import { Expense } from './Expense';
 import { UIUtils } from '@/ui/UIUtils';
 
 export interface ExpenseCardViewProps {

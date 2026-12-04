@@ -12,7 +12,7 @@ import {
   LinePlot,
 } from '@mui/x-charts';
 import React from 'react';
-import { MonthlyExpense } from '../../../domain/entities/expenses/MonthlyExpense';
+import { MonthlyExpense } from './MonthlyExpense';
 import { UIUtils } from '@/ui/UIUtils';
 
 export interface ExpenseChartProps {

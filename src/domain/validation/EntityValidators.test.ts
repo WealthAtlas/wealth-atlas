@@ -3,14 +3,12 @@ import { IAsset } from '../entities/assets/Asset';
 import { AssetCategory } from '@/shared/AssetCategory';
 import { IInvestment, InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
-import { IExpense } from '../entities/expenses/Expense';
 import { ILoan } from '../entities/loans/Loan';
 import { IPayment } from '../entities/loans/Payment';
 import { Currency } from '@/shared/Currency';
 import {
   validateGoalAllocations,
   validateAsset,
-  validateExpense,
   validateInvestment,
   validateLoan,
   validatePayment,
@@ -114,35 +112,6 @@ describe('validateInvestment', () => {
 
   it('requires an owning asset', () => {
     expect(issueFor(validateInvestment({ ...BUY, assetId: 0 }), 'assetId')).toBeDefined();
-  });
-});
-
-describe('validateExpense', () => {
-  const EXPENSE: IExpense = {
-    id: undefined,
-    amount: 450,
-    currency: Currency.INR,
-    date: new Date('2024-02-01'),
-    category: 'Groceries',
-    isEssential: true,
-    description: 'Weekly shop',
-  };
-
-  it('accepts a well-formed expense', () => {
-    expect(validateExpense(EXPENSE)).toEqual([]);
-  });
-
-  it('rejects a zero amount', () => {
-    expect(issueFor(validateExpense({ ...EXPENSE, amount: 0 }), 'amount')).toBeDefined();
-  });
-
-  it('rejects a legacy symbol currency', () => {
-    const issues = validateExpense({ ...EXPENSE, currency: '$' as Currency });
-    expect(issueFor(issues, 'currency')).toContain('Unsupported currency');
-  });
-
-  it('requires a category', () => {
-    expect(issueFor(validateExpense({ ...EXPENSE, category: '' }), 'category')).toBeDefined();
   });
 });
 
