@@ -102,9 +102,11 @@ geopolitics or commodities topic, such an event is always an *indirect* read off
 the benchmark series, and 8h requires saying so rather than asserting a cause. A tilt of this kind is
 precisely what the decision journal is for, and the rule says to record it.
 
-The assistant has no route of its own. It opens as a 92dvh bottom sheet (`ChatSheetView`) whose
-state lives in `MainPage`, so the tab underneath stays mounted and dismissing returns the user
-where they were with no refetch; the "Ask" FAB in `MainLayout` is the only way in. Replies render
+The assistant has no route of its own. `ChatSheetView` is a 420px panel beside the page on desktop
+and a 92dvh bottom sheet on a phone; its open state lives in `MainContainer`, the shell every route
+renders in, so the page underneath stays mounted and closing returns the user where they were with
+no refetch. The way in is "Ask the assistant" in `MainLayout` — the sidebar button on desktop, the
+app-bar icon on a phone. Replies render
 through a hand-written markdown subset (`MarkdownBlocks.ts` → `ChatMarkdownView`) rather than a
 library — `react-markdown` and `marked` are both 403 on this project's registry, and a full
 renderer would allow HTML passthrough from model output. Names of the user's own assets, loans and

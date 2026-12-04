@@ -147,7 +147,7 @@ screens tell them not to; keep that sentence. Covers `src/index.tsx`'s `showBoot
 
 ## Domain Model Summary
 
-Six bounded contexts: **Assets** (stocks, real estate, funds, FDs, gold — with three valuation strategies: market-based, fixed-income, maturity-based), **Transactions** (buy/sell, quantity + total amount), **SIPs** (scheduled recurring investments, auto-converted to transactions on startup), **Expenses** (categorised spending with essential/non-essential flag, reported per currency and never converted), **Loans** (payment schedules via EMIs, overdue detection, IRR via Newton-Raphson), and **Goals** (percentage-based asset allocations, inflation-adjusted targets).
+Six bounded contexts: **Assets** (stocks, real estate, funds, FDs, gold — with three valuation strategies: market-based, fixed-income, maturity-based), **Transactions** (buy/sell, quantity + total amount), **SIPs** (scheduled recurring investments, auto-converted to transactions on startup), **Expenses** (categorised spending with essential/non-essential flag, reported per currency and never converted), **Loans** (payment schedules via EMIs, overdue detection, IRR via `IRRCalculator`'s iterative solver), and **Goals** (percentage-based asset allocations, inflation-adjusted targets).
 
 Each subsystem below has its own `CLAUDE.md` holding its design rationale and invariants; it loads
 when you work in that directory (the `src/data/...` and `src/domain/entities/...` counterparts import
@@ -170,6 +170,15 @@ prompt test or nothing at all would catch.
   unscoreable verdicts are named; read-only to the assistant.
 - **Assistant memory** — `src/domain/memory/CLAUDE.md`: never store a figure the app can compute;
   background curator; injected into the system prompt, not the snapshot.
+- **Financial model** — `src/domain/entities/CLAUDE.md`: the three asset value models, value
+  scripts, `IRRCalculator` behaviour, SIP/EMI schedule materialisation, loan cost vs. schedule,
+  goal progress, and units (`interestRate` is percent, `Goal.inflationRate` is a fraction).
+- **AI import** — `src/domain/import/CLAUDE.md`: normalise → context → prompt → validate
+  (provenance of every number) → user selection → atomic apply through services.
+- **App layer** — `src/app/CLAUDE.md`: routing/tabs, startup order, services per container,
+  `useLoaded`/`useDraft`/`useSave`, which domain code may import `@/data`.
+- **Sync backend** — `sync/CLAUDE.md`: commands, two-item storage, server-owned version counter,
+  conditional PUT → 409.
 
 Extended domain patterns: `.github/domain-patterns.md`  
 Technical standards (lint/TS config): `.github/technical-guide.md`  

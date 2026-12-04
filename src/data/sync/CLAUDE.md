@@ -19,8 +19,8 @@ For one person with a phone and a laptop, two devices editing the same record in
 rare enough that resolving it automatically was never worth that surface. It is now a question the
 user answers, with both copies intact.
 
-- **A push may only overwrite the exact version it was based on.** The API's PUT takes no expected
-  version, so `decidePush` is a compare-and-swap the client performs itself: read the remote version,
+- **A push may only overwrite the exact version it was based on.** `decidePush` is a pre-flight
+  compare-and-swap the client performs itself (the server-side condition is the next bullet): read the remote version,
   compare against `lastRemoteVersion`, write only if they are *equal*. Not "not ahead" — the counter
   is the server's, so a remote version *below* this device's base cannot mean "we are ahead"; it
   means the blob that base names is gone (a recreated key, a reset backend) and pushing would replace
