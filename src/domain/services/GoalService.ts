@@ -31,9 +31,70 @@ export interface GoalProgress {
   progressPercentage: number;
   shortfall: number;
   yearsToMaturity: number;
+  /**
+   * Percent a year the shortfall is assumed to grow at: the allocated assets'
+   * own IRR, weighted by what each contributes today, floored at 0. Their own
+   * record rather than a house figure, and shown beside `monthlyNeeded` so the
+   * assumption is never hidden.
+   */
+  assumedReturn: number;
+  /** Monthly saving that closes `shortfall` by the maturity date at `assumedReturn`. */
+  monthlyNeeded: number;
+  status: GoalStatus;
   currency: Currency;
   /** Currencies with no rate, whose holdings contributed 0 to the figures above. */
   unratedCurrencies: Currency[];
+}
+
+/**
+ * - `achieved`: what is allocated is already worth the inflation-adjusted target.
+ * - `on-track`: it is projected to be worth it by the maturity date.
+ * - `short`: it is not, and there is time left to save the difference.
+ * - `past-due`: the date has passed without reaching it.
+ */
+export type GoalStatus = 'achieved' | 'on-track' | 'short' | 'past-due';
+
+export function goalStatus(
+  progress: Pick<
+    GoalProgress,
+    'currentValue' | 'projectedValue' | 'inflationAdjustedTarget' | 'yearsToMaturity'
+  >
+): GoalStatus {
+  if (progress.currentValue >= progress.inflationAdjustedTarget) return 'achieved';
+  if (progress.yearsToMaturity <= 0) return 'past-due';
+  return progress.projectedValue >= progress.inflationAdjustedTarget ? 'on-track' : 'short';
+}
+
+/**
+ * The equal monthly saving that grows to `amount` in `years`, compounding at
+ * `annualReturnPercent` (an effective annual rate, like an IRR). Under a month
+ * left, the whole amount is due now.
+ */
+export function monthlySavingFor(
+  amount: number,
+  years: number,
+  annualReturnPercent: number
+): number {
+  if (amount <= 0) return 0;
+  const months = Math.round(years * 12);
+  if (months < 1) return amount;
+  const monthlyRate = Math.pow(1 + annualReturnPercent / 100, 1 / 12) - 1;
+  if (monthlyRate === 0) return amount / months;
+  return (amount * monthlyRate) / (Math.pow(1 + monthlyRate, months) - 1);
+}
+
+function allocatedReturn(goal: Goal, converter: CurrencyConverter): number {
+  let weight = 0;
+  let weighted = 0;
+  for (const allocation of goal.allocations) {
+    const irr = allocation.asset.getIRR();
+    const share = ((allocation.asset.getValue() || 0) * allocation.allocationPercentage) / 100;
+    const value = converter.toBase(share, allocation.asset.currency);
+    if (irr === undefined || !Number.isFinite(irr) || value <= 0) continue;
+    weight += value;
+    weighted += value * irr;
+  }
+  return weight > 0 ? Math.max(0, weighted / weight) : 0;
 }
 
 /** Totals across every goal, in the base currency. */
@@ -73,15 +134,23 @@ export function computeGoalProgress(goal: Goal, converter: CurrencyConverter): G
     goal.currency
   );
 
+  const currentValue = allocatedValue(goal, converter);
+  const shortfall = Math.max(0, inflationAdjustedTarget - projectedValue);
+  const yearsToMaturity = goal.getYearsToMaturity();
+  const assumedReturn = allocatedReturn(goal, converter);
+
   return {
     projectedValue,
-    currentValue: allocatedValue(goal, converter),
+    currentValue,
     targetAmount,
     inflationAdjustedTarget,
     progressPercentage:
       inflationAdjustedTarget > 0 ? (projectedValue / inflationAdjustedTarget) * 100 : 0,
-    shortfall: Math.max(0, inflationAdjustedTarget - projectedValue),
-    yearsToMaturity: goal.getYearsToMaturity(),
+    shortfall,
+    yearsToMaturity,
+    assumedReturn,
+    monthlyNeeded: monthlySavingFor(shortfall, yearsToMaturity, assumedReturn),
+    status: goalStatus({ currentValue, projectedValue, inflationAdjustedTarget, yearsToMaturity }),
     currency: converter.getBaseCurrency(),
     unratedCurrencies: converter.getUnratedCurrencies(currenciesInUse([goal])),
   };

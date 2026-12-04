@@ -5,15 +5,16 @@ import { EmptyState } from '@/app/components/common/EmptyState';
 import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { Goal } from '@/domain/entities/goals/Goal';
+import { GoalProgress } from '@/domain/services/GoalService';
+import { GoalView } from '@/app/components/views/GoalView';
 
 import { Grid } from '@mui/material';
 import { UIUtils } from '../../utils/UIUtils';
 import { GoalFormContainer } from '../../containers/goal/GoalFormContainer';
-import { GoalViewContainer } from '../../containers/goal/GoalViewContainer';
 
 export interface GoalsPageProps {
   isLoading: boolean;
-  goals: Goal[];
+  goals: { goal: Goal; progress: GoalProgress }[];
   showAddGoal: boolean;
   goalMetrics: {
     totalTargetAmount: number;
@@ -24,7 +25,8 @@ export interface GoalsPageProps {
     unratedCurrencies: Currency[];
   };
   refresh: () => void;
-  deleteGoal: (id: number) => void;
+  onEdit: (goal: Goal) => void;
+  onDelete: (goal: Goal) => void;
   setShowAddGoal: (show: boolean) => void;
 }
 
@@ -34,7 +36,8 @@ export function GoalsPage({
   showAddGoal,
   goalMetrics,
   refresh,
-  deleteGoal,
+  onEdit,
+  onDelete,
   setShowAddGoal,
 }: GoalsPageProps) {
   return (
@@ -81,14 +84,16 @@ export function GoalsPage({
         />
 
         <Grid container spacing={3}>
-          {isLoading && <CardSkeletons />}
-          {goals.map(goal => (
-            <GoalViewContainer
-              key={goal.id}
-              goalId={goal.id!}
-              deleteGoal={deleteGoal}
-              refresh={refresh}
-            />
+          {isLoading && <CardSkeletons wide count={2} />}
+          {goals.map(({ goal, progress }) => (
+            <Grid key={goal.id} size={{ xs: 12, lg: 6 }}>
+              <GoalView
+                goal={goal}
+                progress={progress}
+                onEdit={() => onEdit(goal)}
+                onDelete={() => onDelete(goal)}
+              />
+            </Grid>
           ))}
         </Grid>
 

@@ -4,7 +4,9 @@ import { GoalDraft, GoalMetrics } from '@/app/components/views/GoalDraft';
 import { GoalReviewStepView } from '@/app/components/views/GoalReviewStepView';
 import { useDraft } from '@/app/utils/useDraft';
 import { Asset } from '@/domain/entities/assets/Asset';
+import { Allocation } from '@/domain/entities/goals/Allocation';
 import { Goal, IGoal } from '@/domain/entities/goals/Goal';
+import { computeGoalProgress } from '@/domain/services/GoalService';
 import { Currency } from '@/domain/entities/shared/Currency';
 import { CurrencyConverter } from '@/domain/entities/shared/CurrencyConverter';
 import { parseUtcDay, utcDay } from '@/domain/utils/DateUtils';
@@ -95,63 +97,55 @@ export function GoalFormDialog({
   const valueAtMaturity = (asset: Asset) =>
     inGoalCurrency(asset, asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true));
 
-  // Calculate progress metrics based on current form values
-  const computeMetrics = (): GoalMetrics => {
-    const currentDate = new Date();
-    const goalDate = parseUtcDay(maturityDate) ?? currentDate;
-    const yearsToGoal = Math.max(
-      0,
-      (goalDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
-    );
-
-    // Calculate inflation-adjusted target
-    const inflatedTargetAmount =
-      yearsToGoal > 0
-        ? targetAmount * Math.pow(1 + inflationRate / 100, yearsToGoal)
-        : targetAmount;
-
-    // Calculate total allocated value from assets
-    const totalAllocatedValue = assetAllocations.reduce((sum, allocation) => {
-      const asset = availableAssets.find(a => a.id === allocation.assetId);
-      if (!asset) return sum;
-
-      return sum + (valueAtMaturity(asset) * allocation.percentage) / 100;
-    }, 0);
-
-    // Calculate progress percentage
-    const progressPercentage =
-      inflatedTargetAmount > 0
-        ? Math.min((totalAllocatedValue / inflatedTargetAmount) * 100, 100)
-        : 0;
-
-    const calculateMonthlySIP = (
-      futureValue: number,
-      years: number,
-      annualRate: number
-    ): number => {
-      const monthlyRate = annualRate / 100 / 12;
-      const months = years * 12;
-
-      if (monthlyRate === 0) return futureValue / months;
-
-      return (futureValue * monthlyRate) / (Math.pow(1 + monthlyRate, months) - 1);
-    };
-
-    // Calculate required monthly SIP (assuming 12% average return)
-    const monthlyRequiredSIP =
-      yearsToGoal > 0 && inflatedTargetAmount > totalAllocatedValue
-        ? calculateMonthlySIP(inflatedTargetAmount - totalAllocatedValue, yearsToGoal, 12)
-        : 0;
-
+  // The same figures the goal card shows, computed by the same function on a
+  // goal built from the draft — then put back into the goal's currency, which
+  // is what the user is typing the target in.
+  const progressMetrics = useMemo((): GoalMetrics => {
+    const preview = new Goal({
+      id: goal?.id,
+      name: name || 'Draft',
+      targetAmount,
+      maturityDate: parseUtcDay(maturityDate) ?? new Date(),
+      inflationRate: inflationRate / 100,
+      currency,
+      createdAt: goal?.createdAt ?? new Date(),
+      assetAllocations: assetAllocations.flatMap(allocation => {
+        const asset = availableAssets.find(candidate => candidate.id === allocation.assetId);
+        return asset
+          ? [
+              new Allocation({
+                id: undefined,
+                assetId: allocation.assetId,
+                goalId: goal?.id ?? 0,
+                allocationPercentage: allocation.percentage,
+                asset,
+              }),
+            ]
+          : [];
+      }),
+    });
+    const progress = computeGoalProgress(preview, converter);
+    const inGoalCurrency = (amount: number) => converter.convert(amount, baseCurrency, currency);
     return {
-      totalAllocatedValue,
-      inflatedTargetAmount,
-      progressPercentage,
-      yearsToGoal,
-      monthlyRequiredSIP,
+      totalAllocatedValue: inGoalCurrency(progress.projectedValue),
+      inflatedTargetAmount: inGoalCurrency(progress.inflationAdjustedTarget),
+      progressPercentage: Math.min(progress.progressPercentage, 100),
+      yearsToGoal: progress.yearsToMaturity,
+      monthlyRequiredSIP: inGoalCurrency(progress.monthlyNeeded),
+      assumedReturn: progress.assumedReturn,
     };
-  };
-  const progressMetrics = computeMetrics();
+  }, [
+    goal,
+    name,
+    targetAmount,
+    maturityDate,
+    inflationRate,
+    currency,
+    assetAllocations,
+    availableAssets,
+    converter,
+    baseCurrency,
+  ]);
 
   const handleNext = () => {
     setActiveStep(prev => prev + 1);

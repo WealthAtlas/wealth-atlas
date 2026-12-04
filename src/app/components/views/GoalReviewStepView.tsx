@@ -123,9 +123,11 @@ export function GoalReviewStepView({
           {metrics.monthlyRequiredSIP > 0 && (
             <Alert severity="info" sx={{ mt: 2 }}>
               <Typography variant="body2">
-                <strong>Investment Insight:</strong> You need to invest approximately{' '}
-                <strong>{formatCurrency(metrics.monthlyRequiredSIP)}</strong> monthly (assuming 12%
-                annual returns) to reach your goal.
+                Saving about <strong>{formatCurrency(metrics.monthlyRequiredSIP)}</strong> a month
+                closes the gap by the target date,{' '}
+                {metrics.assumedReturn > 0
+                  ? `growing at ${metrics.assumedReturn.toFixed(1)}% a year, the return these assets have made so far.`
+                  : 'with no growth assumed, since these assets have no return to go on yet.'}
               </Typography>
             </Alert>
           )}

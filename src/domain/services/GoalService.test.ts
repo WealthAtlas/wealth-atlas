@@ -8,7 +8,12 @@ import { SIP } from '../entities/assets/SIP';
 import { Frequency } from '../entities/shared/Frequency';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
-import { computeGoalPortfolioTotals, computeGoalProgress } from './GoalService';
+import {
+  computeGoalPortfolioTotals,
+  computeGoalProgress,
+  goalStatus,
+  monthlySavingFor,
+} from './GoalService';
 
 const USD_RATE = 88;
 
@@ -257,5 +262,57 @@ describe('computeGoalPortfolioTotals', () => {
     );
 
     expect(totals.unratedCurrencies).toEqual([Currency.USD]);
+  });
+});
+
+describe('monthlySavingFor', () => {
+  it('spreads the amount evenly with no growth', () => {
+    expect(monthlySavingFor(12000, 1, 0)).toBeCloseTo(1000, 6);
+  });
+
+  it('needs less each month when the savings grow', () => {
+    // 12% effective a year is r = 1.12^(1/12) − 1 = 0.94888% a month; twelve deposits
+    // grow by ((1 + r)^12 − 1) / r = 0.12 / r = 12.6465, so 12,000 / 12.6465.
+    expect(monthlySavingFor(12000, 1, 12)).toBeCloseTo(948.88, 1);
+  });
+
+  it('asks for the whole amount with under a month left, and nothing with nothing short', () => {
+    expect(monthlySavingFor(5000, 0.01, 12)).toBe(5000);
+    expect(monthlySavingFor(0, 5, 12)).toBe(0);
+  });
+});
+
+describe('goalStatus', () => {
+  const base = {
+    currentValue: 0,
+    projectedValue: 0,
+    inflationAdjustedTarget: 100,
+    yearsToMaturity: 3,
+  };
+
+  it('is achieved once today’s value covers the inflated target, even past the date', () => {
+    expect(goalStatus({ ...base, currentValue: 100, yearsToMaturity: 0 })).toBe('achieved');
+  });
+
+  it('is on track when the projection reaches the target', () => {
+    expect(goalStatus({ ...base, projectedValue: 100 })).toBe('on-track');
+  });
+
+  it('is short when it does not, and past due once the date has gone', () => {
+    expect(goalStatus({ ...base, projectedValue: 99 })).toBe('short');
+    expect(goalStatus({ ...base, projectedValue: 99, yearsToMaturity: 0 })).toBe('past-due');
+  });
+});
+
+describe('computeGoalProgress planning figures', () => {
+  it('assumes the allocated assets’ own return for the monthly saving', () => {
+    const progress = computeGoalProgress(goal({ targetAmount: 400000 }), converter());
+    const ownReturn = asset().getIRR()!;
+    expect(progress.assumedReturn).toBeCloseTo(ownReturn, 6);
+    expect(progress.status).toBe('short');
+    expect(progress.monthlyNeeded).toBeCloseTo(
+      monthlySavingFor(progress.shortfall, progress.yearsToMaturity, ownReturn),
+      6
+    );
   });
 });

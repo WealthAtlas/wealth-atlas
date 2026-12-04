@@ -19,4 +19,6 @@ export interface GoalMetrics {
   progressPercentage: number;
   yearsToGoal: number;
   monthlyRequiredSIP: number;
+  /** Percent a year `monthlyRequiredSIP` assumes: the allocated assets' own return. */
+  assumedReturn: number;
 }
