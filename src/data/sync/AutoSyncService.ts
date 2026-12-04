@@ -1,6 +1,6 @@
 import { Logger } from '@/domain/utils/Logger';
 import Dexie from 'dexie';
-import { db } from '../database';
+import { ALL_TABLES } from '../database';
 import { getSyncConflict } from './conflict';
 import { SyncService } from './Syncer';
 import { isNoOpUpdate, type StoredRow } from './RowChanges';
@@ -32,26 +32,8 @@ export class AutoSyncService {
     AutoSyncService.isListening = true;
     Logger.info('AutoSyncService: Starting to listen for database changes');
 
-    // Listen to all tables for changes
-    const tables = [
-      db.assets,
-      db.investments,
-      db.sips,
-      db.expenses,
-      db.loans,
-      db.emis,
-      db.payments,
-      db.goals,
-      db.allocations,
-      // Settings and rates are part of the snapshot too, so a base-currency,
-      // rate or AI-provider change has to wake a push like any other edit.
-      db.settings,
-      db.currencyRates,
-      // Journal entries are the user's own records like any other, so an edit
-      // has to wake a push. A table missing from this list syncs only when
-      // something else happens to change.
-      db.decisions,
-    ];
+    // Every table is in the snapshot, so an edit to any of them wakes a push.
+    const tables = ALL_TABLES;
 
     tables.forEach(table => {
       // Listen for create, update, delete operations

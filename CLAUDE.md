@@ -72,7 +72,7 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   is the only place the arithmetic happens — `utcDay`/`parseUtcDay` produce one, `addUtcDays`/
   `addUtcMonths`/`addUtcYears`/`utcMonthStart` step one, and `UIUtils.formatDate` renders one with
   `timeZone: 'UTC'`. Entity constructors truncate on read; the Dexie hooks in `database.ts` truncate on
-  write (`CalendarDateFields.ts`) — so no repository can forget.
+  write (`CalendarDateFields.ts`, columns listed in `src/data/tables.ts`) — so no repository can forget.
 
   The rule exists because mixing the two readings drifts the *day*, and drifts it differently on each
   device. A date input yields `YYYY-MM-DD`, which `new Date(...)` reads as UTC midnight, while
@@ -86,7 +86,7 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   Machine timestamps are **not** calendar dates and keep their time. The `*UpdatedAt` value stamps
   drive one-day staleness checks where the time of day *is* the content, and
   `createdAt`/`reviewedAt` record when something happened rather than which day it is for.
-  `CalendarDateFields.ts` lists what is a day and says why each instant is excluded; that comment is
+  `src/data/tables.ts` lists what is a day and says why each instant is excluded; that comment is
   the load-bearing part.
 
   No migration, and deliberately: no repository does an indexed date-range query, so every date
@@ -113,22 +113,21 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
   this build, because importing a shape this build has no field for drops what it cannot name and the
   very next push writes the truncated copy back over the cloud.
 
-  The same asymmetry governs Dexie. `database.ts` declares **one** `version(14).stores({...})` with no
+  The same asymmetry governs Dexie. `database.ts` declares **one** `version(SCHEMA_VERSION).stores(...)`, built from `tables.ts`, with no
   `upgrade()` handler: Dexie diffs it against whatever the device holds, so an older store picks up
   the index changes on open and nothing else, and a store set to `null` there (`memories`) is
   removed. Every transform the old v3–v13 handlers ran has long since run on the devices that were
   there for it. If you ever do need a genuine row rewrite, it belongs in a new `version(n).upgrade()`
   wrapped so its writes count as automatic — see the `withoutScheduling` note in `src/data/sync/CLAUDE.md`.
 
-  A new *table* still needs its `Table` field, its name in the `stores({...})` block, `ALL_TABLES`,
-  `AutoSyncService.startListening()`, `rehydrateDates`' `DATE_FIELDS`, `Snapshot.data` in
-  `sync/types.ts`, the `Syncer` snapshot build/clear/`bulkPut` lists, and `BackupService`
-  (`BackupData`, export, `clearAllData`, `bulkAdd`). Missing `clearAllData` in particular is silent: a
-  restore would `bulkAdd` onto the existing rows and collide on ids.
+  A new *table* is one entry in `TABLES` (`src/data/tables.ts`) plus its typed `Table` field on
+  `WealthAtlasDB`; the schema, `ALL_TABLES`, the date hooks, rehydration, the auto-sync listener,
+  backup and the sync snapshot all derive from it. `tables.test.ts` pins the schema strings, so
+  changing one fails until `SCHEMA_VERSION` is bumped alongside.
 - A write that changes nothing claims nothing. `isNoOpUpdate` (`src/data/sync/RowChanges.ts`) gates the push: a dialog hands back the row it was given, so pressing Save without editing fires the `updating` hooks with no change in them, and a push used to be armed behind it. Sync publishes the *whole database*, so the cost of that pointless write is not one row — it is a new cloud version, which makes every other device stale and turns each of their next edits into a conflict.
 - Rows arriving via JSON (backup, sync snapshot) must go through `rehydrateSnapshotDates` (`src/data/rehydrateDates.ts`) before being written; otherwise Date columns land as strings.
 - Every preference the Settings page edits lives in the `settings` singleton (`ISettings`), so it travels through sync and backup: base currency, the currency list (rates in `currencyRates`) and the target allocation. Only the sync identity itself is device-local — key id, passphrase, auto-sync toggle in `src/data/sync/state.ts`. `readAllTables` drops the retired AI settings fields (and their API keys) from every backup and snapshot.
-- `AutoSyncService.startListening()` hooks a hardcoded table list. A new table has to be added there too, or edits to it never wake a push. Wrap a write that is a migration rather than a user decision in `AutoSyncService.withoutScheduling` so it does not race the device's own first pull. Keep that wrapper around **writes, never around waiting**: suppression is a process-wide depth counter, not something scoped to the work that asked for it, so anything it spans is claimed as automatic — a user's edit made inside the window included, and such an edit gets neither a push nor an unpushed mark, so the next pull replaces it with no trace that it existed. `App`'s startup block therefore suppresses only the SIP/EMI conversions, and `AssetService.updateValue` runs its value script outside the wrapper and suppresses just the write it ends with.
+- `AutoSyncService.startListening()` hooks every table in `ALL_TABLES`. Wrap a write that is a migration rather than a user decision in `AutoSyncService.withoutScheduling` so it does not race the device's own first pull. Keep that wrapper around **writes, never around waiting**: suppression is a process-wide depth counter, not something scoped to the work that asked for it, so anything it spans is claimed as automatic — a user's edit made inside the window included, and such an edit gets neither a push nor an unpushed mark, so the next pull replaces it with no trace that it existed. `App`'s startup block therefore suppresses only the SIP/EMI conversions, and `AssetService.updateValue` runs its value script outside the wrapper and suppresses just the write it ends with.
 - A sync pull and a backup restore replace every table at once, but containers hold what they read on mount. Both paths call `emitDatabaseReplaced()`; anything holding synced state subscribes with `useDatabaseReplaced` (or `useDatabaseVersion` when it reads live during render). A container whose loader depends on `converter` from `useCurrency` already re-runs, because `CurrencyProvider` subscribes. A container with an editable draft must not clobber unsaved input — adopt the new value only when the draft is clean.
 
 **Sync (`src/data/sync/CLAUDE.md`)** — the remote is one encrypted blob that cannot merge, so every

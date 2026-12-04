@@ -1,3 +1,5 @@
+import { DATE_FIELDS } from './tables';
+
 /**
  * Any path that moves rows through JSON — a backup file, an encrypted sync
  * snapshot — turns Date columns into ISO strings. Writing those straight back
@@ -6,21 +8,6 @@
  *
  * Rehydrate before writing.
  */
-
-const DATE_FIELDS: Record<string, readonly string[]> = {
-  assets: ['maturityDate', 'manualValueUpdatedAt', 'scriptValueUpdatedAt'],
-  investments: ['date'],
-  sips: ['startDate', 'endDate', 'lastGeneratedDate'],
-  expenses: ['date'],
-  loans: ['startDate'],
-  emis: ['startDate', 'endDate', 'lastGeneratedDate'],
-  payments: ['date'],
-  goals: ['maturityDate', 'createdAt'],
-  currencyRates: ['manualUpdatedAt', 'scriptUpdatedAt'],
-  // `evidence` deliberately holds no Date: only top-level fields are walked, so
-  // a nested one would arrive from a snapshot as a string and stay a string.
-  decisions: ['createdAt', 'reviewedAt'],
-};
 
 type LooseRow = Record<string, unknown>;
 

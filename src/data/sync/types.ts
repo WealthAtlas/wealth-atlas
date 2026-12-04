@@ -1,21 +1,10 @@
+import type { TableName } from '../tables';
+
 import type { SyncConflict, SyncOverwrite } from './conflict';
 
 export interface Snapshot {
   schemaVersion: number;
-  data: {
-    assets: unknown[];
-    investments: unknown[];
-    sips: unknown[];
-    expenses: unknown[];
-    loans: unknown[];
-    emis: unknown[];
-    payments: unknown[];
-    goals: unknown[];
-    allocations: unknown[];
-    settings: unknown[];
-    currencyRates: unknown[];
-    decisions: unknown[];
-  };
+  data: Record<TableName, unknown[]>;
 }
 
 export interface SyncStatus {

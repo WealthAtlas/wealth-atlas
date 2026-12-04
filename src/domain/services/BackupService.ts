@@ -2,39 +2,15 @@ import { readAllTables, replaceAllTables, withTransaction } from '@/data/databas
 import { rehydrateSnapshotDates } from '@/data/rehydrateDates';
 import { emitDatabaseReplaced } from '@/data/databaseEvents';
 import { AutoSyncService } from '@/data/sync/AutoSyncService';
-import { IAsset } from '@/domain/entities/assets/Asset';
-import { IInvestment } from '@/domain/entities/assets/Investment';
-import { ISIP } from '@/domain/entities/assets/SIP';
-import { IExpense } from '@/domain/entities/expenses/Expense';
-import { IAllocation } from '@/domain/entities/goals/Allocation';
-import { IGoal } from '@/domain/entities/goals/Goal';
-import { IEMI } from '@/domain/entities/loans/EMI';
-import { ILoan } from '@/domain/entities/loans/Loan';
-import { IPayment } from '@/domain/entities/loans/Payment';
-import { IDecisionEntry } from '@/domain/entities/journal/DecisionEntry';
-import { ICurrencyRate } from '@/domain/entities/shared/CurrencyRate';
-import { ISettings } from '@/domain/entities/shared/Settings';
+import type { TableName } from '@/data/tables';
 import { Logger } from '../utils/Logger';
 
 export interface BackupData {
   version: string;
   timestamp: string;
-  data: {
-    assets: IAsset[];
-    investments: IInvestment[];
-    sips: ISIP[];
-    expenses: IExpense[];
-    loans: ILoan[];
-    emis: IEMI[];
-    payments: IPayment[];
-    goals: IGoal[];
-    allocations: IAllocation[];
-    /** Added in 2.1.0; absent from older files, which restore with defaults. */
-    settings?: ISettings[];
-    currencyRates?: ICurrencyRate[];
-    /** Added in 2.6.0; absent from older files, which restore an empty journal. */
-    decisions?: IDecisionEntry[];
-  };
+  /** `settings` and `currencyRates` (2.1.0) and `decisions` (2.6.0) are absent
+   * from older files, which restore those tables empty or with defaults. */
+  data: Partial<Record<TableName, unknown[]>>;
 }
 
 export class BackupService {
@@ -185,7 +161,7 @@ export class BackupService {
     ];
 
     for (const table of requiredTables) {
-      if (!Array.isArray(backupData.data[table as keyof BackupData['data']])) {
+      if (!Array.isArray(backupData.data[table as TableName])) {
         throw new Error(`Invalid or missing ${table} data in backup file`);
       }
     }

@@ -1,4 +1,5 @@
 import { utcDay } from '@/domain/utils/DateUtils';
+import { CALENDAR_DATE_FIELDS } from './tables';
 
 /**
  * The date-only columns, and the write-side half of the UTC-day rule.
@@ -19,26 +20,9 @@ import { utcDay } from '@/domain/utils/DateUtils';
  * written; a schema bump, with the mesh lockout it forces on every other device,
  * would buy nothing.
  *
- * What is deliberately NOT here matters as much as what is. Every machine
- * timestamp keeps its time:
- *
- * - `assets.manualValueUpdatedAt` / `scriptValueUpdatedAt` and
- *   `currencyRates.manualUpdatedAt` / `scriptUpdatedAt` drive "is this value
- *   stale?" checks against a one-day threshold (`Asset.isScriptValueStale`), so
- *   the time of day is the content.
- * - `goals.createdAt`, `decisions.createdAt` / `reviewedAt`
- *   record when something happened rather than which day it is *for*.
+ * Which columns are days, and why each machine timestamp is excluded, is in
+ * `tables.ts`.
  */
-export const CALENDAR_DATE_FIELDS: Record<string, readonly string[]> = {
-  assets: ['maturityDate'],
-  investments: ['date'],
-  sips: ['startDate', 'endDate', 'lastGeneratedDate'],
-  expenses: ['date'],
-  loans: ['startDate'],
-  emis: ['startDate', 'endDate', 'lastGeneratedDate'],
-  payments: ['date'],
-  goals: ['maturityDate'],
-};
 
 /** Truncates a row's calendar dates in place, for Dexie's `creating` hook. */
 export function normaliseCalendarDates(tableName: string, row: Record<string, unknown>): void {

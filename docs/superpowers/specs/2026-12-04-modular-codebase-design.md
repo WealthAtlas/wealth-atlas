@@ -62,7 +62,7 @@ Run the restructure sequentially. Each move rewrites imports across the tree, so
   - Add `.remember/**`, `graphify-out/**` and `docs/**` to the eslint `ignores` (`eslint.config.mjs:13`).
   - Add `pnpm test:run` to `.github/workflows/deploy.yml` after `quality`.
   - Add script `"test:changed": "vitest run --changed"` to `package.json`. It is Vitest's built-in run of the tests related to changed files, and it is the feature-scoped test command. `pnpm test:run src/features/<x>` covers the explicit case.
-- [ ] **1. Table registry** (removes the ~10 hand-kept lists, the main source of parallel conflicts).
+- [x] **1. Table registry** (removes the ~10 hand-kept lists, the main source of parallel conflicts).
   - Create `src/data/tables.ts` (it moves to `platform/` in Phase 2) holding one array of `{ name, schema, days, instants }`.
   - Derive from it: the Dexie `stores({...})` block (byte-identical strings, still `version(14)`), `ALL_TABLES`, `setupCalendarDates`, `CALENDAR_DATE_FIELDS`, `rehydrateDates`' `DATE_FIELDS`, `AutoSyncService.startListening()`, the `Syncer` build, clear and `bulkPut` lists, and `BackupService` export, `clearAllData` and `bulkAdd`.
   - Keep the `CalendarDateFields.ts` comment that says why each instant is excluded, beside the registry entries.
@@ -116,3 +116,4 @@ _Filled in by Phase 3 (journal pilot)._
 ## Progress log
 
 - 2026-12-04 Phase 0: lint ignores `.remember/`, `graphify-out/`, `docs/`; CI runs unit tests; `pnpm test:changed` added.
+- 2026-12-04 Phase 1: `src/data/tables.ts` is the one table list (schema, `days`, `instants`, `SCHEMA_VERSION`); Dexie stores, `ALL_TABLES`, date hooks, `CALENDAR_DATE_FIELDS`, `DATE_FIELDS`, auto-sync listener, `Snapshot.data` and `BackupData` derive from it. New table = 1 registry entry + 1 typed `Table` field (was ~10 edits). `tables.test.ts` pins the v14 schema strings. Net −119 lines; 390 tests green in 4 TZs. (Syncer/backup export, clear and restore already went through `ALL_TABLES`.)

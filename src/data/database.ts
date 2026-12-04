@@ -13,6 +13,7 @@ import { ICurrencyRate } from '../domain/entities/shared/CurrencyRate';
 import { ISettings } from '../domain/entities/shared/Settings';
 import { calendarDateModifications, normaliseCalendarDates } from './CalendarDateFields';
 import { AutoSyncService } from './sync/AutoSyncService';
+import { RETIRED_TABLES, SCHEMA_VERSION, TABLE_NAMES, TABLES } from './tables';
 
 export class WealthAtlasDB extends Dexie {
   assets!: Table<IAsset>;
@@ -44,24 +45,13 @@ export class WealthAtlasDB extends Dexie {
    * versions ran has long since run on every device that was there for it, and a
    * handler kept only for a device nobody has is a handler nothing tests.
    *
-   * `memories: null` drops the table of the removed assistant.
+   * The tables, their indexes and the version live in `tables.ts`. A retired
+   * table is declared `null`, which makes Dexie drop it.
    */
   private setupSchema(): void {
-    this.version(14).stores({
-      assets:
-        '++id, name, description, category, currency, valueModel, interestRate, maturityDate, maturityAmount, manualValue, manualValueUpdatedAt, scriptValue, scriptValueUpdatedAt',
-      investments: '++id, assetId, sipId, type, quantity, totalAmount, date',
-      sips: '++id, assetId, quantity, price, startDate, endDate, frequency, lastGeneratedDate',
-      expenses: '++id, amount, currency, date, category, isEssential, description',
-      loans: '++id, name, principalAmount, currency, startDate, description',
-      emis: '++id, loanId, name, amount, frequency, startDate, endDate, lastGeneratedDate',
-      payments: '++id, loanId, emiId, date, amount, description',
-      goals: '++id, name, targetAmount, maturityDate, inflationRate, currency, createdAt',
-      allocations: '++id, assetId, goalId, allocationPercentage',
-      settings: 'id',
-      currencyRates: '++id, &code',
-      decisions: '++id, createdAt, category, action, status',
-      memories: null,
+    this.version(SCHEMA_VERSION).stores({
+      ...Object.fromEntries(TABLE_NAMES.map(name => [name, TABLES[name].schema])),
+      ...Object.fromEntries(RETIRED_TABLES.map(name => [name, null])),
     });
   }
 
@@ -69,24 +59,11 @@ export class WealthAtlasDB extends Dexie {
    * Truncates every calendar-day column on the way in, in one place.
    *
    * A repository cannot forget it here, and a new one cannot be written without
-   * it. See `CalendarDateFields` for which columns are days and which are
-   * instants, and why the distinction is load-bearing.
+   * it. `tables.ts` says which columns are days and which are instants, and
+   * why the distinction is load-bearing.
    */
   private setupCalendarDates(): void {
-    const tables: Table<Record<string, unknown>>[] = [
-      this.assets,
-      this.investments,
-      this.sips,
-      this.expenses,
-      this.loans,
-      this.emis,
-      this.payments,
-      this.goals,
-      this.allocations,
-      this.settings,
-      this.currencyRates,
-      this.decisions,
-    ] as unknown as Table<Record<string, unknown>>[];
+    const tables = this.tables as Table<Record<string, unknown>>[];
 
     for (const table of tables) {
       table.hook('creating', (_primKey, obj) => {
@@ -116,20 +93,7 @@ export class WealthAtlasDB extends Dexie {
 export const db = new WealthAtlasDB();
 
 /** Every table, in dependency order. Used for whole-database transactions. */
-export const ALL_TABLES = [
-  db.assets,
-  db.investments,
-  db.sips,
-  db.expenses,
-  db.loans,
-  db.emis,
-  db.payments,
-  db.goals,
-  db.allocations,
-  db.settings,
-  db.currencyRates,
-  db.decisions,
-];
+export const ALL_TABLES = TABLE_NAMES.map(name => db.table(name));
 
 /**
  * Every table's rows keyed by its name — the shape a sync snapshot and a backup
