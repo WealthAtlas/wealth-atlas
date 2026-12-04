@@ -29,7 +29,7 @@ Wealth Atlas is a local-first React 18 PWA for personal wealth tracking. Stack: 
 - `src/data/` — Repository pattern over Dexie. One declared schema version in `database.ts`, optional sync to a configurable AWS API (`VITE_SYNC_API_URL`).
 - `src/app/` — React UI: containers, pages, dialogs, views, providers, routing.
 
-Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal, expense, loan so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
+Mid-restructure (branch `modular`, tracker `docs/superpowers/specs/2026-12-04-modular-codebase-design.md`): `src/shared/` is the pure kernel (dates, currency, IRR, Logger), `src/platform/` the Dexie store, table registry, sync, backup and currency/settings services, `src/ui/` the shared components, providers and hooks, `src/features/<x>/` one flat folder per feature with an `index.ts` public API (journal, expense, loan, wealth so far). `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← rest.
 
 **Data flow:** Container → Service → Repository → Domain entity. Never skip a layer.
 
@@ -53,7 +53,7 @@ use `pnpm --filter wealth-atlas-sync type-check` and `... test`.
 - Use existing domain classes; don't create new ones unless the domain model requires it.
 - Use `Logger` utility instead of `console.*`.
 - No custom CSS — Material-UI components exclusively.
-- Entity validation lives in `src/domain/validation/` (or, for a moved feature, beside its entity in `src/features/<x>/`), never inline in a dialog — so every write path shares the same rules.
+- Entity validation lives in its feature folder (`src/features/<x>/`), never inline in a dialog — so every write path shares the same rules.
 - Report user-visible failures through `useNotification()`; `Logger` is for diagnostics only. No `alert()`.
 - A form saves through `useSave` (`src/ui/useSave.ts`), which closes only on success, and renders
   in `FormDialog`. `GoalFormDialog` keeps its own stepper frame but uses the same hook.
@@ -150,18 +150,17 @@ screens tell them not to; keep that sentence. Covers `src/index.tsx`'s `showBoot
 Six bounded contexts: **Assets** (stocks, real estate, funds, FDs, gold — with three valuation strategies: market-based, fixed-income, maturity-based), **Transactions** (buy/sell, quantity + total amount), **SIPs** (scheduled recurring investments, auto-converted to transactions on startup), **Expenses** (categorised spending with essential/non-essential flag, reported per currency and never converted), **Loans** (payment schedules via EMIs, overdue detection, IRR via `IRRCalculator`'s iterative solver), and **Goals** (percentage-based asset allocations, inflation-adjusted targets).
 
 Each subsystem below has its own `CLAUDE.md` holding its design rationale and invariants; it loads
-when you work in that directory (the `src/data/...` and `src/domain/entities/...` counterparts import
-the same file). Read it before changing the subsystem — most of the rules there are prose that nothing else would
+when you work in that directory. Read it before changing the subsystem — most of the rules there are prose that nothing else would
 catch.
 
-- **Target allocation** — `src/domain/market/CLAUDE.md`: `AllocationDrift`,
-  `ISettings.targetAllocation` (no default; empty ≠ on target; 0% is meaningful).
 - **Decision journal** — `src/features/journal/CLAUDE.md`: a plain log of reasoning.
 - **Loans** — `src/features/loan/CLAUDE.md`: cost vs. schedule, the two "outstanding" figures,
   amortisation.
-- **Financial model** — `src/domain/entities/CLAUDE.md`: the three asset value models, value
-  scripts, `IRRCalculator` behaviour, SIP/EMI schedule materialisation, loan cost vs. schedule,
-  goal progress, and units (`interestRate` is percent, `Goal.inflationRate` is a fraction).
+- **Wealth** — `src/features/wealth/CLAUDE.md`: the three asset value models, value scripts,
+  goal progress, target allocation (no default; empty ≠ on target; 0% is meaningful), and units
+  (`interestRate` is percent, `Goal.inflationRate` is a fraction).
+- **Shared kernel** — `src/shared/CLAUDE.md`: `IRRCalculator` behaviour, SIP/EMI schedule
+  materialisation, `CurrencyConverter` (unknown rate → 0).
 - **App layer** — `src/app/CLAUDE.md`: routing/tabs, startup order, services per container,
   `useLoaded`/`useDraft`/`useSave`, which domain code may import `@/data`.
 - **Sync backend** — `sync/CLAUDE.md`: commands, two-item storage, server-owned version counter,

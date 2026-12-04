@@ -106,15 +106,15 @@ vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
 
 import type { Table } from 'dexie';
 import { ALL_TABLES, db } from '@/platform/database';
-import { AssetRepository } from '@/data/repositories/assets/AssetRepository';
+import { AssetRepository } from '@/features/wealth/AssetRepository';
 import { ExpenseRepository } from '@/features/expense/ExpenseRepository';
 import { AutoSyncService } from './AutoSyncService';
 import { SyncService } from './Syncer';
 import { decryptJson, encryptJson, type CryptoMeta } from './crypto';
 import type { Snapshot } from './types';
 import { SyncConflictError } from './conflict';
-import { ValueModel } from '@/domain/entities/assets/ValueModel';
-import type { IAsset } from '@/domain/entities/assets/Asset';
+import { ValueModel } from '@/features/wealth/ValueModel';
+import type { IAsset } from '@/features/wealth/Asset';
 import type { IExpense } from '@/features/expense/Expense';
 
 /**

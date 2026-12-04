@@ -1,5 +1,5 @@
 import { useNotification } from '@/ui/NotificationContext';
-import { onAssetValuesRefreshed } from '@/data/assetValueEvents';
+import { onAssetValuesRefreshed } from '@/features/wealth';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /**

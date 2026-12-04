@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Asset, IAsset } from '../entities/assets/Asset';
-import { Investment, InvestmentType } from '../entities/assets/Investment';
-import { ValueModel } from '../entities/assets/ValueModel';
+import { Asset, IAsset } from '@/features/wealth/Asset';
+import { Investment, InvestmentType } from '@/features/wealth/Investment';
+import { ValueModel } from '@/features/wealth/ValueModel';
 import { IEMI } from '@/features/loan/EMI';
 import { ILoan, Loan } from '@/features/loan/Loan';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Frequency } from '@/shared/Frequency';
-import { SIP } from '../entities/assets/SIP';
+import { SIP } from '@/features/wealth/SIP';
 import {
   computeAssetCategoryData,
   computeDashboard,

@@ -11,7 +11,7 @@ import {
   IDecisionEvidence,
   validateDecisionEntry,
 } from './DecisionEntry';
-import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
+import { AllocationPolicyService } from '@/features/wealth';
 import { DecisionJournalService } from './DecisionJournalService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useEffect, useMemo, useState } from 'react';

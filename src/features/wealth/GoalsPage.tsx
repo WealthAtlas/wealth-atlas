@@ -1,0 +1,90 @@
+import { PageShell } from '@/ui/PageShell';
+import { StatRow } from '@/ui/StatRow';
+import { CardSkeletons } from '@/ui/CardSkeletons';
+import { EmptyState } from '@/ui/EmptyState';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
+import { Currency } from '@/shared/Currency';
+import { Goal } from './Goal';
+import { GoalProgress } from './GoalService';
+import { GoalView } from './GoalView';
+
+import { Grid } from '@mui/material';
+import { UIUtils } from '@/ui/UIUtils';
+
+export interface GoalsPageProps {
+  isLoading: boolean;
+  goals: { goal: Goal; progress: GoalProgress }[];
+  goalMetrics: {
+    totalTargetAmount: number;
+    totalInflationAdjustedTarget: number;
+    totalCurrentValue: number;
+    averageYearsToMaturity: number;
+    currency: Currency;
+    unratedCurrencies: Currency[];
+  };
+  onEdit: (goal: Goal) => void;
+  onDelete: (goal: Goal) => void;
+  onAdd: () => void;
+}
+
+export function GoalsPage({
+  isLoading,
+  goals,
+  goalMetrics,
+  onEdit,
+  onDelete,
+  onAdd,
+}: GoalsPageProps) {
+  return (
+    <PageShell title="Goals" primaryAction={{ label: 'Add goal', onClick: onAdd }}>
+      <StatRow
+        stats={[
+          {
+            label: 'Target',
+            value: UIUtils.formatCurrency(goalMetrics.totalTargetAmount, goalMetrics.currency),
+          },
+          {
+            label: 'Target after inflation',
+            value: UIUtils.formatCurrency(
+              goalMetrics.totalInflationAdjustedTarget,
+              goalMetrics.currency
+            ),
+          },
+          {
+            label: 'Allocated today',
+            value: UIUtils.formatCurrency(goalMetrics.totalCurrentValue, goalMetrics.currency),
+          },
+          {
+            label: 'Average time left',
+            value: `${goalMetrics.averageYearsToMaturity.toFixed(1)} years`,
+          },
+        ]}
+      />
+
+      <UnratedCurrencyAlert
+        currencies={goalMetrics.unratedCurrencies}
+        subject="Assets allocated to goals"
+      />
+
+      <Grid container spacing={3}>
+        {isLoading && <CardSkeletons wide count={2} />}
+        {goals.map(({ goal, progress }) => (
+          <Grid key={goal.id} size={{ xs: 12, lg: 6 }}>
+            <GoalView
+              goal={goal}
+              progress={progress}
+              onEdit={() => onEdit(goal)}
+              onDelete={() => onDelete(goal)}
+            />
+          </Grid>
+        ))}
+      </Grid>
+
+      {!isLoading && goals.length === 0 && (
+        <EmptyState title="No goals yet" actionLabel="Add goal" onAction={onAdd}>
+          Set a target and a date, then allocate assets to see whether you are on track.
+        </EmptyState>
+      )}
+    </PageShell>
+  );
+}

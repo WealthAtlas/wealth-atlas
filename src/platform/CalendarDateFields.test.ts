@@ -12,8 +12,8 @@ vi.stubGlobal('localStorage', {
 });
 
 import { ALL_TABLES, db } from './database';
-import { InvestmentType } from '@/domain/entities/assets/Investment';
-import { ValueModel } from '@/domain/entities/assets/ValueModel';
+import { InvestmentType } from '@/features/wealth/Investment';
+import { ValueModel } from '@/features/wealth/ValueModel';
 import { isNoOpUpdate } from '@/platform/sync/RowChanges';
 import { calendarDateModifications, normaliseCalendarDates } from './CalendarDateFields';
 

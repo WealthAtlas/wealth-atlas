@@ -1,6 +1,5 @@
 import { readAllTables, readRow, withTransaction } from '@/platform/database';
 import { emitDatabaseReplaced } from '@/platform/databaseEvents';
-import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { isoDate, parseIsoDay } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
@@ -9,15 +8,16 @@ import {
   validateGoal,
   validateInvestment,
   validateSIP,
-} from '../validation/EntityValidators';
+  AssetService,
+  computeGoalProgress,
+  GoalService,
+} from '@/features/wealth';
 import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
-import { AssetService } from './AssetService';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
 import { DashboardService } from './DashboardService';
 import { DecisionJournalService, validateDecisionEntry } from '@/features/journal';
 import { ExpenseService, validateExpense } from '@/features/expense';
-import { computeGoalProgress, GoalService } from './GoalService';
 import { LoanService, validateEMI, validateLoan, validatePayment } from '@/features/loan';
 
 /**
@@ -288,7 +288,6 @@ export class BridgeService {
   private readonly journalService = new DecisionJournalService();
   private readonly currencyService = new CurrencyService();
   private readonly dashboardService = new DashboardService();
-  private readonly allocationRepository = new AllocationRepository();
 
   public async handle(method: string, params: unknown): Promise<unknown> {
     const input = (params ?? {}) as { operations: Operation[]; fingerprint?: string };
@@ -558,7 +557,7 @@ export class BridgeService {
         await this.loanService.updatePayment(value);
         break;
       case 'goal': {
-        const stored = await this.allocationRepository.getByGoalId(row.id as number);
+        const stored = await this.goalService.getAllocations(row.id as number);
         const kept = [];
         for (const item of stored) {
           // Older data can hold allocations of deleted assets; a save drops them.

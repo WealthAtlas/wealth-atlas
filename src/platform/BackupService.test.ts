@@ -10,7 +10,7 @@ vi.stubGlobal('localStorage', {
   clear: () => stored.clear(),
 });
 import { ALL_TABLES, db } from './database';
-import { ValueModel } from '@/domain/entities/assets/ValueModel';
+import { ValueModel } from '@/features/wealth/ValueModel';
 import { Currency } from '@/shared/Currency';
 import { ISettings, SETTINGS_ID } from '@/shared/Settings';
 import { BackupService } from './BackupService';

@@ -8,10 +8,13 @@ import { useLoaded } from '@/ui/useLoaded';
 import { useSavedDraft } from '@/ui/useSavedDraft';
 import { AssetCategory } from '@/shared/AssetCategory';
 import { ICategoryTarget } from '@/shared/Settings';
-import { AllocationDrift, DriftRow } from '@/domain/market/AllocationDrift';
-import { AllocationPolicyService } from '@/domain/services/AllocationPolicyService';
+import {
+  AllocationDrift,
+  DriftRow,
+  AllocationPolicyService,
+  validateTargetAllocation,
+} from '@/features/wealth';
 import { Logger } from '@/shared/Logger';
-import { validateTargetAllocation } from '@/domain/validation/EntityValidators';
 import { useCallback, useMemo, useState } from 'react';
 
 /** One draft row per category, so a category is left out by clearing its field. */

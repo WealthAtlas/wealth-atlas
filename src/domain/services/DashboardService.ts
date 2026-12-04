@@ -1,4 +1,16 @@
-import { Asset } from '../entities/assets/Asset';
+import {
+  Asset,
+  AssetService,
+  Goal,
+  AllocationDrift,
+  AssetCategoryData,
+  computeAllocationDrift,
+  computeAssetCategoryData,
+  AllocationPolicyService,
+  GoalService,
+  GoalStatus,
+  computeGoalProgress,
+} from '@/features/wealth';
 import { Loan, LoanService } from '@/features/loan';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
@@ -11,18 +23,8 @@ import {
   utcMonthStart,
   utcToday,
 } from '@/shared/DateUtils';
-import { AssetService } from './AssetService';
-import { Goal } from '../entities/goals/Goal';
 import { ICategoryTarget } from '@/shared/Settings';
-import {
-  AllocationDrift,
-  AssetCategoryData,
-  computeAllocationDrift,
-  computeAssetCategoryData,
-} from '../market/AllocationDrift';
-import { AllocationPolicyService } from './AllocationPolicyService';
 import { ExpenseService, computeExpenseBreakdown, MonthlyExpense } from '@/features/expense';
-import { GoalService, GoalStatus, computeGoalProgress } from './GoalService';
 
 // Moved beside the drift that is measured from it; re-exported for existing callers.
 export { computeAssetCategoryData };

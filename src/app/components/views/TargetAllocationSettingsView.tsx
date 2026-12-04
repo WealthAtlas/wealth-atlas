@@ -1,4 +1,4 @@
-import { DriftRow } from '@/domain/market/AllocationDrift';
+import { DriftRow } from '@/features/wealth';
 import { PieChart } from '@mui/icons-material';
 import {
   Alert,

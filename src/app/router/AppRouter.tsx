@@ -1,10 +1,8 @@
 import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import { MainContainer } from '../containers/MainContainer';
-import { AssetDetailContainer } from '../containers/assets/AssetDetailContainer';
-import { AssetsContainer } from '../containers/assets/AssetsContainer';
+import { AssetDetailContainer, AssetsContainer, GoalsContainer } from '@/features/wealth';
 import { DashboardContainer } from '../containers/dashboard/DashboardContainer';
 import { ExpensesContainer } from '@/features/expense';
-import { GoalsContainer } from '../containers/goal/GoalsContainer';
 import { DecisionJournalContainer } from '@/features/journal';
 import { LoanDetailContainer, LoansContainer } from '@/features/loan';
 import { SettingsContainer } from '../containers/settings/SettingsContainer';

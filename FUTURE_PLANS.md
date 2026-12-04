@@ -57,7 +57,7 @@ Rent, subscriptions and the like, generated on startup the way SIPs and EMIs are
 The stored `category` is already free text; only the form's fixed list restricts it.
 
 - **Touches:** `ExpenseFormDialog` (free-solo `Autocomplete` seeded with the existing categories plus
-  the user's own), `validateExpense` in `src/domain/validation/`. No schema change. Cheapest item here.
+  the user's own), `validateExpense` in `src/features/expense/Expense.ts`. No schema change. Cheapest item here.
 
 ### 5. Loan prepayment what-if
 
@@ -87,7 +87,7 @@ On a loan's detail page: "pay X extra on date Y" shows the interest saved and th
 - `AutoSyncService.startListening()` still names each table by hand; drive it from `ALL_TABLES` too.
 - `AssetFormDialog` is 551 lines. The plan was to split it into basics, valuation and script
   sections, move script-test state into its own container, move `validateScript` into
-  `src/domain/validation/`, and use `AmountField` for its raw number fields.
+  its feature folder, and use `AmountField` for its raw number fields.
 - `GoalService.checkAllocations` loads every full asset just for its name.
 - `SettingsRepository.patch` has no test on the real database; only a stub in `state.test.ts`
   covers it.

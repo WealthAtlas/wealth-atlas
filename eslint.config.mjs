@@ -106,6 +106,16 @@ export default tseslint.config(
   ),
   boundary('src/ui/**', ['@/features/*', '@/domain/*', '@/data/*', '@/app/*', '../*']),
   boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
+  // The core features never import one another; only the aggregators (dashboard,
+  // settings, bridge) and app combine them. The journal reads the drift from wealth.
+  boundary('src/features/{loan,wealth}/**', ['@/app/*', '@/features/*', '../*']),
+  boundary('src/features/journal/**', [
+    '@/app/*',
+    '@/features/*',
+    '!@/features/wealth',
+    '@/features/*/*',
+    '../*',
+  ]),
   boundary('src/{app,domain,data}/**', ['@/features/*/*']),
   {
     // Expenses are never converted: a settled outflow restated at today's rate is a
@@ -118,7 +128,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['@/app/*', '@/features/*/*', '../*'], message: 'Crosses a module boundary.' },
+            { group: ['@/app/*', '@/features/*', '../*'], message: 'Crosses a module boundary.' },
             { group: ['@/shared/CurrencyConverter'], message: 'Expenses are never converted.' },
           ],
         },

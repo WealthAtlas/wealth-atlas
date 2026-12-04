@@ -10,10 +10,10 @@ vi.stubGlobal('localStorage', {
 });
 import { ALL_TABLES, db } from '@/platform/database';
 import { getPendingChangeSince } from '@/platform/sync/state';
-import { InvestmentType } from '../entities/assets/Investment';
-import { ValueModel } from '../entities/assets/ValueModel';
+import { InvestmentType } from '@/features/wealth/Investment';
+import { ValueModel } from '@/features/wealth/ValueModel';
 import { Currency } from '@/shared/Currency';
-import { validateAsset } from '../validation/EntityValidators';
+import { validateAsset } from '@/features/wealth/EntityValidators';
 import { BridgeService, Operation } from './BridgeService';
 
 const bridge = new BridgeService();

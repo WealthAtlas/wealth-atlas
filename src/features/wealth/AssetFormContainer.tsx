@@ -1,0 +1,79 @@
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
+import { useCurrency } from '@/ui/CurrencyContext';
+import { AssetFormDialog } from './AssetFormDialog';
+import { Asset, IAsset } from './Asset';
+import { ValueModel } from './ValueModel';
+import { AssetService } from './AssetService';
+import React from 'react';
+
+export interface AssetFormContainer {
+  open: boolean;
+  assetToEdit: Asset | undefined;
+  onClose: () => void;
+}
+
+export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormContainer) {
+  const { baseCurrency, currencies } = useCurrency();
+  const initialAsset: IAsset = React.useMemo(
+    () => ({
+      id: assetToEdit?.id,
+      name: assetToEdit?.name || '',
+      description: assetToEdit?.description || '',
+      category: assetToEdit?.category || '',
+      currency: assetToEdit?.currency || baseCurrency,
+      manualValue: assetToEdit?.manualValue || undefined,
+      manualValueUpdatedAt: assetToEdit?.manualValueUpdatedAt || undefined,
+      script: assetToEdit?.script || undefined,
+      scriptValue: assetToEdit?.scriptValue || undefined,
+      scriptValueUpdatedAt: assetToEdit?.scriptValueUpdatedAt || undefined,
+      interestRate: assetToEdit?.interestRate || undefined,
+      maturityAmount: assetToEdit?.maturityAmount || undefined,
+      maturityDate: assetToEdit?.maturityDate || undefined,
+      valueModel: assetToEdit?.valueModel || ValueModel.MARKET_BASED,
+    }),
+    [assetToEdit, baseCurrency]
+  );
+
+  const [asset, setAsset] = useDraft(open, initialAsset);
+
+  const assetService = React.useMemo(() => new AssetService(), []);
+
+  const { isSubmitting, save } = useSave(onClose, 'asset');
+
+  const title = assetToEdit ? 'Edit Asset' : 'Add New Asset';
+
+  return (
+    <AssetFormDialog
+      currencies={currencies}
+      open={open}
+      title={title}
+      asset={asset}
+      isSubmitting={isSubmitting}
+      onClose={onClose}
+      onSubmit={() =>
+        save(async () => {
+          if (assetToEdit) {
+            await assetService.updateAsset(asset);
+          } else {
+            await assetService.createAsset(asset);
+          }
+        })
+      }
+      onAssetChange={function (asset: IAsset): void {
+        setAsset(asset);
+      }}
+      onTestScript={async () => {
+        const result = await assetService.testScript(asset);
+        if (result.value !== undefined) {
+          setAsset(prev => ({
+            ...prev,
+            scriptValue: result.value,
+            scriptValueUpdatedAt: result.scriptValueUpdatedAt,
+          }));
+        }
+        return result;
+      }}
+    />
+  );
+}

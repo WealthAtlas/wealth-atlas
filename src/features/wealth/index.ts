@@ -1,0 +1,27 @@
+// The wealth feature's public API: assets, investments, SIPs, goals and the target
+// allocation drift. Everything else in this folder is private to it.
+export { AssetsContainer } from './AssetsContainer';
+export { AssetDetailContainer } from './AssetDetailContainer';
+export { GoalsContainer } from './GoalsContainer';
+export { GoalStatusChip } from './GoalView';
+export { Asset } from './Asset';
+export { Goal } from './Goal';
+export { AssetService } from './AssetService';
+export { GoalService, computeGoalProgress } from './GoalService';
+export type { GoalStatus } from './GoalService';
+export { AllocationPolicyService } from './AllocationPolicyService';
+export { computeAllocationDrift, computeAssetCategoryData } from './AllocationDrift';
+export type { AllocationDrift, AssetCategoryData, DriftRow } from './AllocationDrift';
+export { onAssetValuesRefreshed } from './assetValueEvents';
+export {
+  validateAsset,
+  validateGoal,
+  validateInvestment,
+  validateSIP,
+  validateTargetAllocation,
+} from './EntityValidators';
+export type { IAllocation } from './Allocation';
+export type { IAsset } from './Asset';
+export type { IGoal } from './Goal';
+export type { IInvestment } from './Investment';
+export type { ISIP } from './SIP';

@@ -1,0 +1,72 @@
+import { useDraft } from '@/ui/useDraft';
+import { useSave } from '@/ui/useSave';
+import { InvestmentFormDialog } from './InvestmentFormDialog';
+import { IAsset } from './Asset';
+import { IInvestment, Investment, InvestmentType } from './Investment';
+import { AssetService } from './AssetService';
+import React, { useMemo } from 'react';
+
+export interface InestmentFormContainerProps {
+  open: boolean;
+  asset: IAsset;
+  investmentToEdit?: IInvestment | undefined;
+  onClose: () => void;
+}
+
+export function InvestmentFormContainer({
+  open,
+  asset,
+  investmentToEdit: transactionToEdit,
+  onClose,
+}: InestmentFormContainerProps) {
+  const initialInvestment: IInvestment = React.useMemo(
+    () => ({
+      id: transactionToEdit?.id || undefined,
+      assetId: transactionToEdit?.assetId || asset?.id || 0,
+      type: transactionToEdit?.type || InvestmentType.BUY,
+      quantity: transactionToEdit?.quantity ?? 0,
+      totalAmount: transactionToEdit?.totalAmount || 0,
+      date: transactionToEdit?.date || new Date(),
+    }),
+    [transactionToEdit, asset]
+  );
+
+  const [investment, setInvestment] = useDraft(open, initialInvestment);
+
+  const assetService = useMemo(() => new AssetService(), []);
+
+  const { isSubmitting, save } = useSave(onClose, 'transaction');
+
+  const handleSubmit = () =>
+    save(async () => {
+      const transactionEntity = new Investment({
+        id: investment.id,
+        assetId: asset.id!,
+        quantity: investment.quantity ?? 0,
+        totalAmount: investment.totalAmount,
+        date: investment.date,
+        type: investment.type,
+      });
+
+      if (transactionToEdit) {
+        await assetService.updateInvestment(transactionEntity);
+      } else {
+        await assetService.addInvestment(transactionEntity);
+      }
+    });
+
+  const title = transactionToEdit ? 'Edit Transaction' : 'Add New Transaction';
+
+  return (
+    <InvestmentFormDialog
+      open={open}
+      title={title}
+      investment={investment}
+      isSubmitting={isSubmitting}
+      asset={asset}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      onTransactionChange={setInvestment}
+    />
+  );
+}

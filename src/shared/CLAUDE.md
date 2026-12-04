@@ -1,0 +1,32 @@
+# Shared kernel
+
+Pure code every feature uses; it imports nothing else in `src/` (lint-enforced). Calendar-day
+arithmetic (`DateUtils.ts`) is covered in the root `CLAUDE.md`.
+
+## IRRCalculator
+
+Singleton. Not Newton-Raphson: a damped fixed-point search on the relative error with a stepped
+scale (20/10/5/2), 1000 iterations, 0.01% precision, result clamped to ±100 and `0` on
+NaN/∞/no-data. `calculateFutureValueOnIRR` treats any cash flow less than a year from the target
+date as exactly one year (`years` in (0,1) → exponent 1). Changing that shifts every historical
+value and IRR in the app, so treat it as behaviour, not a typo to tidy.
+
+## Schedules (`AbstractSchedule.ts`) — SIP and EMI
+
+`SIP` (→ BUY `Investment`) and `EMI` (→ `Payment`) extend `AbstractSchedule<T>`, which owns
+`startDate`, optional inclusive `endDate`, `frequency` and `lastGeneratedDate`. On startup
+`AssetService.createSIPInvestments` / `LoanService.createEMIPayments` materialise every occurrence
+up to today through `platform/ScheduleProcessor.processSchedules`: rows + the `lastGeneratedDate`
+stamp in **one transaction per schedule**, otherwise a crash regenerates duplicates. Generated rows
+carry `sipId`/`emiId`, which is how editing or deleting a schedule cascades to its rows.
+`getPendingOccurrences(till)` yields the not-yet-generated ones (used for projections with
+`includeFuture`). Stepping and the 31st-of-month anchoring rules are in the root `CLAUDE.md`.
+`validateSchedule` is the check both share.
+
+## Currency
+
+`CurrencyConverter` is pure and date-agnostic: one rate per currency (units of base per unit),
+applied to every amount regardless of when it happened, so ratios survive conversion. An
+**unknown rate converts to 0**, never 1:1, and aggregates report the offenders as
+`unratedCurrencies`. Rates and the currency list are one JSON document (`CurrencyConfig`), stored
+in `settings`. Expenses never go through it (`src/features/expense/CLAUDE.md`).

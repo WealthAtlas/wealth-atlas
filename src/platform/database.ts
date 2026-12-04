@@ -1,11 +1,7 @@
 import Dexie, { Table } from 'dexie';
-import type { IAsset } from '@/domain/entities/assets/Asset';
-import type { IInvestment } from '@/domain/entities/assets/Investment';
-import type { ISIP } from '@/domain/entities/assets/SIP';
+import type { IAsset, IInvestment, ISIP, IAllocation, IGoal } from '@/features/wealth';
 import type { IExpense } from '@/features/expense';
 import type { IDecisionEntry } from '@/features/journal';
-import type { IAllocation } from '@/domain/entities/goals/Allocation';
-import type { IGoal } from '@/domain/entities/goals/Goal';
 import type { IEMI, ILoan, IPayment } from '@/features/loan';
 import { ICurrencyRate } from '@/shared/CurrencyRate';
 import { ISettings } from '@/shared/Settings';

@@ -20,7 +20,7 @@ in the root `CLAUDE.md`; startup failure handling is in `containers/shell/CLAUDE
   FAB or fixed AppBar, and none has a Back button — the nav is always there.
 - `App.tsx` startup order matters (see `src/platform/sync/CLAUDE.md`): pull → SIP/EMI conversion
   (inside `withoutScheduling`) → value scripts, unawaited. Value-script failures surface through
-  `src/data/assetValueEvents.ts` → `shell/AssetValueFailureReporter`.
+  `src/features/wealth/assetValueEvents.ts` → `shell/AssetValueFailureReporter`.
 - Providers: `CurrencyProvider` (`useCurrency()` → `converter`, base currency, currency list;
   re-reads on `emitDatabaseReplaced`) and `NotificationProvider` (`useNotification().notify`).
 
