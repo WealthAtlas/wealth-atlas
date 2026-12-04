@@ -1,6 +1,15 @@
 import { PageShell } from '@/app/components/common/PageShell';
 
-import { Box, CircularProgress, Stack, Step, StepLabel, Stepper, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Stack,
+  Step,
+  StepLabel,
+  Stepper,
+  Typography,
+} from '@mui/material';
 import { ReactNode } from 'react';
 
 export type ImportStep = 'source' | 'analysing' | 'review' | 'done';
@@ -40,14 +49,9 @@ export function ImportPage(props: ImportPageProps) {
             <Typography variant="body2" color="text.secondary">
               Reading your file with {props.providerHost}…
             </Typography>
-            <Typography
-              variant="caption"
-              color="primary"
-              sx={{ cursor: 'pointer' }}
-              onClick={props.onCancelAnalysis}
-            >
+            <Button size="small" onClick={props.onCancelAnalysis}>
               Cancel
-            </Typography>
+            </Button>
           </Stack>
         ) : (
           props.children

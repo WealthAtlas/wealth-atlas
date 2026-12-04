@@ -23,7 +23,7 @@ export function ImportSourceView(props: ImportSourceViewProps) {
 
   if (!props.configured) {
     return (
-      <Paper elevation={2} sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={2}>
           <Alert severity="info">
             No AI provider is configured yet. Add one in Settings to use statement import.
@@ -37,7 +37,7 @@ export function ImportSourceView(props: ImportSourceViewProps) {
   }
 
   return (
-    <Paper elevation={2} sx={{ p: 2 }}>
+    <Paper variant="outlined" sx={{ p: 2 }}>
       <Stack spacing={2}>
         <Typography variant="body2" color="text.secondary">
           Drop in a CSV export from your broker or bank — Zerodha, Coin, INDMoney, or any US/UK

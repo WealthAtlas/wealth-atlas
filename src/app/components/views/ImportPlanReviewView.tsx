@@ -7,7 +7,7 @@ import {
   Chip,
   Divider,
   List,
-  ListItem,
+  ListItemButton,
   ListItemText,
   Paper,
   Stack,
@@ -59,7 +59,7 @@ export function ImportPlanReviewView(props: ImportPlanReviewViewProps) {
 
   if (plan.operations.length === 0) {
     return (
-      <Paper elevation={2} sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={2}>
           <Alert severity="info">Nothing to import from this file. {plan.sourceSummary}</Alert>
           {plan.warnings.map((warning, index) => (
@@ -75,7 +75,7 @@ export function ImportPlanReviewView(props: ImportPlanReviewViewProps) {
 
   return (
     <Stack spacing={2}>
-      <Paper elevation={2} sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={1.5}>
           {plan.sourceSummary && (
             <Typography variant="body2" color="text.secondary">
@@ -112,7 +112,7 @@ export function ImportPlanReviewView(props: ImportPlanReviewViewProps) {
       </Paper>
 
       {Array.from(groups.entries()).map(([kind, indices]) => (
-        <Paper elevation={2} key={kind}>
+        <Paper variant="outlined" key={kind}>
           <Typography variant="subtitle2" sx={{ px: 2, pt: 2 }}>
             {GROUP_LABELS[kind]} ({indices.length})
           </Typography>
@@ -120,10 +120,10 @@ export function ImportPlanReviewView(props: ImportPlanReviewViewProps) {
             {indices.map(index => {
               const item = plan.operations[index];
               return (
-                <ListItem
+                <ListItemButton
                   key={index}
                   onClick={() => props.onToggle(index)}
-                  sx={{ cursor: 'pointer', alignItems: 'flex-start' }}
+                  sx={{ alignItems: 'flex-start' }}
                 >
                   <Checkbox
                     edge="start"
@@ -159,9 +159,9 @@ export function ImportPlanReviewView(props: ImportPlanReviewViewProps) {
                         )}
                       </>
                     }
-                    secondaryTypographyProps={{ component: 'span' }}
+                    slotProps={{ secondary: { component: 'span' } }}
                   />
-                </ListItem>
+                </ListItemButton>
               );
             })}
           </List>

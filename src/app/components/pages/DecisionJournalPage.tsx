@@ -1,7 +1,11 @@
 import { PageShell } from '@/app/components/common/PageShell';
+import { StatRow } from '@/app/components/common/StatRow';
+import { UIUtils } from '@/app/utils/UIUtils';
+import { DecisionAction, DecisionStatus } from '@/domain/entities/journal/DecisionEntry';
+import { Currency } from '@/domain/entities/shared/Currency';
 import { DecisionEntry } from '@/domain/entities/journal/DecisionEntry';
 import { DecisionReview, JournalSummary } from '@/domain/journal/DecisionReview';
-import { HistoryEdu } from '@mui/icons-material';
+import { Delete } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -10,10 +14,13 @@ import {
   CardContent,
   Chip,
   Divider,
+  IconButton,
   MenuItem,
   Paper,
+  Skeleton,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 
@@ -33,7 +40,7 @@ export interface DecisionJournalPageProps {
   draftIssues: string[];
   isSaving: boolean;
   isLoading: boolean;
-  currency: string;
+  currency: Currency;
   /** Evidence that will be frozen into the entry, described for the user. */
   evidencePreview: string[];
   onDraftChange: (field: keyof DecisionDraft, value: string) => void;
@@ -50,9 +57,13 @@ const VERDICT_LABELS: Record<string, { label: string; colour: 'success' | 'error
   'no-evidence': { label: 'No benchmark recorded', colour: 'default' },
 };
 
-function formatAmount(amount: number | undefined, currency: string): string {
-  return amount === undefined ? '—' : `${Math.round(amount).toLocaleString()} ${currency}`;
-}
+const ACTION_LABELS: Record<DecisionAction, string> = { buy: 'Buy', sell: 'Sell', hold: 'Hold' };
+
+const STATUS_LABELS: Record<DecisionStatus, string> = {
+  acted: 'Acted on it',
+  proposed: 'Considering',
+  declined: 'Decided against',
+};
 
 export function DecisionJournalPage({
   entries,
@@ -73,41 +84,28 @@ export function DecisionJournalPage({
       title="Decision journal"
       subtitle="Record what you decided and why, with the figures you were looking at. Months later this shows whether the reasoning held up — the only way to tell useful advice from confident-sounding noise."
     >
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+      {summary.scoredCount > 0 && (
+        <StatRow
+          stats={[
+            { label: 'Reasoning held up', value: `${summary.hitRatePercent}%` },
+            { label: 'Right', value: summary.rightCount, color: 'success.main' },
+            { label: 'Wrong', value: summary.wrongCount, color: 'error.main' },
+            { label: 'Recorded', value: summary.entryCount },
+          ]}
+        />
+      )}
+      {summary.scoredCount === 0 && summary.entryCount > 0 && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          {summary.entryCount} recorded, none old enough to judge yet. A decision is scored once it
+          is at least 90 days old and made a directional call.
+        </Alert>
+      )}
+
+      <Paper variant="outlined" sx={{ p: 3, mb: 4 }}>
         <Stack spacing={2}>
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <HistoryEdu />
-            <Typography variant="h6">Track Record</Typography>
-          </Stack>
-
-          {summary.scoredCount === 0 ? (
-            <Alert severity="info">
-              {summary.entryCount === 0
-                ? 'Nothing recorded yet.'
-                : `${summary.entryCount} recorded, none old enough to judge yet. A decision is scored once it is at least 90 days old and made a directional call.`}
-            </Alert>
-          ) : (
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Chip
-                color="primary"
-                label={`${summary.hitRatePercent}% of ${summary.scoredCount} scored decisions pointed the right way`}
-              />
-              <Chip variant="outlined" label={`${summary.rightCount} right`} />
-              <Chip variant="outlined" label={`${summary.wrongCount} wrong`} />
-              <Chip variant="outlined" label={`${summary.entryCount} recorded in total`} />
-            </Stack>
-          )}
-
-          <Typography variant="caption" color="text.secondary">
-            A verdict compares the category benchmark then with the benchmark now, so it scores the
-            reasoning rather than what you earned — that depends on what you bought and when.
+          <Typography variant="h6" component="h2">
+            Record a decision
           </Typography>
-        </Stack>
-      </Paper>
-
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-        <Stack spacing={2}>
-          <Typography variant="h6">Record a Decision</Typography>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <TextField
@@ -197,12 +195,25 @@ export function DecisionJournalPage({
             disabled={isSaving || draft.rationale.trim() === ''}
             sx={{ alignSelf: 'flex-start' }}
           >
-            Record Decision
+            Record decision
           </Button>
         </Stack>
       </Paper>
 
-      {isLoading && <Typography variant="body2">Loading…</Typography>}
+      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+        Past decisions
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        A verdict compares the category benchmark then with the benchmark now, so it scores the
+        reasoning rather than what you earned — that depends on what you bought and when.
+      </Typography>
+
+      {isLoading && <Skeleton variant="rounded" height={140} sx={{ borderRadius: 3 }} />}
+      {!isLoading && entries.length === 0 && (
+        <Typography variant="body2" color="text.secondary">
+          Nothing recorded yet.
+        </Typography>
+      )}
 
       <Stack spacing={2}>
         {entries.map(({ entry, review }) => {
@@ -224,16 +235,34 @@ export function DecisionJournalPage({
                             ? 'warning'
                             : 'default'
                       }
-                      label={entry.action.toUpperCase()}
+                      label={ACTION_LABELS[entry.action]}
                     />
-                    <Typography variant="subtitle1">{entry.category}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {entry.createdAt.toISOString().slice(0, 10)} · {entry.status} ·{' '}
-                      {formatAmount(entry.amount, entry.currency)}
+                    <Typography variant="subtitle1" fontWeight={600}>
+                      {entry.category}
                     </Typography>
+                    {entry.amount !== undefined && (
+                      <Typography variant="subtitle1">
+                        {UIUtils.formatCurrency(entry.amount, entry.currency)}
+                      </Typography>
+                    )}
                     <Box sx={{ flexGrow: 1 }} />
                     <Chip size="small" color={verdict.colour} label={verdict.label} />
+                    <Tooltip title="Delete">
+                      <IconButton
+                        size="small"
+                        aria-label="Delete decision"
+                        onClick={() => entry.id !== undefined && onDelete(entry.id)}
+                      >
+                        <Delete fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
                   </Stack>
+
+                  <Typography variant="body2" color="text.secondary">
+                    {/* createdAt is an instant, not a calendar day: show the user's own date. */}
+                    {entry.createdAt.toLocaleDateString(undefined, { dateStyle: 'medium' })},{' '}
+                    {STATUS_LABELS[entry.status].toLowerCase()}
+                  </Typography>
 
                   <Typography variant="body2">{entry.rationale}</Typography>
 
@@ -241,13 +270,14 @@ export function DecisionJournalPage({
 
                   <Typography variant="caption" color="text.secondary">
                     {review.benchmarkChangePercent === undefined
-                      ? `${review.daysSince} days ago · no benchmark was recorded`
-                      : `${review.daysSince} days ago · benchmark ${
+                      ? `${review.daysSince} days ago. No benchmark was recorded.`
+                      : `${review.daysSince} days ago. Benchmark ${
                           review.benchmarkChangePercent >= 0 ? 'up' : 'down'
-                        } ${Math.abs(review.benchmarkChangePercent)}% since`}
+                        } ${Math.abs(review.benchmarkChangePercent)}% since.`}
                     {entry.evidence.driftPercent !== undefined &&
-                      ` · was ${entry.evidence.driftPercent > 0 ? '+' : ''}${entry.evidence.driftPercent}pt vs target`}
-                    {entry.evidence.sentimentLabel && ` · news ${entry.evidence.sentimentLabel}`}
+                      ` It was ${entry.evidence.driftPercent > 0 ? '+' : ''}${entry.evidence.driftPercent} points off target.`}
+                    {entry.evidence.sentimentLabel &&
+                      ` News sentiment was ${entry.evidence.sentimentLabel}.`}
                   </Typography>
 
                   {entry.reviewNote && (
@@ -255,15 +285,6 @@ export function DecisionJournalPage({
                       Note: {entry.reviewNote}
                     </Typography>
                   )}
-
-                  <Button
-                    size="small"
-                    color="error"
-                    onClick={() => entry.id !== undefined && onDelete(entry.id)}
-                    sx={{ alignSelf: 'flex-start' }}
-                  >
-                    Delete
-                  </Button>
                 </Stack>
               </CardContent>
             </Card>

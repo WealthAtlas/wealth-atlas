@@ -9,7 +9,7 @@ export interface ImportResultViewProps {
 
 export function ImportResultView(props: ImportResultViewProps) {
   return (
-    <Paper elevation={2} sx={{ p: 3 }}>
+    <Paper variant="outlined" sx={{ p: 3 }}>
       <Stack spacing={2} alignItems="center">
         <CheckCircle color="success" sx={{ fontSize: 48 }} />
         <Typography variant="h6">Import complete</Typography>
