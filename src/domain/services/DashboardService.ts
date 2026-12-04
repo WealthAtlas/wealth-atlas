@@ -3,9 +3,32 @@ import { Loan } from '../entities/loans/Loan';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { Logger } from '../utils/Logger';
-import { isoDate, monthKey, parseUtcDay } from '../utils/DateUtils';
+import {
+  addUtcDays,
+  isoDate,
+  monthKey,
+  parseUtcDay,
+  utcMonthStart,
+  utcToday,
+} from '../utils/DateUtils';
 import { AssetService } from './AssetService';
 import { LoanService } from './LoanService';
+import { Goal } from '../entities/goals/Goal';
+import { MonthlyExpense } from '../entities/expenses/MonthlyExpense';
+import { ICategoryTarget } from '../entities/shared/Settings';
+import {
+  AllocationDrift,
+  AssetCategoryData,
+  computeAllocationDrift,
+  computeAssetCategoryData,
+} from '../market/AllocationDrift';
+import { AllocationPolicyService } from './AllocationPolicyService';
+import { ExpenseService, computeExpenseBreakdown } from './ExpenseService';
+import { GoalService, GoalStatus, computeGoalProgress } from './GoalService';
+
+// Moved beside the drift that is measured from it; re-exported for existing callers.
+export { computeAssetCategoryData };
+export type { AssetCategoryData };
 
 /**
  * Every figure here is in the base currency. Each asset and loan converts from
@@ -32,13 +55,6 @@ export interface MonthlyInvestmentData {
   month: string;
   amount: number;
   date: Date;
-}
-
-export interface AssetCategoryData {
-  id: string;
-  label: string;
-  value: number;
-  percentage: number;
 }
 
 export interface TimelineData {
@@ -132,30 +148,6 @@ export function computeMonthlyInvestmentData(
     .slice(-12); // Show only last 12 months
 }
 
-export function computeAssetCategoryData(
-  assets: Asset[],
-  converter: CurrencyConverter
-): AssetCategoryData[] {
-  const categoryMap = new Map<string, number>();
-  let totalValue = 0;
-
-  assets.forEach(asset => {
-    const value = converter.toBase(asset.getValue() || 0, asset.currency);
-    totalValue += value;
-    categoryMap.set(asset.category, (categoryMap.get(asset.category) || 0) + value);
-  });
-
-  return Array.from(categoryMap.entries())
-    .map(([category, value]) => ({
-      id: category,
-      label: category,
-      value,
-      percentage: totalValue > 0 ? (value / totalValue) * 100 : 0,
-    }))
-    .filter(item => item.value > 0)
-    .sort((a, b) => b.value - a.value);
-}
-
 export function computeTimelineData(assets: Asset[], converter: CurrencyConverter): TimelineData[] {
   // Investments are grouped by day, but each carries its own asset's currency
   // until it has been converted — the amount alone is not comparable.
@@ -224,40 +216,136 @@ function calculateAssetValueAtDate(
   }, 0);
 }
 
+export interface UpcomingInstalment {
+  date: Date;
+  kind: 'sip' | 'emi';
+  /** The asset (SIP) or loan (EMI) it belongs to. */
+  ownerId: number;
+  towards: string;
+  /** In the owner's own currency: a due amount is what will actually leave the account. */
+  amount: number;
+  currency: Currency;
+}
+
+/** SIP instalments and EMIs falling due from `from` to `till`, inclusive, soonest first. */
+export function computeUpcomingInstalments(
+  assets: Asset[],
+  loans: Loan[],
+  from: Date,
+  till: Date
+): UpcomingInstalment[] {
+  const sips = assets.flatMap(asset =>
+    asset.getSIPs().flatMap(sip =>
+      sip.getPendingOccurrences(till).map((occurrence): UpcomingInstalment => ({
+        date: occurrence.date,
+        kind: 'sip',
+        ownerId: asset.id!,
+        towards: asset.name,
+        amount: occurrence.totalAmount,
+        currency: asset.currency,
+      }))
+    )
+  );
+  const emis = loans.flatMap(loan =>
+    loan.emis.flatMap(emi =>
+      emi.getPendingOccurrences(till).map((occurrence): UpcomingInstalment => ({
+        date: occurrence.date,
+        kind: 'emi',
+        ownerId: loan.id!,
+        towards: loan.name,
+        amount: occurrence.amount,
+        currency: loan.currency,
+      }))
+    )
+  );
+  return [...sips, ...emis]
+    .filter(instalment => instalment.date >= from)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+export const UPCOMING_DAYS = 30;
+
+export interface DashboardInput {
+  assets: Asset[];
+  loans: Loan[];
+  goals: Goal[];
+  monthlyExpenses: MonthlyExpense[];
+  targets: ICategoryTarget[];
+}
+
+export interface Dashboard {
+  metrics: DashboardMetrics;
+  monthlyInvestment: MonthlyInvestmentData[];
+  categories: AssetCategoryData[];
+  timeline: TimelineData[];
+  upcoming: UpcomingInstalment[];
+  /** Loans with instalments due before today that no payment covers. */
+  overdueLoans: { id: number; name: string; count: number }[];
+  /**
+   * Undefined until the user sets a target allocation: no target is not the
+   * same as being on target, so there is nothing to draw against.
+   */
+  drift: AllocationDrift | undefined;
+  /** Soonest first. */
+  goals: { id: number; name: string; status: GoalStatus; progressPercentage: number }[];
+  /** Calendar month to date, one total per currency spent in — never converted. */
+  spendingThisMonth: { currency: Currency; total: number }[];
+}
+
+/** Every dashboard figure from one set of loaded entities. */
+export function computeDashboard(
+  input: DashboardInput,
+  converter: CurrencyConverter,
+  today: Date = utcToday()
+): Dashboard {
+  const { assets, loans, goals, monthlyExpenses, targets } = input;
+  return {
+    metrics: computeDashboardMetrics(assets, loans, converter),
+    monthlyInvestment: computeMonthlyInvestmentData(assets, converter),
+    categories: computeAssetCategoryData(assets, converter),
+    timeline: computeTimelineData(assets, converter),
+    upcoming: computeUpcomingInstalments(assets, loans, today, addUtcDays(today, UPCOMING_DAYS)),
+    overdueLoans: loans
+      .map(loan => ({ id: loan.id!, name: loan.name, count: loan.getOverduePaymentsCount() }))
+      .filter(loan => loan.count > 0),
+    drift: targets.length > 0 ? computeAllocationDrift(assets, targets, converter) : undefined,
+    goals: [...goals]
+      .sort((a, b) => a.maturityDate.getTime() - b.maturityDate.getTime())
+      .map(goal => {
+        const progress = computeGoalProgress(goal, converter);
+        return {
+          id: goal.id!,
+          name: goal.name,
+          status: progress.status,
+          progressPercentage: progress.progressPercentage,
+        };
+      }),
+    spendingThisMonth: computeExpenseBreakdown(monthlyExpenses, {
+      from: utcMonthStart(today),
+    }).map(breakdown => ({ currency: breakdown.currency, total: breakdown.total })),
+  };
+}
+
 /**
- * Loads the entities each figure needs and hands them to the pure functions
- * above. The converter comes from the caller so a single render shares one set
- * of rates.
+ * Loads every entity the dashboard reads once, in parallel, and hands them to
+ * `computeDashboard`. The converter comes from the caller so a single render
+ * shares one set of rates.
  */
 export class DashboardService {
-  private readonly assetService: AssetService;
-  private readonly loanService: LoanService;
+  private readonly assetService = new AssetService();
+  private readonly loanService = new LoanService();
+  private readonly goalService = new GoalService();
+  private readonly expenseService = new ExpenseService();
+  private readonly allocationPolicyService = new AllocationPolicyService();
 
-  constructor() {
-    this.assetService = new AssetService();
-    this.loanService = new LoanService();
-  }
-
-  public async getDashboardMetrics(converter: CurrencyConverter): Promise<DashboardMetrics> {
-    const [assets, loans] = await Promise.all([
+  public async getDashboard(converter: CurrencyConverter): Promise<Dashboard> {
+    const [assets, loans, goals, monthlyExpenses, targets] = await Promise.all([
       this.assetService.getAssets(),
       this.loanService.getLoans(),
+      this.goalService.getAllGoals(),
+      this.expenseService.getMonthlyExpenses(),
+      this.allocationPolicyService.getTargetAllocation(),
     ]);
-
-    return computeDashboardMetrics(assets, loans, converter);
-  }
-
-  public async getMonthlyInvestmentData(
-    converter: CurrencyConverter
-  ): Promise<MonthlyInvestmentData[]> {
-    return computeMonthlyInvestmentData(await this.assetService.getAssets(), converter);
-  }
-
-  public async getAssetCategoryData(converter: CurrencyConverter): Promise<AssetCategoryData[]> {
-    return computeAssetCategoryData(await this.assetService.getAssets(), converter);
-  }
-
-  public async getTimelineData(converter: CurrencyConverter): Promise<TimelineData[]> {
-    return computeTimelineData(await this.assetService.getAssets(), converter);
+    return computeDashboard({ assets, loans, goals, monthlyExpenses, targets }, converter);
   }
 }

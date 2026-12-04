@@ -2,7 +2,6 @@ import { Asset } from '../entities/assets/Asset';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { ICategoryTarget } from '../entities/shared/Settings';
-import { computeAssetCategoryData } from '../services/DashboardService';
 import { round } from '../utils/Coercion';
 
 /**
@@ -67,6 +66,39 @@ export interface AllocationDrift {
 }
 
 const DEFAULT_BAND_PERCENT = 5;
+
+/** One asset category's share of total value, in the base currency. */
+export interface AssetCategoryData {
+  id: string;
+  label: string;
+  value: number;
+  percentage: number;
+}
+
+/** Value by asset category, largest first; categories worth nothing are left out. */
+export function computeAssetCategoryData(
+  assets: Asset[],
+  converter: CurrencyConverter
+): AssetCategoryData[] {
+  const categoryMap = new Map<string, number>();
+  let totalValue = 0;
+
+  assets.forEach(asset => {
+    const value = converter.toBase(asset.getValue() || 0, asset.currency);
+    totalValue += value;
+    categoryMap.set(asset.category, (categoryMap.get(asset.category) || 0) + value);
+  });
+
+  return Array.from(categoryMap.entries())
+    .map(([category, value]) => ({
+      id: category,
+      label: category,
+      value,
+      percentage: totalValue > 0 ? (value / totalValue) * 100 : 0,
+    }))
+    .filter(item => item.value > 0)
+    .sort((a, b) => b.value - a.value);
+}
 
 export function computeAllocationDrift(
   assets: Asset[],

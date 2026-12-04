@@ -7,8 +7,11 @@ import { ILoan, Loan } from '../entities/loans/Loan';
 import { Currency } from '../entities/shared/Currency';
 import { CurrencyConverter } from '../entities/shared/CurrencyConverter';
 import { Frequency } from '../entities/shared/Frequency';
+import { SIP } from '../entities/assets/SIP';
 import {
   computeAssetCategoryData,
+  computeDashboard,
+  computeUpcomingInstalments,
   computeDashboardMetrics,
   computeMonthlyInvestmentData,
   computeTimelineData,
@@ -361,6 +364,101 @@ describe('computeTimelineData', () => {
       '2020-01-01T00:00:00.000Z',
       '2020-02-01T00:00:00.000Z',
       '2020-03-01T00:00:00.000Z',
+    ]);
+  });
+});
+
+describe('computeUpcomingInstalments', () => {
+  const today = new Date('2026-06-01');
+  const till = new Date('2026-07-01');
+
+  function withSip(startDate: Date): Asset {
+    const base = asset();
+    return new Asset({
+      ...base,
+      investments: [],
+      sips: [
+        new SIP({
+          id: 1,
+          assetId: 1,
+          price: 500,
+          frequency: Frequency.MONTHLY,
+          startDate,
+          endDate: undefined,
+          lastGeneratedDate: undefined,
+        }),
+      ],
+    });
+  }
+
+  it('lists SIPs and EMIs due in the window, soonest first, in their own currency', () => {
+    const loanDue = new Loan({
+      id: 2,
+      name: 'Car',
+      description: '',
+      principalAmount: 10000,
+      currency: Currency.USD,
+      startDate: new Date('2026-05-01'),
+      payments: [],
+      emis: [
+        {
+          id: 3,
+          loanId: 2,
+          name: 'EMI',
+          amount: 300,
+          frequency: Frequency.MONTHLY,
+          startDate: new Date('2026-06-05'),
+          endDate: undefined,
+          lastGeneratedDate: undefined,
+        },
+      ],
+    });
+
+    const upcoming = computeUpcomingInstalments(
+      [withSip(new Date('2026-06-10'))],
+      [loanDue],
+      today,
+      till
+    );
+
+    expect(upcoming.map(item => [item.kind, item.date.toISOString().slice(0, 10)])).toEqual([
+      ['emi', '2026-06-05'],
+      ['sip', '2026-06-10'],
+    ]);
+    expect(upcoming[0]).toMatchObject({ towards: 'Car', amount: 300, currency: Currency.USD });
+  });
+
+  it('leaves out instalments dated before the window', () => {
+    expect(
+      computeUpcomingInstalments([withSip(new Date('2026-05-20'))], [], today, till).map(item =>
+        item.date.toISOString().slice(0, 10)
+      )
+    ).toEqual(['2026-06-20']);
+  });
+});
+
+describe('computeDashboard', () => {
+  const input = {
+    assets: [asset()],
+    loans: [loan(Currency.INR, 1000)],
+    goals: [],
+    monthlyExpenses: [],
+    targets: [],
+  };
+
+  it('has no drift until a target allocation is set', () => {
+    expect(computeDashboard(input, converter({})).drift).toBeUndefined();
+    const drift = computeDashboard(
+      { ...input, targets: [{ category: 'Stock', targetPercent: 100 }] },
+      converter({})
+    ).drift;
+    expect(drift?.rows[0]).toMatchObject({ category: 'Stock', actualPercent: 100 });
+  });
+
+  it('names loans with instalments past due', () => {
+    // The fixture loan's four 2020 instalments were never paid.
+    expect(computeDashboard(input, converter({})).overdueLoans).toEqual([
+      { id: 1, name: 'Test Loan', count: 4 },
     ]);
   });
 });

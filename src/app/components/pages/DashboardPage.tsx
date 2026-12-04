@@ -1,332 +1,394 @@
-import { CardSkeletons } from '@/app/components/common/CardSkeletons';
-import { PageShell } from '@/app/components/common/PageShell';
-import { chartColors } from '@/app/theme/chartColors';
 import { EmptyState } from '@/app/components/common/EmptyState';
+import { PageShell } from '@/app/components/common/PageShell';
 import { UnratedCurrencyAlert } from '@/app/components/common/UnratedCurrencyAlert';
+import { chartColors } from '@/app/theme/chartColors';
 import { Refresh as RefreshIcon } from '@mui/icons-material';
 import {
+  Alert,
   Box,
   Card,
   CardContent,
   Grid,
   IconButton,
+  LinearProgress,
+  Link,
+  Skeleton,
+  Stack,
   Tooltip,
   Typography,
   useTheme,
 } from '@mui/material';
 import { BarChart, LineChart, PieChart } from '@mui/x-charts';
-import {
-  AssetCategoryData,
-  DashboardMetrics,
-  MonthlyInvestmentData,
-  TimelineData,
-} from '../../../domain/services/DashboardService';
+import { ReactNode } from 'react';
+import { Dashboard, UPCOMING_DAYS } from '../../../domain/services/DashboardService';
 import { UIUtils } from '../../utils/UIUtils';
+import { GoalStatusChip } from '../views/GoalView';
 
 export interface DashboardPageProps {
-  metrics: DashboardMetrics;
-  monthlyInvestmentData: MonthlyInvestmentData[];
-  assetCategoryData: AssetCategoryData[];
-  timelineData: TimelineData[];
+  /** Undefined until the first load settles. */
+  dashboard: Dashboard | undefined;
   isLoading: boolean;
-  onRefresh?: () => void;
+  onRefresh: () => void;
+  onOpen: (path: string) => void;
 }
 
-export function DashboardPage({
-  metrics,
-  monthlyInvestmentData,
-  assetCategoryData,
-  timelineData,
-  isLoading,
-  onRefresh,
-}: DashboardPageProps) {
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card sx={{ height: '100%' }}>
+      <CardContent>
+        <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: 2 }}>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
+          {action}
+        </Stack>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Figure({ label, value, color }: { label: string; value: ReactNode; color?: string }) {
+  return (
+    <Box>
+      <Typography variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography variant="h6" component="p" sx={{ color }}>
+        {value}
+      </Typography>
+    </Box>
+  );
+}
+
+export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: DashboardPageProps) {
   const theme = useTheme();
-
-  const formatPercentage = (percentage: number): string => {
-    return `${percentage >= 0 ? '+' : ''}${percentage.toFixed(2)}%`;
-  };
-
-  const getColorBasedOnValue = (value: number) => {
-    return value >= 0 ? theme.palette.success.main : theme.palette.error.main;
-  };
-
   const seriesColors = chartColors(theme);
 
-  return (
-    <PageShell
-      title="Dashboard"
-      actions={
-        onRefresh && (
-          <Tooltip title="Refresh">
-            <span>
-              <IconButton onClick={onRefresh} disabled={isLoading} aria-label="Refresh">
-                <RefreshIcon />
-              </IconButton>
-            </span>
-          </Tooltip>
-        )
-      }
-    >
-      {isLoading ? (
+  const header = (
+    <Tooltip title="Refresh">
+      <span>
+        <IconButton onClick={onRefresh} disabled={isLoading} aria-label="Refresh">
+          <RefreshIcon />
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
+
+  if (!dashboard && !isLoading) {
+    return (
+      <PageShell title="Dashboard" actions={header}>
+        <EmptyState title="The dashboard did not load" actionLabel="Try again" onAction={onRefresh}>
+          Your records are untouched. Try again, and if it keeps failing, check the browser console.
+        </EmptyState>
+      </PageShell>
+    );
+  }
+
+  if (!dashboard) {
+    return (
+      <PageShell title="Dashboard" actions={header}>
         <Grid container spacing={3}>
-          <CardSkeletons count={4} />
+          <Grid size={12}>
+            <Skeleton variant="rounded" height={160} sx={{ borderRadius: 3 }} />
+          </Grid>
+          {[0, 1, 2, 3].map(index => (
+            <Grid key={index} size={{ xs: 12, lg: 6 }}>
+              <Skeleton variant="rounded" height={280} sx={{ borderRadius: 3 }} />
+            </Grid>
+          ))}
         </Grid>
-      ) : (
-        <>
-          <UnratedCurrencyAlert
-            currencies={metrics.unratedCurrencies}
-            subject="Holdings and loans"
-          />
+      </PageShell>
+    );
+  }
 
-          {/* Wealth Summary Cards */}
-          <Grid container spacing={3} sx={{ mb: 4 }}>
-            <Grid size={{ xs: 12, md: 6, lg: 3 }}>
-              <Card>
-                <CardContent>
-                  <Typography color="text.secondary" gutterBottom>
-                    Total Wealth
-                  </Typography>
-                  <Typography
-                    variant="h5"
-                    sx={{ color: getColorBasedOnValue(metrics.totalWealth) }}
-                  >
-                    {UIUtils.formatCurrency(metrics.totalWealth, metrics.currency)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Assets - Loans
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
+  const { metrics } = dashboard;
+  const money = (amount: number) => UIUtils.formatCurrency(amount, metrics.currency);
+  const signed = (amount: number) => (amount >= 0 ? 'success.main' : 'error.main');
 
-            <Grid size={{ xs: 12, md: 6, lg: 3 }}>
-              <Card>
-                <CardContent>
-                  <Typography color="text.secondary" gutterBottom>
-                    Total Asset Value
-                  </Typography>
-                  <Typography variant="h5">
-                    {UIUtils.formatCurrency(metrics.totalAssetValue, metrics.currency)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Current market value
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
+  return (
+    <PageShell title="Dashboard" actions={header}>
+      <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Holdings and loans" />
 
-            <Grid size={{ xs: 12, md: 6, lg: 3 }}>
-              <Card>
-                <CardContent>
-                  <Typography color="text.secondary" gutterBottom>
-                    Profit/Loss
-                  </Typography>
-                  <Typography
-                    variant="h5"
-                    sx={{ color: getColorBasedOnValue(metrics.totalProfitLoss) }}
-                  >
-                    {UIUtils.formatCurrency(metrics.totalProfitLoss, metrics.currency)}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{ color: getColorBasedOnValue(metrics.profitLossPercentage) }}
-                  >
-                    {formatPercentage(metrics.profitLossPercentage)}
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
+      {dashboard.overdueLoans.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          {dashboard.overdueLoans.map((loan, index) => (
+            <span key={loan.id}>
+              {index > 0 && ', '}
+              <Link component="button" onClick={() => onOpen(`/loans/${loan.id}`)}>
+                {loan.name}
+              </Link>{' '}
+              has {loan.count} overdue {loan.count === 1 ? 'instalment' : 'instalments'}
+            </span>
+          ))}
+          .
+        </Alert>
+      )}
 
-            <Grid size={{ xs: 12, md: 6, lg: 3 }}>
-              <Card>
-                <CardContent>
-                  <Typography color="text.secondary" gutterBottom>
-                    Total Invested
-                  </Typography>
-                  <Typography variant="h5">
-                    {UIUtils.formatCurrency(metrics.totalInvestedAmount, metrics.currency)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Capital deployed
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
-
-          {metrics.totalAssetValue === 0 && (
-            <Box sx={{ mb: 4 }}>
-              <EmptyState title="Your net worth starts with your first asset">
-                Add what you own on the Assets tab and what you owe on the Loans tab. Your net
-                worth, allocation and returns appear here.
-              </EmptyState>
-            </Box>
-          )}
-
-          {/* Charts Grid */}
+      {/* Net worth: what is owned less the principal still owed, never future interest. */}
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography variant="body2" color="text.secondary">
+            Net worth
+          </Typography>
+          <Typography variant="h3" component="p" fontWeight={700} sx={{ mb: 2 }}>
+            {money(metrics.totalWealth)}
+          </Typography>
           <Grid container spacing={3}>
-            {/* Monthly Investment Chart */}
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>
-                    Monthly Investment Flow
-                  </Typography>
-                  {monthlyInvestmentData.length > 0 ? (
-                    <Box sx={{ height: 300, mt: 2 }}>
-                      <BarChart
-                        dataset={monthlyInvestmentData.map(item => ({
-                          month: item.month,
-                          amount: item.amount,
-                        }))}
-                        xAxis={[
-                          {
-                            scaleType: 'band',
-                            dataKey: 'month',
-                            label: 'Month',
-                          },
-                        ]}
-                        series={[
-                          {
-                            dataKey: 'amount',
-                            label: 'Investment Amount',
-                            color: theme.palette.primary.main,
-                            valueFormatter: value =>
-                              UIUtils.formatCurrency(value as number, metrics.currency),
-                          },
-                        ]}
-                        height={300}
-                        margin={{
-                          top: 20,
-                          bottom: 80,
-                          left: 80,
-                          right: 20,
-                        }}
-                      />
-                    </Box>
-                  ) : (
-                    <EmptyState title="No investments yet" height={300}>
-                      Monthly buys and sells appear here once you record transactions.
-                    </EmptyState>
-                  )}
-                </CardContent>
-              </Card>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <Figure label="Assets" value={money(metrics.totalAssetValue)} />
             </Grid>
-
-            {/* Asset Category Pie Chart */}
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>
-                    Asset Allocation by Category
-                  </Typography>
-                  {assetCategoryData.length > 0 ? (
-                    <Box sx={{ height: 300, mt: 2, display: 'flex', justifyContent: 'center' }}>
-                      <PieChart
-                        series={[
-                          {
-                            data: assetCategoryData,
-                            valueFormatter: value =>
-                              UIUtils.formatCurrency(value.value, metrics.currency),
-                          },
-                        ]}
-                        colors={seriesColors}
-                        height={300}
-                        margin={{
-                          top: 20,
-                          bottom: 20,
-                          left: 20,
-                          right: 100,
-                        }}
-                      />
-                    </Box>
-                  ) : (
-                    <EmptyState title="No assets yet" height={300}>
-                      Your allocation by category appears here once you add assets.
-                    </EmptyState>
-                  )}
-                </CardContent>
-              </Card>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <Figure label="Loans outstanding" value={money(metrics.totalLoanAmount)} />
             </Grid>
-
-            {/* Timeline Chart */}
-            <Grid size={12}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>
-                    Investment Timeline: Invested vs Asset Value
-                  </Typography>
-                  {timelineData.length > 0 ? (
-                    <Box sx={{ height: 400, mt: 2 }}>
-                      <LineChart
-                        dataset={timelineData.map(item => ({
-                          date: item.date,
-                          cumulativeInvested: item.cumulativeInvested,
-                          cumulativeValue: item.cumulativeValue,
-                        }))}
-                        xAxis={[
-                          {
-                            scaleType: 'time',
-                            dataKey: 'date',
-                            label: 'Date',
-                          },
-                        ]}
-                        series={[
-                          {
-                            dataKey: 'cumulativeInvested',
-                            label: 'Cumulative Invested',
-                            color: theme.palette.primary.main,
-                            valueFormatter: value =>
-                              UIUtils.formatCurrency(value as number, metrics.currency),
-                          },
-                          {
-                            dataKey: 'cumulativeValue',
-                            label: 'Asset Value',
-                            color: theme.palette.success.main,
-                            valueFormatter: value =>
-                              UIUtils.formatCurrency(value as number, metrics.currency),
-                          },
-                        ]}
-                        height={400}
-                        margin={{
-                          top: 20,
-                          bottom: 60,
-                          left: 100,
-                          right: 20,
-                        }}
-                      />
-                    </Box>
-                  ) : (
-                    <EmptyState title="No history yet" height={400}>
-                      Invested amount and value over time appear here once you record transactions.
-                    </EmptyState>
-                  )}
-                </CardContent>
-              </Card>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <Figure label="Invested" value={money(metrics.totalInvestedAmount)} />
+            </Grid>
+            <Grid size={{ xs: 6, md: 3 }}>
+              <Figure
+                label="Returns"
+                color={signed(metrics.totalProfitLoss)}
+                value={`${money(metrics.totalProfitLoss)} (${metrics.profitLossPercentage >= 0 ? '+' : ''}${metrics.profitLossPercentage.toFixed(1)}%)`}
+              />
             </Grid>
           </Grid>
+        </CardContent>
+      </Card>
 
-          {/* Loan Information if exists */}
-          {metrics.totalLoanAmount > 0 && (
-            <Grid container spacing={3} sx={{ mt: 2 }}>
-              <Grid size={12}>
-                <Card>
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      Outstanding Loans
+      {metrics.totalAssetValue === 0 && metrics.totalLoanAmount === 0 ? (
+        <EmptyState
+          title="Your net worth starts with your first asset"
+          actionLabel="Add an asset"
+          onAction={() => onOpen('/assets')}
+        >
+          Add what you own on Assets and what you owe on Loans. Your net worth, allocation and
+          returns appear here.
+        </EmptyState>
+      ) : (
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <Section title="Allocation">
+              {dashboard.categories.length > 0 ? (
+                <>
+                  <PieChart
+                    series={[
+                      {
+                        data: dashboard.categories,
+                        innerRadius: 60,
+                        valueFormatter: value => money(value.value),
+                      },
+                    ]}
+                    colors={seriesColors}
+                    height={240}
+                  />
+                  {dashboard.drift ? (
+                    <Stack spacing={1} sx={{ mt: 2 }}>
+                      {dashboard.drift.rows.map(row => (
+                        <Stack key={row.category} direction="row" justifyContent="space-between">
+                          <Typography variant="body2">{row.category}</Typography>
+                          <Typography
+                            variant="body2"
+                            color={row.action === 'hold' ? 'text.secondary' : 'warning.main'}
+                          >
+                            {row.actualPercent.toFixed(0)}% of {row.targetPercent}% target
+                          </Typography>
+                        </Stack>
+                      ))}
+                    </Stack>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                      <Link component="button" onClick={() => onOpen('/settings/allocation')}>
+                        Set a target allocation
+                      </Link>{' '}
+                      to see how far each category is from it.
                     </Typography>
-                    <Typography variant="h4" color="warning.main">
-                      {UIUtils.formatCurrency(metrics.totalLoanAmount, metrics.currency)}
+                  )}
+                </>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Your allocation by category appears once you add assets.
+                </Typography>
+              )}
+            </Section>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <Section title={`Due in the next ${UPCOMING_DAYS} days`}>
+              {dashboard.upcoming.length > 0 ? (
+                <Stack spacing={1.5}>
+                  {dashboard.upcoming.slice(0, 8).map((item, index) => (
+                    <Stack key={index} direction="row" spacing={2} alignItems="center">
+                      <Typography variant="body2" color="text.secondary" sx={{ width: 56 }}>
+                        {UIUtils.formatDateShort(item.date)}
+                      </Typography>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Link
+                          component="button"
+                          variant="body2"
+                          onClick={() =>
+                            onOpen(`/${item.kind === 'sip' ? 'assets' : 'loans'}/${item.ownerId}`)
+                          }
+                          sx={{ textAlign: 'left' }}
+                        >
+                          {item.towards}
+                        </Link>
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          {item.kind === 'sip' ? 'SIP' : 'EMI'}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" fontWeight={600}>
+                        {UIUtils.formatCurrency(item.amount, item.currency)}
+                      </Typography>
+                    </Stack>
+                  ))}
+                  {dashboard.upcoming.length > 8 && (
+                    <Typography variant="body2" color="text.secondary">
+                      and {dashboard.upcoming.length - 8} more
                     </Typography>
-                    <Typography variant="body2" sx={{ mt: 1 }}>
-                      Outstanding principal, deducted from your net worth
+                  )}
+                </Stack>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No SIP or EMI falls due in the next {UPCOMING_DAYS} days.
+                </Typography>
+              )}
+            </Section>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <Section
+              title="Goals"
+              action={
+                <Link component="button" onClick={() => onOpen('/goals')}>
+                  View all
+                </Link>
+              }
+            >
+              {dashboard.goals.length > 0 ? (
+                <Stack spacing={2}>
+                  {dashboard.goals.slice(0, 4).map(goal => (
+                    <Box key={goal.id}>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center">
+                        <Typography variant="body2" fontWeight={500}>
+                          {goal.name}
+                        </Typography>
+                        <GoalStatusChip status={goal.status} />
+                      </Stack>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(goal.progressPercentage, 100)}
+                        aria-label={`${goal.name}: ${Math.round(goal.progressPercentage)}% funded`}
+                        sx={{ mt: 1, height: 6, borderRadius: 3 }}
+                      />
+                    </Box>
+                  ))}
+                </Stack>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No goals yet. Set one to see whether your assets will reach it.
+                </Typography>
+              )}
+            </Section>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <Section
+              title="Spent this month"
+              action={
+                <Link component="button" onClick={() => onOpen('/expenses')}>
+                  View expenses
+                </Link>
+              }
+            >
+              {dashboard.spendingThisMonth.length > 0 ? (
+                <Stack spacing={1}>
+                  {dashboard.spendingThisMonth.map(row => (
+                    <Typography key={row.currency} variant="h5" component="p">
+                      {UIUtils.formatCurrency(row.total, row.currency)}
                     </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
-          )}
-        </>
+                  ))}
+                </Stack>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Nothing recorded this month.
+                </Typography>
+              )}
+            </Section>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <Section title="Monthly investment">
+              {dashboard.monthlyInvestment.length > 0 ? (
+                <BarChart
+                  dataset={dashboard.monthlyInvestment.map(item => ({
+                    month: item.month,
+                    amount: item.amount,
+                  }))}
+                  xAxis={[{ scaleType: 'band', dataKey: 'month' }]}
+                  yAxis={[{ width: 80 }]}
+                  series={[
+                    {
+                      dataKey: 'amount',
+                      label: 'Net invested',
+                      color: theme.palette.primary.main,
+                      valueFormatter: value => money(value as number),
+                    },
+                  ]}
+                  height={280}
+                />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Monthly buys and sells appear once you record transactions.
+                </Typography>
+              )}
+            </Section>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 6 }}>
+            <Section title="Invested vs value">
+              {dashboard.timeline.length > 0 ? (
+                <LineChart
+                  dataset={dashboard.timeline.map(item => ({
+                    date: item.date,
+                    cumulativeInvested: item.cumulativeInvested,
+                    cumulativeValue: item.cumulativeValue,
+                  }))}
+                  xAxis={[{ scaleType: 'time', dataKey: 'date' }]}
+                  yAxis={[{ width: 80 }]}
+                  series={[
+                    {
+                      dataKey: 'cumulativeInvested',
+                      label: 'Invested',
+                      color: theme.palette.primary.main,
+                      showMark: false,
+                      valueFormatter: value => money(value as number),
+                    },
+                    {
+                      dataKey: 'cumulativeValue',
+                      label: 'Value',
+                      color: theme.palette.success.main,
+                      showMark: false,
+                      valueFormatter: value => money(value as number),
+                    },
+                  ]}
+                  height={280}
+                />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Invested amount and value over time appear once you record transactions.
+                </Typography>
+              )}
+            </Section>
+          </Grid>
+        </Grid>
       )}
     </PageShell>
   );

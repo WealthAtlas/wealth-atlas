@@ -24,6 +24,10 @@ const STATUS: Record<GoalStatus, { label: string; color: ChipProps['color'] }> =
   'past-due': { label: 'Past due', color: 'error' },
 };
 
+export function GoalStatusChip({ status }: { status: GoalStatus }) {
+  return <Chip size="small" color={STATUS[status].color} label={STATUS[status].label} />;
+}
+
 export interface GoalViewProps {
   goal: Goal;
   /** Every amount in it is in the base currency: the assets funding a goal may each be in their own. */
