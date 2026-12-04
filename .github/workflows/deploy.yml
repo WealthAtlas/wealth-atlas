@@ -35,6 +35,9 @@ jobs:
       - name: Type check, lint, format check
         run: pnpm run quality
 
+      - name: Unit tests
+        run: pnpm test:run
+
       - name: Check sync backend
         run: |
           pnpm --filter wealth-atlas-sync type-check
