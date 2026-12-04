@@ -1,4 +1,5 @@
 import { Logger } from '@/domain/utils/Logger';
+import Dexie from 'dexie';
 import { db } from '../database';
 import { getSyncConflict } from './conflict';
 import { SyncService } from './Syncer';
@@ -15,6 +16,8 @@ export class AutoSyncService {
    * callers cannot switch scheduling back on for each other.
    */
   private static suppressionDepth = 0;
+
+  private static discarded = new WeakSet<object>();
 
   private static pollTimer: NodeJS.Timeout | null = null;
   private static pollInFlight = false;
@@ -52,8 +55,12 @@ export class AutoSyncService {
 
     tables.forEach(table => {
       // Listen for create, update, delete operations
-      table.hook('creating', () => AutoSyncService.scheduleSync('create', table.name));
-      table.hook('updating', (modifications, _primKey, obj) => {
+      table.hook('creating', (_primKey, _obj, transaction) => {
+        if (AutoSyncService.isDiscarded(transaction)) return;
+        AutoSyncService.scheduleSync('create', table.name);
+      });
+      table.hook('updating', (modifications, _primKey, obj, transaction) => {
+        if (AutoSyncService.isDiscarded(transaction)) return;
         // Saving a form without editing it must not wake a push, for the same
         // reason it must not re-date the row: nothing about this device changed,
         // so there is nothing the cloud has not got.
@@ -61,7 +68,10 @@ export class AutoSyncService {
           return;
         AutoSyncService.scheduleSync('update', table.name);
       });
-      table.hook('deleting', () => AutoSyncService.scheduleSync('delete', table.name));
+      table.hook('deleting', (_primKey, _obj, transaction) => {
+        if (AutoSyncService.isDiscarded(transaction)) return;
+        AutoSyncService.scheduleSync('delete', table.name);
+      });
     });
   }
 
@@ -101,6 +111,23 @@ export class AutoSyncService {
     } finally {
       AutoSyncService.suppressionDepth--;
     }
+  }
+
+  /**
+   * For a transaction that is certain to be rolled back: what it writes claims
+   * nothing. Scoped to that transaction, unlike `withoutScheduling`, so an edit
+   * made by anyone else meanwhile still counts.
+   */
+  static discardCurrentTransaction(): void {
+    AutoSyncService.discarded.add(Dexie.currentTransaction);
+  }
+
+  /** Nested service transactions hang off the one that was marked. */
+  private static isDiscarded(transaction: unknown): boolean {
+    for (let t = transaction as { parent?: unknown } | undefined; t; t = t.parent as typeof t) {
+      if (AutoSyncService.discarded.has(t)) return true;
+    }
+    return false;
   }
 
   /**

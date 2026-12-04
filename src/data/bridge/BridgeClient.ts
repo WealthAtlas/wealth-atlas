@@ -45,6 +45,26 @@ function disconnect(): void {
   current?.close();
 }
 
+/** Proof of knowing the pairing code, without sending it. Matches `mcp/relay.js`. */
+async function prove(token: string, ...parts: string[]): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(token),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(parts.join(':')));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function randomNonce(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16)).join(
+    '-'
+  );
+}
+
 async function answer(from: WebSocket, request: { id: number; method: string; params: unknown }) {
   let reply: object;
   try {
@@ -64,13 +84,36 @@ function connect(): void {
 
   const next = new WebSocket(URL);
   socket = next;
-  next.onopen = () => next.send(JSON.stringify({ hello: token }));
+  const nonce = randomNonce();
+  /** Whether the other end has shown it knows the pairing code. Nothing is answered before. */
+  let trusted = false;
+
+  const pair = async (message: { nonce?: unknown; proof?: unknown }) => {
+    if (typeof message.nonce !== 'string') return;
+    const expected = await prove(token, 'server', nonce, message.nonce);
+    if (socket !== next) return;
+    if (message.proof !== expected) {
+      socket = undefined;
+      next.close();
+      return setStatus('refused');
+    }
+    const proof = await prove(token, 'app', nonce, message.nonce);
+    trusted = true;
+    next.send(JSON.stringify({ proof }));
+  };
+
+  next.onopen = () => next.send(JSON.stringify({ nonce }));
   next.onmessage = event => {
     if (socket !== next) return;
     try {
       const message = JSON.parse(String(event.data));
+      if (!trusted) {
+        void pair(message).catch(error => Logger.warn('Could not pair with Claude:', error));
+        return;
+      }
       if (message.ready) return setStatus('connected');
-      queue = queue.then(() => answer(next, message));
+      // Checked again when its turn comes: switching off drops what is still waiting.
+      queue = queue.then(() => (socket === next ? answer(next, message) : undefined));
     } catch (error) {
       Logger.warn('Ignoring an unreadable bridge message:', error);
     }

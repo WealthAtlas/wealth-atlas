@@ -207,6 +207,11 @@ export async function openDatabase(): Promise<DatabaseOpenFailure | undefined> {
   }
 }
 
+/** One row by id, or undefined for an id that cannot be a key. */
+export async function readRow(table: string, id: unknown): Promise<unknown> {
+  return typeof id === 'number' ? db.table(table).get(id) : undefined;
+}
+
 /**
  * Runs `fn` inside a single read-write transaction spanning every table, so a
  * multi-entity write (such as applying an import plan) is all-or-nothing.

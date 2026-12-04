@@ -1,20 +1,27 @@
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 import WebSocket from 'ws';
-import { createRelay } from './relay.js';
+import { backupBeforeApply, createRelay } from './relay.js';
 
 const ORIGIN = 'http://localhost:3000';
 const options = { port: 0, token: 'secret', origins: [ORIGIN] };
 
-/** Plays the app: connects, says hello, answers each request with `reply`. */
+const prove = (token, ...parts) => createHmac('sha256', token).update(parts.join(':')).digest('hex');
+
+/** Plays the app: connects, pairs, answers each request with `reply`. */
 function app(port, { token = 'secret', origin = ORIGIN, reply } = {}) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}`, { origin });
   const ready = new Promise((resolve, reject) => {
-    socket.on('open', () => socket.send(JSON.stringify({ hello: token })));
+    socket.on('open', () => socket.send(JSON.stringify({ nonce: 'app-nonce' })));
     socket.on('error', reject);
     socket.on('close', code => reject(new Error(`closed ${code}`)));
     socket.on('message', data => {
       const message = JSON.parse(data);
+      if (message.proof) {
+        const proof = prove(token, 'app', 'app-nonce', message.nonce);
+        return socket.send(JSON.stringify({ proof }));
+      }
       if (message.ready) return resolve();
       socket.send(JSON.stringify({ id: message.id, ...reply(message) }));
     });
@@ -63,4 +70,33 @@ test('a taken port is reported by calls, not a crash', async t => {
   t.after(() => second.close());
 
   await assert.rejects(second.call('overview'), new RegExp(String(first.port)));
+});
+
+test('backs up each newly connected app before its first write', async t => {
+  const relay = await createRelay(options);
+  t.after(() => relay.close());
+  const saved = [];
+  const apply = backupBeforeApply(relay, backup => saved.push(backup));
+  const named = name => ({ reply: ({ method }) => ({ result: `${name} ${method}` }) });
+
+  await app(relay.port, named('local')).ready;
+  await apply({});
+  await apply({});
+  await app(relay.port, named('live')).ready;
+  await apply({});
+
+  assert.deepEqual(saved, ['local backup', 'live backup']);
+});
+
+test('writes nothing when the backup cannot be saved', async t => {
+  const relay = await createRelay(options);
+  t.after(() => relay.close());
+  const called = [];
+  await app(relay.port, { reply: ({ method }) => ({ result: called.push(method) }) }).ready;
+  const apply = backupBeforeApply(relay, () => {
+    throw new Error('disk full');
+  });
+
+  await assert.rejects(apply({}), /disk full/);
+  assert.deepEqual(called, ['backup']);
 });

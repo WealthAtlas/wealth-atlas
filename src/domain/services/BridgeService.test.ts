@@ -13,6 +13,7 @@ import { getPendingChangeSince } from '@/data/sync/state';
 import { InvestmentType } from '../entities/assets/Investment';
 import { ValueModel } from '../entities/assets/ValueModel';
 import { Currency } from '../entities/shared/Currency';
+import { validateAsset } from '../validation/EntityValidators';
 import { BridgeService, Operation } from './BridgeService';
 
 const bridge = new BridgeService();
@@ -198,5 +199,119 @@ describe('writing', () => {
     const plan = await bridge.preview([expense()]);
 
     expect(plan.duplicates).toMatchObject([{ index: 0 }]);
+  });
+});
+
+const goal = (allocations: unknown): Operation => ({
+  op: 'create',
+  kind: 'goal',
+  data: {
+    name: 'House',
+    targetAmount: 100,
+    maturityDate: '2030-01-01',
+    inflationRate: 0.06,
+    currency: 'INR',
+    allocations,
+  },
+});
+
+async function seedGoal(): Promise<void> {
+  await db.assets.add({ ...asset, id: 1 });
+  await bridge.apply([goal([{ assetId: 1, percentage: 50 }])]);
+}
+
+describe('review findings', () => {
+  it.each([999, '$typo'])('refuses an allocation to the unknown asset %s', async assetId => {
+    const plan = await bridge.apply([goal([{ assetId, percentage: 50 }])]);
+
+    expect(plan.ok).toBe(false);
+    expect(await db.goals.count()).toBe(0);
+  });
+
+  it('shows an allocation change in the preview', async () => {
+    await seedGoal();
+    const [{ id }] = await db.goals.toArray();
+
+    const plan = await bridge.preview([
+      { op: 'update', kind: 'goal', id, data: { allocations: [{ assetId: 1, percentage: 20 }] } },
+    ]);
+
+    expect(plan.changes).toMatchObject([
+      {
+        table: 'goals',
+        before: { allocations: [{ assetId: 1, percentage: 50 }] },
+        after: { allocations: [{ assetId: 1, percentage: 20 }] },
+      },
+    ]);
+  });
+
+  it('shows that deleting an asset takes it out of goals', async () => {
+    await seedGoal();
+
+    const plan = await bridge.preview([{ op: 'delete', kind: 'asset', id: 1 }]);
+
+    expect(plan.changes).toContainEqual(
+      expect.objectContaining({ table: 'goals', type: 'updated' })
+    );
+  });
+
+  it('marks an edit the user makes while a preview is running', async () => {
+    const { AutoSyncService } = await import('@/data/sync/AutoSyncService');
+    AutoSyncService.startListening();
+    stored.set('sync.keyId', 'k');
+
+    const preview = bridge.preview([expense()]);
+    const edit = db.loans.add({
+      id: undefined,
+      name: 'Car',
+      description: '',
+      principalAmount: 1,
+      currency: Currency.INR,
+      startDate: new Date('2026-01-01'),
+    });
+    await Promise.all([preview, edit]);
+
+    expect(getPendingChangeSince()).toBeDefined();
+  });
+
+  it('clearing a text field leaves empty text', async () => {
+    await bridge.apply([expense({ description: 'lunch', isEssential: true })]);
+    const [{ id }] = await db.expenses.toArray();
+
+    await bridge.apply([
+      { op: 'update', kind: 'expense', id, data: { description: null, isEssential: null } },
+    ]);
+
+    expect(await db.expenses.get(id!)).toMatchObject({ description: '', isEssential: false });
+  });
+
+  it('flags the same line twice within one batch', async () => {
+    const plan = await bridge.preview([expense(), expense()]);
+
+    expect(plan.duplicates).toEqual([{ index: 1, sameAs: 0 }]);
+  });
+
+  it('does not overwrite an edit that lands between the check and the write', async () => {
+    await db.assets.add({ ...asset, id: 1 });
+    const racing = new BridgeService();
+    const preview = racing.preview.bind(racing);
+    vi.spyOn(racing, 'preview').mockImplementationOnce(async operations => {
+      const plan = await preview(operations);
+      await db.assets.update(1, { name: 'Newer' });
+      return plan;
+    });
+
+    const plan = await racing.apply([
+      { op: 'update', kind: 'asset', id: 1, data: { name: 'Mine' } },
+    ]);
+
+    expect(plan.ok).toBe(false);
+    expect((await db.assets.get(1))?.name).toBe('Newer');
+  });
+
+  it('the shared asset rules refuse an unknown valuation model', () => {
+    expect(validateAsset({ ...asset, id: 1, valueModel: 'GUESS' as ValueModel })).toMatchObject([
+      { field: 'valueModel' },
+    ]);
   });
 });

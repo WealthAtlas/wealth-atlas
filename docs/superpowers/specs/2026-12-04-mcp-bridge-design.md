@@ -56,6 +56,8 @@ A thin relay with no domain logic. Registered in `.mcp.json` at the repo root. L
 - The server creates a random token once, in a gitignored file, and prints where it is.
 - The user pastes it into **Settings → Claude** and turns the connection on. The token and switch are
   device-local (never in sync or backup). Off by default.
+- Both ends prove they know the token (HMAC over two nonces) and it is never sent: another program
+  holding the port learns nothing and gets no answers.
 - The server accepts a socket only with the right token and an allowed `Origin`
   (`http://localhost:3000` plus origins listed in `.mcp.json`). One tab at a time; the newest wins.
 
@@ -86,7 +88,7 @@ Figures follow the app's rules: expenses per currency, never converted.
 - `apply_changes` may carry the fingerprint a preview returned; if those rows changed since, it
   refuses.
 - Value scripts never run inside the transaction; new assets are refreshed afterwards.
-- **The way back:** before the first write of a session, the server saves a backup file (the app's
+- **The way back:** before the first write to each connected tab, the server saves a backup file (the app's
   own export) to a gitignored folder. Restore it with Import in Settings.
 
 ### Safety

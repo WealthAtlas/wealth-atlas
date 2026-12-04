@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
-import { createRelay } from './relay.js';
+import { backupBeforeApply, createRelay } from './relay.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokenFile = join(here, '.token');
@@ -108,7 +108,13 @@ server.registerTool(
   async input => text(await relay.call('preview', input))
 );
 
-let backedUp = false;
+const apply = backupBeforeApply(relay, backup => {
+  mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const file = join(backupDir, `wealth-atlas-backup-${stamp}.json`);
+  writeFileSync(file, backup, { mode: 0o600 });
+  console.error(`Saved a backup to ${file}`);
+});
 
 server.registerTool(
   'apply_changes',
@@ -117,19 +123,7 @@ server.registerTool(
     inputSchema: z.object({ operations, fingerprint: z.string().optional() }),
     annotations: { readOnlyHint: false, destructiveHint: true },
   },
-  async input => {
-    if (!backedUp) {
-      // The way back. If it cannot be saved, nothing is written.
-      const backup = await relay.call('backup');
-      mkdirSync(backupDir, { recursive: true, mode: 0o700 });
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const file = join(backupDir, `wealth-atlas-backup-${stamp}.json`);
-      writeFileSync(file, backup, { mode: 0o600 });
-      console.error(`Saved a backup to ${file}`);
-      backedUp = true;
-    }
-    return text(await relay.call('apply', input));
-  }
+  async input => text(await apply(input))
 );
 
 await server.connect(new StdioServerTransport());

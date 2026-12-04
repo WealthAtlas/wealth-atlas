@@ -18,4 +18,4 @@ connect (`mcp/README.md`) and stop.
    together), likely duplicates, rows you skipped and why, and any issues.
 5. Wait for approval, then `apply_changes` with the preview's fingerprint. Skip the wait only if the
    user has told you to just do it.
-6. Report what was written. The first write of a session saved a backup in `mcp/backups/`.
+6. Report what was written. The first write to a connected tab saved a backup in `mcp/backups/`.

@@ -19,6 +19,6 @@ whether you are prompted. Allow-list `apply_changes` only if you want writes wit
 
 ## Undo
 
-Before the first write of a session the server saves a full backup to `mcp/backups/` (plaintext;
+Before the first write to each newly connected tab the server saves a full backup to `mcp/backups/` (plaintext;
 delete old ones). Restore it with **Settings → Backup → Import**. With sync on, the restore reaches
 your other devices on your next edit.

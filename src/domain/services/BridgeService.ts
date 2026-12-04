@@ -1,7 +1,7 @@
-import { readAllTables, withTransaction } from '@/data/database';
+import { readAllTables, readRow, withTransaction } from '@/data/database';
 import { emitDatabaseReplaced } from '@/data/databaseEvents';
+import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { AutoSyncService } from '@/data/sync/AutoSyncService';
-import { ValueModel } from '../entities/assets/ValueModel';
 import { isoDate, parseIsoDay } from '../utils/DateUtils';
 import { Logger } from '../utils/Logger';
 import {
@@ -55,7 +55,8 @@ export interface Plan {
   ok: boolean;
   issues: { index: number; message: string }[];
   changes: Change[];
-  duplicates: { index: number; existingId: number }[];
+  /** Like a stored record, or like an earlier operation in this batch. */
+  duplicates: { index: number; existingId?: number; sameAs?: number }[];
   /** Of the rows about to be overwritten or removed, as they stood. */
   fingerprint: string;
 }
@@ -227,6 +228,23 @@ async function readRows(): Promise<Record<string, Row[]>> {
   return (await readAllTables()) as Record<string, Row[]>;
 }
 
+/**
+ * Every table, with each goal carrying its allocations: they are replaced
+ * wholesale on every goal save, so compared as rows of their own they would
+ * show churn where nothing changed.
+ */
+async function snapshot(): Promise<Record<string, Row[]>> {
+  const rows = await readRows();
+  const goals = rows.goals.map(goal => ({
+    ...goal,
+    allocations: rows.allocations
+      .filter(item => item.goalId === goal.id)
+      .map(item => ({ assetId: item.assetId, percentage: item.allocationPercentage }))
+      .sort((a, b) => Number(a.assetId) - Number(b.assetId)),
+  }));
+  return { ...rows, goals };
+}
+
 function diff(before: Record<string, Row[]>, after: Record<string, Row[]>): Change[] {
   return Object.values(KINDS).flatMap(({ table }) => {
     const old = new Map(before[table].map(row => [row.id as number, row]));
@@ -245,6 +263,26 @@ function diff(before: Record<string, Row[]>, after: Record<string, Row[]>): Chan
   });
 }
 
+type Twin = { existingId: number } | { sameAs: number };
+
+function duplicateKey(kind: RecordKind, row: Row): string | undefined {
+  const keys = DUPLICATE_KEYS[kind];
+  if (!keys) return undefined;
+  const values = keys.map(key => (row[key] instanceof Date ? isoDate(row[key]) : row[key]));
+  return JSON.stringify([kind, ...values]);
+}
+
+/** The records already stored that a new one could repeat. */
+function recorded(rows: Record<string, Row[]>): Map<string, Twin> {
+  const seen = new Map<string, Twin>();
+  for (const kind of Object.keys(DUPLICATE_KEYS) as RecordKind[]) {
+    for (const row of rows[KINDS[kind].table]) {
+      seen.set(duplicateKey(kind, row)!, { existingId: row.id as number });
+    }
+  }
+  return seen;
+}
+
 class Abort extends Error {}
 
 export class BridgeService {
@@ -255,6 +293,7 @@ export class BridgeService {
   private readonly journalService = new DecisionJournalService();
   private readonly currencyService = new CurrencyService();
   private readonly dashboardService = new DashboardService();
+  private readonly allocationRepository = new AllocationRepository();
 
   public async handle(method: string, params: unknown): Promise<unknown> {
     const input = (params ?? {}) as { operations: Operation[]; fingerprint?: string };
@@ -306,21 +345,16 @@ export class BridgeService {
 
   /** Runs the batch and rolls it back, reporting what it would have done. */
   public async preview(operations: Operation[]): Promise<Plan> {
-    // Suppressed so a rolled-back write leaves no unpushed-change mark. The
-    // wrapper spans one local transaction and never a network wait.
-    return AutoSyncService.withoutScheduling(() => this.run(operations, { commit: false }));
+    return this.run(operations, { commit: false });
   }
 
   public async apply(operations: Operation[], fingerprint?: string): Promise<Plan> {
     // Previewed first: an aborted real write would still mark the device as changed.
     const preview = await this.preview(operations);
     if (!preview.ok) return preview;
-    if (fingerprint !== undefined && fingerprint !== preview.fingerprint) {
-      const message = 'These records changed since the preview. Preview again.';
-      return { ...preview, ok: false, issues: [{ index: 0, message }] };
-    }
 
-    const plan = await this.run(operations, { commit: true });
+    const expected = fingerprint ?? preview.fingerprint;
+    const plan = await this.run(operations, { commit: true, expected });
     if (plan.ok) await this.afterWrite();
     return plan;
   }
@@ -342,15 +376,19 @@ export class BridgeService {
       .catch(error => Logger.warn('Could not refresh the value scripts:', error));
   }
 
-  private async run(operations: Operation[], { commit }: { commit: boolean }): Promise<Plan> {
+  private async run(
+    operations: Operation[],
+    { commit, expected }: { commit: boolean; expected?: string }
+  ): Promise<Plan> {
     const plan: Plan = { ok: true, issues: [], changes: [], duplicates: [], fingerprint: '' };
     try {
       await withTransaction(async () => {
-        const before = await readRows();
-        const refs = new Map<string, number>();
+        if (!commit) AutoSyncService.discardCurrentTransaction();
+        const before = await snapshot();
+        const batch = { refs: new Map<string, number>(), seen: recorded(before), plan };
         for (const [index, operation] of operations.entries()) {
           try {
-            const issues = await this.execute(operation, refs, index, before, plan);
+            const issues = await this.execute(operation, index, batch);
             if (issues.length > 0) {
               plan.issues.push({ index, message: summariseIssues(issues) });
             }
@@ -361,8 +399,13 @@ export class BridgeService {
             break;
           }
         }
-        plan.changes = diff(before, await readRows());
+        plan.changes = diff(before, await snapshot());
         plan.fingerprint = hash(JSON.stringify(plan.changes.map(change => change.before ?? null)));
+        // Checked inside the writing transaction, so nothing can slip in after it.
+        if (expected !== undefined && expected !== plan.fingerprint) {
+          const message = 'These records changed since the preview. Preview again.';
+          plan.issues.push({ index: 0, message });
+        }
         plan.ok = plan.issues.length === 0;
         if (!commit || !plan.ok) throw new Abort();
       });
@@ -375,10 +418,8 @@ export class BridgeService {
 
   private async execute(
     { op, kind, id, ref, data = {} }: Operation,
-    refs: Map<string, number>,
     index: number,
-    before: Record<string, Row[]>,
-    plan: Plan
+    { refs, seen, plan }: { refs: Map<string, number>; seen: Map<string, Twin>; plan: Plan }
   ): Promise<ValidationIssue[]> {
     const spec = KINDS[kind];
     if (!spec) return [{ field: 'kind', message: `Unknown record kind "${kind}"` }];
@@ -389,7 +430,8 @@ export class BridgeService {
       return [{ field: 'op', message: 'A decision can be recorded or deleted, not edited' }];
     }
 
-    const current = (await readRows())[spec.table].find(row => row.id === id);
+    // Single rows from here on: a batch of hundreds must not read every table each time.
+    const current = (await readRow(spec.table, id)) as Row | undefined;
     if (op !== 'create' && !current) {
       return [{ field: 'id', message: `No ${kind} with id ${id}` }];
     }
@@ -419,7 +461,7 @@ export class BridgeService {
       }
       const value = field.endsWith('Id') ? resolve(raw) : raw;
       if (value === null) {
-        values[field] = undefined;
+        values[field] = spec.defaults?.[field];
       } else if (type === 'day') {
         const day = typeof value === 'string' ? parseIsoDay(value) : undefined;
         if (!day) issues.push({ field, message: `"${String(value)}" is not a YYYY-MM-DD date` });
@@ -442,22 +484,18 @@ export class BridgeService {
     if (op === 'update' && (kind === 'sip' || kind === 'emi')) row.lastGeneratedDate = undefined;
 
     issues.push(...spec.validate(row));
-    if (kind === 'asset' && !Object.values(ValueModel).includes(row.valueModel as ValueModel)) {
-      issues.push({ field: 'valueModel', message: 'Unknown valuation model' });
-    }
-    const tables = await readRows();
     for (const [field, table] of PARENTS) {
-      if (field in spec.fields && !tables[table].some(parent => parent.id === row[field])) {
+      if (field in spec.fields && !(await readRow(table, row[field]))) {
         issues.push({ field, message: `No record with id ${String(row[field])}` });
       }
     }
     if (issues.length > 0) return issues;
 
     if (op === 'create') {
-      const keys = DUPLICATE_KEYS[kind];
-      const twin =
-        keys && before[spec.table].find(old => keys.every(key => sameValue(old[key], row[key])));
-      if (twin) plan.duplicates.push({ index, existingId: twin.id as number });
+      const key = duplicateKey(kind, row);
+      const twin = key && seen.get(key);
+      if (twin) plan.duplicates.push({ index, ...twin });
+      else if (key) seen.set(key, { sameAs: index });
       const createdId = await this.create(kind, row, allocations ?? []);
       if (ref) refs.set(ref, createdId);
     } else {
@@ -525,12 +563,13 @@ export class BridgeService {
         await this.loanService.updatePayment(value);
         break;
       case 'goal': {
-        const kept = (await readRows()).allocations
-          .filter(item => item.goalId === row.id)
-          .map(item => ({
-            assetId: item.assetId as number,
-            percentage: item.allocationPercentage as number,
-          }));
+        const stored = await this.allocationRepository.getByGoalId(row.id as number);
+        const kept = [];
+        for (const item of stored) {
+          // Older data can hold allocations of deleted assets; a save drops them.
+          if (!(await readRow('assets', item.assetId))) continue;
+          kept.push({ assetId: item.assetId, percentage: item.allocationPercentage });
+        }
         await this.goalService.updateGoal(row.id as number, value, allocations ?? kept);
         break;
       }
@@ -597,8 +636,4 @@ export class BridgeService {
     }
     return new Map();
   }
-}
-
-function sameValue(a: unknown, b: unknown): boolean {
-  return a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
 }

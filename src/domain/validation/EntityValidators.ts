@@ -75,6 +75,9 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
     issues.push({ field: 'valueModel', message: 'Valuation model is required' });
     return issues;
   }
+  if (!Object.values(ValueModel).includes(asset.valueModel)) {
+    issues.push({ field: 'valueModel', message: 'Unknown valuation model' });
+  }
 
   if (asset.valueModel === ValueModel.FIXED_INCOME && !isPositiveNumber(asset.interestRate)) {
     issues.push({

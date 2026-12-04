@@ -1,12 +1,18 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 
-const TIMEOUT_MS = 30_000;
+/** Long enough for an import of hundreds of rows. */
+const TIMEOUT_MS = 120_000;
 /** Close codes the app understands. */
 const REPLACED = 4000;
 const REFUSED = 4001;
 
-function sameToken(given, expected) {
+/** Proof of knowing the pairing code, without sending it. Matches the app's BridgeClient. */
+function prove(token, ...parts) {
+  return createHmac('sha256', token).update(parts.join(':')).digest('hex');
+}
+
+function sameText(given, expected) {
   const a = Buffer.from(String(given));
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -21,6 +27,9 @@ export async function createRelay({ port, token, origins }) {
   let nextId = 1;
   let unavailable;
   const waiting = new Map();
+  const challenges = new WeakMap();
+  /** Counts paired apps, so a caller can tell one connection from the next. */
+  let session = 0;
 
   const server = new WebSocketServer({
     host: '127.0.0.1',
@@ -59,9 +68,19 @@ export async function createRelay({ port, token, origins }) {
         return socket.close(REFUSED);
       }
       if (app !== socket) {
-        if (!sameToken(message?.hello, token)) return socket.close(REFUSED);
+        const challenge = challenges.get(socket);
+        if (!challenge) {
+          if (typeof message?.nonce !== 'string') return socket.close(REFUSED);
+          const nonce = randomBytes(16).toString('hex');
+          challenges.set(socket, { app: message.nonce, server: nonce });
+          const proof = prove(token, 'server', message.nonce, nonce);
+          return socket.send(JSON.stringify({ nonce, proof }));
+        }
+        const expected = prove(token, 'app', challenge.app, challenge.server);
+        if (!sameText(message?.proof, expected)) return socket.close(REFUSED);
         app?.close(REPLACED);
         app = socket;
+        session++;
         return socket.send(JSON.stringify({ ready: true }));
       }
       const call = waiting.get(message.id);
@@ -74,7 +93,11 @@ export async function createRelay({ port, token, origins }) {
 
   return {
     port: unavailable ? port : server.address().port,
-    call(method, params) {
+    get session() {
+      return session;
+    },
+    /** `expected` refuses the call if another app has connected since that session. */
+    call(method, params, expected) {
       if (unavailable) return Promise.reject(new Error(unavailable));
       const socket = app;
       if (!socket) {
@@ -83,6 +106,9 @@ export async function createRelay({ port, token, origins }) {
             'Wealth Atlas is not connected. Open the app and switch on Settings → Claude with the pairing code.'
           )
         );
+      }
+      if (expected !== undefined && expected !== session) {
+        return Promise.reject(new Error('Wealth Atlas reconnected. Preview again.'));
       }
       const id = nextId++;
       return new Promise((resolve, reject) => {
@@ -102,5 +128,19 @@ export async function createRelay({ port, token, origins }) {
       for (const socket of server.clients) socket.terminate();
       return new Promise(resolve => server.close(() => resolve()));
     },
+  };
+}
+
+/** `apply`, saving a backup through `save` before the first write to each connected app. */
+export function backupBeforeApply(relay, save) {
+  let backedUp;
+  return async params => {
+    const session = relay.session;
+    if (backedUp !== session) {
+      // The way back. If it cannot be saved, nothing is written.
+      save(await relay.call('backup', undefined, session));
+      backedUp = session;
+    }
+    return relay.call('apply', params, session);
   };
 }
