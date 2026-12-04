@@ -45,8 +45,7 @@ export class AllocationPolicyService {
       throw new Error(`Target allocation is not valid — ${summariseIssues(issues)}`);
     }
 
-    const settings = await this.settingsRepository.get();
-    await this.settingsRepository.save({ ...settings, targetAllocation: normalised });
+    await this.settingsRepository.patch({ targetAllocation: normalised });
     return normalised;
   }
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { IRRCalculator } from '../shared/IRRCalculator';
 import { Currency } from '../shared/Currency';
 import { Asset, IAsset, needsScriptExecution } from './Asset';
 import { Investment, InvestmentType, summariseTransactions } from './Investment';
@@ -365,5 +366,25 @@ describe('Asset detail figures', () => {
         tx(InvestmentType.SELL, 1, 70),
       ])
     ).toEqual({ buys: 2, sells: 1, bought: 150, sold: 70 });
+  });
+});
+
+describe('Asset IRR', () => {
+  it('is solved once per entity, however many dates are valued', () => {
+    const asset = new Asset({
+      ...BASE,
+      manualValue: 1200,
+      manualValueUpdatedAt: daysAgo(1),
+      investments: [tx(InvestmentType.BUY, 10, 1000, daysAgo(400))],
+      sips: [],
+    });
+    const solve = vi.spyOn(IRRCalculator.getInstance(), 'calculateIRR');
+
+    const first = asset.getIRR();
+    for (const days of [300, 200, 100]) asset.getValueOn(daysAgo(days));
+
+    expect(asset.getIRR()).toBe(first);
+    expect(solve).toHaveBeenCalledTimes(1);
+    solve.mockRestore();
   });
 });

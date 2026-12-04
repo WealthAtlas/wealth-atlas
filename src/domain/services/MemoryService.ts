@@ -42,8 +42,7 @@ export class MemoryService {
   }
 
   public async setEnabled(enabled: boolean): Promise<void> {
-    const settings = await this.settingsRepository.get();
-    await this.settingsRepository.save({ ...settings, memory: { enabled } });
+    await this.settingsRepository.patch({ memory: { enabled } });
   }
 
   /**

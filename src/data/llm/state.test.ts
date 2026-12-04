@@ -32,6 +32,9 @@ vi.mock('@/data/repositories/settings/SettingsRepository', () => ({
     async save(settings: ISettings) {
       return save(settings);
     }
+    async patch(changes: Partial<ISettings>) {
+      return save({ ...row.current, ...changes });
+    }
   },
 }));
 

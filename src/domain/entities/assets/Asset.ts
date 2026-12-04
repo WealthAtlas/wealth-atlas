@@ -25,6 +25,11 @@ export interface IAsset {
   scriptValueUpdatedAt: Date | undefined;
 }
 
+/** A transaction as the IRR solver reads it: a sell is a negative amount. */
+function toCashFlow(tx: Investment) {
+  return { date: tx.date, amount: tx.getSignedAmount() };
+}
+
 export class Asset implements IAsset {
   public readonly id: number | undefined;
   public readonly name: string;
@@ -42,6 +47,7 @@ export class Asset implements IAsset {
   public readonly scriptValueUpdatedAt: Date | undefined;
   private readonly investments: Investment[];
   private readonly sips: SIP[];
+  private irr: { value: number | undefined } | undefined;
 
   constructor({
     id,
@@ -190,10 +196,7 @@ export class Asset implements IAsset {
         const irr = this.getIRR();
         if (irr === undefined) return undefined;
         return IRRCalculator.getInstance().calculateFutureValueOnIRR(
-          investments.map(tx => ({
-            date: tx.date,
-            amount: tx.getSignedAmount(),
-          })),
+          investments.map(toCashFlow),
           irr,
           date
         );
@@ -209,10 +212,7 @@ export class Asset implements IAsset {
         const fixedIncomeEffectiveDate =
           this.maturityDate && date > this.maturityDate ? this.maturityDate : date;
         const grown = IRRCalculator.getInstance().calculateFutureValueOnIRR(
-          this.getInvestments(fixedIncomeEffectiveDate, includeFutureInvestments).map(tx => ({
-            date: tx.date,
-            amount: tx.getSignedAmount(),
-          })),
+          this.cashFlows(fixedIncomeEffectiveDate, includeFutureInvestments),
           this.interestRate!,
           fixedIncomeEffectiveDate
         );
@@ -222,10 +222,7 @@ export class Asset implements IAsset {
       }
       case ValueModel.MATURITY_BASED: {
         const maturityIRR = IRRCalculator.getInstance().calculateIRR({
-          transactions: this.getInvestments(date, includeFutureInvestments).map(tx => ({
-            date: tx.date,
-            amount: tx.getSignedAmount(),
-          })),
+          transactions: this.cashFlows(date, includeFutureInvestments),
           value: this.maturityAmount!,
           valueUpdatedOn: this.maturityDate!,
         });
@@ -235,10 +232,7 @@ export class Asset implements IAsset {
         // it must not be discounted *backwards* to the maturity date, which is
         // what passing it through the growth call did.
         const grown = IRRCalculator.getInstance().calculateFutureValueOnIRR(
-          this.getInvestments(maturityBasedEffectiveDate, includeFutureInvestments).map(tx => ({
-            date: tx.date,
-            amount: tx.getSignedAmount(),
-          })),
+          this.cashFlows(maturityBasedEffectiveDate, includeFutureInvestments),
           maturityIRR,
           maturityBasedEffectiveDate
         );
@@ -261,6 +255,10 @@ export class Asset implements IAsset {
     return this.getInvestments(to, considerFutureTransactions)
       .filter(tx => tx.date > from)
       .reduce((total, tx) => total + tx.getSignedAmount(), 0);
+  }
+
+  private cashFlows(till: Date, considerFutureTransactions: boolean) {
+    return this.getInvestments(till, considerFutureTransactions).map(toCashFlow);
   }
 
   public getInvestments(till: Date, considerFutureTransactions: boolean): Investment[] {
@@ -299,7 +297,17 @@ export class Asset implements IAsset {
     return this.manualValueUpdatedAt;
   }
 
+  /**
+   * Solved once per entity. The inputs are all fixed at construction, and the
+   * timeline asks for it once per asset per plotted date, each a full run of
+   * the iterative solver.
+   */
   public getIRR(): number | undefined {
+    if (!this.irr) this.irr = { value: this.solveIRR() };
+    return this.irr.value;
+  }
+
+  private solveIRR(): number | undefined {
     switch (this.valueModel) {
       case ValueModel.MARKET_BASED: {
         // The fit may only see the money the recorded value actually measured.
@@ -311,10 +319,7 @@ export class Asset implements IAsset {
         // worthless while its money still counted as invested.
         const valuedOn = this.getMarketValueDate() ?? new Date();
         return IRRCalculator.getInstance().calculateIRR({
-          transactions: this.getInvestments(valuedOn, false).map(tx => ({
-            date: tx.date,
-            amount: tx.getSignedAmount(),
-          })),
+          transactions: this.cashFlows(valuedOn, false),
           value: this.getMarketValue() ?? 0,
           valueUpdatedOn: valuedOn,
         });
@@ -322,18 +327,12 @@ export class Asset implements IAsset {
       case ValueModel.MATURITY_BASED:
         if (this.maturityAmount === undefined || this.maturityDate === undefined) return undefined;
         return IRRCalculator.getInstance().calculateIRR({
-          transactions: this.getInvestments(new Date(), false).map(tx => ({
-            date: tx.date,
-            amount: tx.getSignedAmount(),
-          })),
+          transactions: this.cashFlows(new Date(), false),
           value: this.maturityAmount ?? 0,
           valueUpdatedOn: this.maturityDate ?? new Date(),
         });
-        break;
       case ValueModel.FIXED_INCOME:
-        if (this.interestRate === undefined) return undefined;
         return this.interestRate;
-        break;
       default:
         return undefined;
     }

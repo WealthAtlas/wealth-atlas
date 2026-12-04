@@ -59,10 +59,9 @@ export class CurrencyService {
    * are deleted rather than left behind to reappear if the code is re-added.
    */
   public async saveConfig(config: CurrencyConfig): Promise<ISettings> {
-    const current = await this.settingsRepository.get();
-    const currencies = normaliseCurrencies(config.currencies, current.baseCurrency);
-
     return await withTransaction(async () => {
+      const current = await this.settingsRepository.get();
+      const currencies = normaliseCurrencies(config.currencies, current.baseCurrency);
       const existing = await this.currencyRateRepository.getAll();
 
       for (const rate of existing) {
@@ -93,7 +92,7 @@ export class CurrencyService {
         });
       }
 
-      return await this.settingsRepository.save({ ...current, currencies });
+      return await this.settingsRepository.patch({ currencies });
     });
   }
 
@@ -114,7 +113,7 @@ export class CurrencyService {
 
     return await withTransaction(async () => {
       await this.currencyRateRepository.clearAll();
-      const saved = await this.settingsRepository.save({ ...current, baseCurrency });
+      const saved = await this.settingsRepository.patch({ baseCurrency });
       Logger.info(
         `Base currency changed from ${current.baseCurrency} to ${baseCurrency}; stored rates cleared`
       );

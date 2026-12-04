@@ -145,10 +145,8 @@ export function getStoredAiProviderSettings(): IAiProviderSettings {
  * into the API key field would be absurd.
  */
 export async function saveAiProviderSettings(ai: IAiProviderSettings): Promise<void> {
-  const repository = new SettingsRepository();
-  const settings = await repository.get();
   const normalised = normaliseAiProviderSettings(ai);
-  await repository.save({ ...settings, ai: normalised });
+  await new SettingsRepository().patch({ ai: normalised });
   cache = normalised;
 }
 

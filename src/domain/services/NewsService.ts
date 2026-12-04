@@ -27,8 +27,7 @@ export class NewsService {
 
   public async saveSettings(news: INewsProviderSettings): Promise<INewsProviderSettings> {
     const normalised = normaliseNewsProviderSettings(news);
-    const settings = await this.settingsRepository.get();
-    await this.settingsRepository.save({ ...settings, news: normalised });
+    await this.settingsRepository.patch({ news: normalised });
 
     // The cached feed was fetched under the old key. Dropping it means the next
     // question fetches afresh rather than serving articles the new key never

@@ -429,8 +429,14 @@ export class AssetService {
   }
 
   public async createSIPInvestments(): Promise<void> {
-    const assets = await this.getAssets();
-    const allSips = (await Promise.all(assets.map(a => this.getSIPsByAssetId(a.id!)))).flat();
+    // Two reads, not one per asset: only the schedules are needed. A SIP whose
+    // asset is gone is skipped, as it was when this walked the assets.
+    const [assets, sips] = await Promise.all([
+      this.assetRepository.getAll(),
+      this.sipRepository.getAll(),
+    ]);
+    const assetIds = new Set(assets.map(asset => asset.id));
+    const allSips = sips.filter(sip => assetIds.has(sip.assetId)).map(sip => new SIP(sip));
     const entries = allSips.map(sip => ({
       schedule: sip,
       occurrences: sip.getPendingOccurrences(new Date()),
@@ -443,14 +449,10 @@ export class AssetService {
   }
 
   private async toAsset(data: IAsset): Promise<Asset> {
-    const investments = (await this.getInvestmentByAssetId(data.id!)).map(
-      inv => new Investment(inv)
-    );
-    const sips = (await this.getSIPsByAssetId(data.id!)).map(sip => new SIP(sip));
-    return new Asset({
-      ...data,
-      investments: investments,
-      sips,
-    });
+    const [investments, sips] = await Promise.all([
+      this.getInvestmentByAssetId(data.id!),
+      this.getSIPsByAssetId(data.id!),
+    ]);
+    return new Asset({ ...data, investments, sips });
   }
 }

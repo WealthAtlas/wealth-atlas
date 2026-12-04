@@ -7,6 +7,10 @@ export class SIPRepository {
     return { ...transaction, id };
   }
 
+  async getAll(): Promise<ISIP[]> {
+    return await db.sips.toArray();
+  }
+
   async getByAssetId(assetId: number): Promise<ISIP[]> {
     return await db.sips.where('assetId').equals(assetId).toArray();
   }

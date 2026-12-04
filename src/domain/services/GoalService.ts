@@ -1,3 +1,4 @@
+import { Asset } from '../entities/assets/Asset';
 import { withTransaction } from '@/data/database';
 import { AllocationRepository } from '@/data/repositories/goal/AllocationRepository';
 import { GoalRepository } from '@/data/repositories/goal/GoalRepository';
@@ -206,7 +207,7 @@ export class GoalService {
       return created;
     });
 
-    return await this.toGoal(createdGoal);
+    return await this.toGoal(createdGoal, await this.assetsById());
   }
 
   /** Refuses allocations that would claim more than all of an asset across goals. */
@@ -242,16 +243,19 @@ export class GoalService {
     }
   }
 
-  private async toGoal(data: IGoal): Promise<Goal> {
+  /** Every asset once, by id: goals share assets, and each load reads its transactions too. */
+  private async assetsById(): Promise<Map<number | undefined, Asset>> {
+    return new Map((await this.assetService.getAssets()).map(asset => [asset.id, asset]));
+  }
+
+  private async toGoal(data: IGoal, assets: Map<number | undefined, Asset>): Promise<Goal> {
     const allocationRecords = await this.assetGoalAllocationRepository.getByGoalId(data.id!);
-    const allocations = await Promise.all(
-      allocationRecords.map(async allocation => {
-        const asset = await this.assetService.findAssetById(allocation.assetId);
-        // Older data can hold allocations of deleted assets. Skipped, not removed: a read never writes.
-        if (!asset) return [];
-        return [new Allocation({ ...allocation, goalId: data.id!, asset })];
-      })
-    );
+    const allocations = allocationRecords.flatMap(allocation => {
+      const asset = assets.get(allocation.assetId);
+      // Older data can hold allocations of deleted assets. Skipped, not removed: a read never writes.
+      if (!asset) return [];
+      return [new Allocation({ ...allocation, goalId: data.id!, asset })];
+    });
     return new Goal({
       ...data,
       assetAllocations: allocations.flat(),
@@ -267,8 +271,8 @@ export class GoalService {
   }
 
   public async getAllGoals(): Promise<Goal[]> {
-    const goals = await this.goalRepository.getAll();
-    return await Promise.all(goals.map(goal => this.toGoal(goal)));
+    const [goals, assets] = await Promise.all([this.goalRepository.getAll(), this.assetsById()]);
+    return await Promise.all(goals.map(goal => this.toGoal(goal, assets)));
   }
 
   public async updateGoal(
@@ -291,6 +295,6 @@ export class GoalService {
       return saved;
     });
 
-    return await this.toGoal(goal);
+    return await this.toGoal(goal, await this.assetsById());
   }
 }
