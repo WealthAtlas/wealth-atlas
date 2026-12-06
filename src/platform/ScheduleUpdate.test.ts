@@ -39,3 +39,24 @@ describe('editing a schedule', () => {
     expect(await db.payments.count()).toBe(0);
   });
 });
+
+describe('two tabs generating the same instalments', () => {
+  it('writes each EMI payment once', async () => {
+    await db.payments.clear();
+    await db.emis.clear();
+    const row = {
+      id: 9,
+      loanId: 1,
+      name: 'EMI',
+      amount: 100,
+      frequency: 'MONTHLY',
+      startDate: new Date('2026-01-05'),
+      endDate: new Date('2026-03-05'),
+    } as IEMI;
+    await db.emis.add(row);
+    const service = new LoanService();
+    // Both tabs read the schedule before either has written.
+    await Promise.all([service.createEMIPayments(), service.createEMIPayments()]);
+    expect(await db.payments.where('emiId').equals(9).count()).toBe(3);
+  });
+});

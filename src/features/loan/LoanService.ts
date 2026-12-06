@@ -136,6 +136,10 @@ export class LoanService {
     }));
     await processSchedules(
       entries,
+      async emi => {
+        const row = await this.emiRepository.getById(emi.id!);
+        return row && new EMI(row);
+      },
       payment => this.paymentRepository.create(payment),
       (emi, lastGeneratedDate) => this.emiRepository.update({ ...emi, lastGeneratedDate })
     );

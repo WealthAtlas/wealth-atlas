@@ -319,6 +319,10 @@ export class AssetService {
     }));
     await processSchedules(
       entries,
+      async sip => {
+        const row = await this.sipRepository.getById(sip.id!);
+        return row && new SIP(row);
+      },
       investment => this.investmentRepository.create(investment),
       (sip, lastGeneratedDate) => this.sipRepository.update({ ...sip, lastGeneratedDate })
     );

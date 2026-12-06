@@ -10,6 +10,10 @@ export class EMIRepository {
     return db.emis.update(emi.id, emi).then(() => emi);
   }
 
+  public async getById(id: number): Promise<IEMI | undefined> {
+    return db.emis.get(id);
+  }
+
   public async getByLoanId(loanId: number): Promise<IEMI[]> {
     return db.emis.where('loanId').equals(loanId).toArray();
   }
