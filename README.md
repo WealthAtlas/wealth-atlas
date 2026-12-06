@@ -37,7 +37,21 @@ An aggregated view across all domains — portfolio value, allocation breakdown,
 
 ## Architecture
 
-Strict DDD with three layers — domain → data → app. Domain logic is pure TypeScript with no framework dependencies; the repository layer sits over Dexie with an optional sync adapter; React containers consume domain services only, never repositories directly.
+Local-first: every figure is computed on read from what is stored in IndexedDB, and sync replaces the whole database through an encrypted blob. Layers are enforced by lint: `shared` ← `platform` ← `ui` ← `features` ← `app`, one folder per feature under `src/features/`. See [CLAUDE.md](CLAUDE.md) for the rules and the `CLAUDE.md` beside each subsystem.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `src/` | The app (React PWA) |
+| `sync/` | Optional AWS backend (Lambda + DynamoDB) for encrypted sync |
+| `mcp/` | Relay that lets Claude read and write your data through the app |
+
+The live site is built from this repo and published to [WealthAtlas/wealthatlas.github.io](https://github.com/WealthAtlas/wealthatlas.github.io) by CI; do not edit that repo by hand.
+
+## Contributing and roadmap
+
+Work is tracked in [Issues](https://github.com/WealthAtlas/wealth-atlas/issues) and the [project board](https://github.com/orgs/WealthAtlas/projects/3). Never put balances, account details or keys in an issue.
 
 ## Quick start
 

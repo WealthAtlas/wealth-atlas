@@ -68,7 +68,7 @@ Each `CLAUDE.md` loads when you work in its directory; read it before changing t
 `src/features/CLAUDE.md` (container hooks and look), `src/features/<x>/CLAUDE.md` (journal, expense,
 loan, wealth, bridge), `src/shared/CLAUDE.md` (dates, IRR, schedules, currency),
 `src/platform/CLAUDE.md`, `src/platform/sync/CLAUDE.md`, `src/app/CLAUDE.md` (routing, startup
-order), `sync/CLAUDE.md` (the backend). Backlog: `FUTURE_PLANS.md`.
+order), `sync/CLAUDE.md` (the backend). Backlog: GitHub Issues (`gh issue list`; see `FUTURE_PLANS.md`).
 
 ## graphify
 
