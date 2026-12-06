@@ -216,7 +216,7 @@ export function GoalFormDialog({
             metrics={progressMetrics}
             currency={currency}
             availableAssets={availableAssets}
-            currentValue={asset => inGoalCurrency(asset, asset.getValue())}
+            valueAtMaturity={valueAtMaturity}
             onChange={allocations => updateDraft({ allocations })}
           />
         )}

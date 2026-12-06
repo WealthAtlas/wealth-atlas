@@ -23,8 +23,8 @@ export interface GoalAllocationStepViewProps {
   metrics: GoalMetrics;
   currency: Currency;
   availableAssets: Asset[];
-  /** Today's value of an asset, in the goal's currency. */
-  currentValue: (asset: Asset) => number;
+  /** An asset's value on the goal's maturity date, in the goal's currency. */
+  valueAtMaturity: (asset: Asset) => number;
   onChange: (allocations: GoalDraft['allocations']) => void;
 }
 
@@ -33,7 +33,7 @@ export function GoalAllocationStepView({
   metrics,
   currency,
   availableAssets,
-  currentValue,
+  valueAtMaturity,
   onChange,
 }: GoalAllocationStepViewProps) {
   const { inflatedTargetAmount: target, totalAllocatedValue: total } = metrics;
@@ -72,7 +72,7 @@ export function GoalAllocationStepView({
 
       {allocations.map((allocation, index) => {
         const asset = availableAssets.find(a => a.id === allocation.assetId);
-        const assetValue = asset ? currentValue(asset) : 0;
+        const assetValue = asset ? valueAtMaturity(asset) : 0;
         const allocatedValue = (assetValue * allocation.percentage) / 100;
 
         return (
@@ -110,7 +110,7 @@ export function GoalAllocationStepView({
               {asset && (
                 <Box sx={{ flex: 1, minWidth: 200 }}>
                   <Typography variant="body2" color="text.secondary">
-                    Asset Value: {formatCurrency(assetValue)}
+                    Value at maturity: {formatCurrency(assetValue)}
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
                     Allocated: {formatCurrency(allocatedValue)}
