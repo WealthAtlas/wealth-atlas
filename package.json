@@ -17,6 +17,7 @@
     "react-router-dom": "^6.30.6"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "dev": "vite",
     "build": "vite build",
     "build:check": "tsc && vite build",

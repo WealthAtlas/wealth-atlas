@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Checks only what this commit touches: staged src files get prettier, eslint and the
+# tests that import them; tsc needs the whole project; sync/ and mcp/ run their own
+# tests only when staged. shortcut: checks the working tree, not the index, so a
+# partially staged file is judged as saved; switch to lint-staged if that bites.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+staged() { git diff --cached --name-only --diff-filter=ACMR -- "$@"; }
+src=$(staged 'src/*.ts' 'src/*.tsx')
+
+if [ -n "$src" ]; then
+  echo "$src" | xargs pnpm exec prettier --check || exit 1
+  echo "$src" | xargs pnpm exec eslint --max-warnings 0 --report-unused-disable-directives || exit 1
+  pnpm -s type-check || exit 1
+  echo "$src" | xargs pnpm exec vitest related --run --passWithNoTests || exit 1
+fi
+
+if [ -n "$(staged 'sync/*')" ]; then
+  pnpm --filter wealth-atlas-sync type-check && pnpm --filter wealth-atlas-sync test || exit 1
+fi
+if [ -n "$(staged 'mcp/*')" ]; then
+  pnpm --filter wealth-atlas-mcp test || exit 1
+fi
+exit 0

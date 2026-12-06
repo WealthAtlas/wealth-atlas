@@ -1,0 +1,107 @@
+name: CI
+
+# Runs on pull requests and, via workflow_call, before every deploy. Each job runs
+# only when its part of the repo changed, and the app tests only cover the tests
+# that import a changed file (vitest --changed). Config or lockfile changes make
+# vitest rerun everything on its own.
+on:
+  pull_request:
+  workflow_call:
+    outputs:
+      app:
+        description: 'true when the web app changed (or on a manual run), so it needs a build'
+        value: ${{ jobs.changes.outputs.app }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.f.outputs.app == 'true' || github.event_name == 'workflow_dispatch' }}
+      sync: ${{ steps.f.outputs.sync == 'true' || github.event_name == 'workflow_dispatch' }}
+      mcp: ${{ steps.f.outputs.mcp == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            app:
+              - 'src/**'
+              - 'public/**'
+              - 'index.html'
+              - '*.ts'
+              - '*.mjs'
+              - 'tsconfig*.json'
+              - 'package.json'
+              - 'pnpm-*.yaml'
+              - '.github/workflows/**'
+            sync:
+              - 'sync/**'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/**'
+            mcp:
+              - 'mcp/**'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/**'
+
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # vitest --changed diffs against the base commit
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run quality
+      - name: Tests touching changed files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # No usable base (manual run, new branch): run everything.
+          if [ -z "$BASE" ] || [ "${BASE//0/}" = "" ]; then pnpm test:run
+          else pnpm test:run --changed="$BASE"; fi
+
+  sync:
+    needs: changes
+    if: needs.changes.outputs.sync == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter wealth-atlas-sync...
+      - run: |
+          pnpm --filter wealth-atlas-sync type-check
+          pnpm --filter wealth-atlas-sync test
+          pnpm --filter wealth-atlas-sync build
+
+  mcp:
+    needs: changes
+    if: needs.changes.outputs.mcp == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter wealth-atlas-mcp...
+      - run: pnpm --filter wealth-atlas-mcp test

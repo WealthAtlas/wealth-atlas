@@ -14,7 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   build:
+    needs: ci
+    # Docs-only, sync-only and mcp-only pushes have nothing new to publish.
+    if: needs.ci.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,18 +40,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Type check, lint, format check
-        run: pnpm run quality
-
-      - name: Unit tests
-        run: pnpm test:run
-
-      - name: Check sync backend
-        run: |
-          pnpm --filter wealth-atlas-sync type-check
-          pnpm --filter wealth-atlas-sync test
-          pnpm --filter wealth-atlas-sync build
 
       - name: Build
         env:
