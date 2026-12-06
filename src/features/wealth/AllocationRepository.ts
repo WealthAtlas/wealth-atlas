@@ -19,6 +19,10 @@ export class AllocationRepository {
     await db.allocations.where('assetId').equals(assetId).delete();
   }
 
+  async deleteByIds(ids: number[]): Promise<void> {
+    await db.allocations.bulkDelete(ids);
+  }
+
   async deleteByGoal(goalId: number): Promise<void> {
     await db.allocations.where('goalId').equals(goalId).delete();
   }

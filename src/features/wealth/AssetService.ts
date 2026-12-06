@@ -131,6 +131,21 @@ export class AssetService {
     });
   }
 
+  /**
+   * Drops allocations whose asset no longer exists. `deleteAsset` removes them now; this clears
+   * the ones left by older builds, at startup. One a pull or restore brings back mid-session is
+   * skipped on read and swept at the next launch.
+   */
+  public async removeOrphanedAllocations(): Promise<void> {
+    await withTransaction(async () => {
+      const assetIds = new Set((await this.assetRepository.getAll()).map(asset => asset.id));
+      const orphans = (await this.allocationRepository.getAll()).filter(
+        allocation => !assetIds.has(allocation.assetId)
+      );
+      await this.allocationRepository.deleteByIds(orphans.map(allocation => allocation.id!));
+    });
+  }
+
   public async getAssetById(id: number): Promise<Asset> {
     const asset = await this.findAssetById(id);
     if (!asset) throw new Error(`Asset ${id} no longer exists`);

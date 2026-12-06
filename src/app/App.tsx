@@ -30,6 +30,12 @@ export default function App() {
           await new LoanService().createEMIPayments();
         });
 
+        // Not derived data, so outside the suppression: removing orphans pushes once, then the
+        // cloud is clean. Its own try, so a failure cannot stop the rest of startup.
+        await new AssetService()
+          .removeOrphanedAllocations()
+          .catch(error => Logger.warn('Could not remove orphaned allocations:', error));
+
         // Prices last and unawaited; `updateValues` announces itself when it lands.
         void new AssetService()
           .updateValues()

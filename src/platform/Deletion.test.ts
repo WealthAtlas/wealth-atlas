@@ -39,6 +39,12 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('goal allocations of a deleted asset', () => {
+  it('left by an older build are swept, the live ones kept', async () => {
+    await db.allocations.add({ id: 2, goalId: 1, assetId: 99, allocationPercentage: 10 });
+    await new AssetService().removeOrphanedAllocations();
+    expect((await db.allocations.toArray()).map(a => a.id)).toEqual([1]);
+  });
+
   it('are removed with the asset', async () => {
     await new AssetService().deleteAsset(1);
     expect(await db.allocations.count()).toBe(0);
