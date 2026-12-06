@@ -288,3 +288,18 @@ describe('validatePayment', () => {
     expect(issueFor(validatePayment({ ...PAYMENT, amount: -1 }), 'amount')).toBeDefined();
   });
 });
+
+describe('Loan.getNextPaymentDate for an EMI with no end date', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('returns the next instalment after today, not just one due today', () => {
+    vi.useFakeTimers({ now: new Date('2026-03-15T10:00:00Z') });
+    const openEnded = emi({
+      startDate: new Date('2026-01-05'),
+      endDate: undefined,
+      lastGeneratedDate: new Date('2026-03-05'),
+    });
+    const loan = new Loan({ ...BASE, payments: [], emis: [openEnded] });
+    expect(loan.getNextPaymentDate()).toEqual(new Date('2026-04-05'));
+  });
+});

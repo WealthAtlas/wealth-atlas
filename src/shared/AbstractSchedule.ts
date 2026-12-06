@@ -170,6 +170,17 @@ export abstract class AbstractSchedule<T> implements IScheduleBase {
     return stepByFrequency(utcDay(dateTime), frequency, this.startDate.getUTCDate());
   }
 
+  /**
+   * The first occurrence on or after `day`, resuming from `lastGeneratedDate`;
+   * undefined once the schedule has ended. Unlike `getPendingOccurrences`, it
+   * can look past today, so an open-ended schedule still has a next one.
+   */
+  public getNextOccurrenceOnOrAfter(day: Date = utcToday()): Date | undefined {
+    let date = this.getNextOccurrenceDate();
+    while (date < day) date = this.getNextOccurrenceDateTime(date, this.frequency);
+    return this.endDate != null && date > this.endDate ? undefined : date;
+  }
+
   public getPendingOccurrences(till?: Date): T[] {
     const pendingOccurrences: T[] = [];
     let nextOccurrenceDate = this.getNextOccurrenceDate();

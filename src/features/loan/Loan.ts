@@ -227,14 +227,11 @@ export class Loan implements ILoan {
   }
 
   public getNextPaymentDate(): Date | undefined {
-    const pendingPayments = this.emis
-      .flatMap(schedule => schedule.getPendingOccurrences())
-      .map(occurrence => occurrence.date)
-      // A payment due today is still pending. Comparing a calendar day against
-      // `new Date()` made it past from one minute after midnight UTC onwards.
-      .filter(date => date >= utcToday())
-      .sort((a, b) => a.getTime() - b.getTime());
-    return pendingPayments.length > 0 ? pendingPayments[0] : undefined;
+    // A payment due today is still pending (`>=`, not a comparison with `new Date()`).
+    const dates = this.emis
+      .map(schedule => schedule.getNextOccurrenceOnOrAfter())
+      .filter((date): date is Date => date != null);
+    return dates.length > 0 ? new Date(Math.min(...dates.map(date => date.getTime()))) : undefined;
   }
 
   public getPendingPaymentsCount(): number {
