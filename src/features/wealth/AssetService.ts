@@ -158,6 +158,11 @@ export class AssetService {
     return asset && this.toAsset(asset);
   }
 
+  /** Names by id, from the asset rows alone: no investments or SIPs are loaded. */
+  public async getAssetNames(): Promise<Map<number | undefined, string>> {
+    return new Map((await this.assetRepository.getAll()).map(asset => [asset.id, asset.name]));
+  }
+
   public async getAssets(): Promise<Asset[]> {
     // By name: a stable order between loads.
     const assets = (await this.assetRepository.getAll()).sort((a, b) =>

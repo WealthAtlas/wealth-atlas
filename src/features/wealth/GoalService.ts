@@ -218,9 +218,7 @@ export class GoalService {
     const others = (await this.assetGoalAllocationRepository.getAll()).filter(
       allocation => allocation.goalId !== goalId
     );
-    const names = new Map(
-      (await this.assetService.getAssets()).map(asset => [asset.id, asset.name] as const)
-    );
+    const names = await this.assetService.getAssetNames();
     const unknown = assetAllocations.find(allocation => !names.has(allocation.assetId));
     if (unknown) throw new Error(`No asset with id ${String(unknown.assetId)}`);
     const issues = validateGoalAllocations(
