@@ -88,7 +88,10 @@ describe('multi-row writes are all or nothing', () => {
     ['EMI conversion', EMIRepository, 'update', () => new LoanService().createEMIPayments()],
   ] as const)('%s', async (_name, repository, method, run) => {
     const before = await counts();
-    vi.spyOn(repository.prototype as never, method as never).mockImplementation(fail as never);
+    vi.spyOn(
+      repository.prototype as unknown as Record<string, () => Promise<unknown>>,
+      method
+    ).mockImplementation(fail);
 
     await expect(run()).rejects.toThrow('full');
     expect(await counts()).toEqual(before);
