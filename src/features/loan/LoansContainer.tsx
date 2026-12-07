@@ -4,7 +4,7 @@ import { LoanFormContainer } from './LoanFormContainer';
 import { LoansPage } from './LoansPage';
 import { computeLoanPortfolioTotals, LoanService } from './LoanService';
 import React, { useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 export function LoansContainer() {
   const navigate = useNavigate();

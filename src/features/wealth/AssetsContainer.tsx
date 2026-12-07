@@ -7,7 +7,7 @@ import { Asset } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 /** Money columns compare in the base currency, so a large INR holding does not outrank a USD one by its digits. */
 function sortKey(asset: Asset, key: AssetSortKey, converter: CurrencyConverter): number | string {

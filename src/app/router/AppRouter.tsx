@@ -1,4 +1,4 @@
-import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
+import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router';
 import { MainContainer } from '../containers/MainContainer';
 import { AssetDetailContainer, AssetsContainer, GoalsContainer } from '@/features/wealth';
 import { DashboardContainer } from '@/features/dashboard';

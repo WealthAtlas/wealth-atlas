@@ -1,6 +1,6 @@
 import { Currency } from '@/shared/Currency';
 import { Alert, Button } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 
 export interface UnratedCurrencyAlertProps {
   currencies: Currency[];

@@ -3,7 +3,7 @@ import { useCurrency } from '@/ui/CurrencyContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { Dashboard, DashboardService } from './DashboardService';
 import { useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 export function DashboardContainer() {
   const { converter } = useCurrency();

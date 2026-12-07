@@ -1,7 +1,7 @@
 import { MainLayout } from '@/app/components/layouts/MainLayout';
 import { navItemFor } from '@/app/router/navigation';
 import { useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 
 /** The shell every route renders inside: navigation and the routed page. */
 export function MainContainer() {

@@ -6,7 +6,7 @@ import { useDatabaseReplaced } from '@/ui/useDatabaseReplaced';
 import { BackupService } from '@/platform/BackupService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { settingsSectionFor } from './settingsSections';
 import { ClaudeSettingsContainer } from './ClaudeSettingsContainer';
 import { CurrencySettingsContainer } from './CurrencySettingsContainer';

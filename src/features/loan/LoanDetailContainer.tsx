@@ -7,7 +7,7 @@ import { Payment } from './Payment';
 import { LoanService } from './LoanService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { EMIFormContainer } from './EMIFormContainer';
 import { LoanFormContainer } from './LoanFormContainer';
 import { PaymentFormContainer } from './PaymentFormContainer';

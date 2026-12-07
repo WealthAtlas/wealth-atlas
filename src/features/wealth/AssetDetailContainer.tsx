@@ -7,7 +7,7 @@ import { SIP } from './SIP';
 import { AssetService } from './AssetService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { AssetFormContainer } from './AssetFormContainer';
 import { InvestmentFormContainer } from './InvestmentFormContainer';
 import { SIPFormContainer } from './SIPFormContainer';
