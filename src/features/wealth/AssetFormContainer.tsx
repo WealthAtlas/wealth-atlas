@@ -5,7 +5,9 @@ import { AssetFormDialog } from './AssetFormDialog';
 import { Asset, IAsset } from './Asset';
 import { ValueModel } from './ValueModel';
 import { AssetService } from './AssetService';
-import React from 'react';
+import React, { useState } from 'react';
+import { scriptTemplates } from './ScriptTemplate';
+import { ScriptTestResult } from './AssetScriptSection';
 
 export interface AssetFormContainer {
   open: boolean;
@@ -41,6 +43,65 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
 
   const { isSubmitting, save } = useSave(onClose, 'asset');
 
+  const testScript = async () => {
+    const result = await assetService.testScript(asset);
+    if (result.value !== undefined) {
+      setAsset(prev => ({
+        ...prev,
+        scriptValue: result.value,
+        scriptValueUpdatedAt: result.scriptValueUpdatedAt,
+      }));
+    }
+    return result;
+  };
+
+  // The script section's own state: it lives here, not in the view, and so survives a
+  // value-model switch that hides the section.
+  const [scriptSectionOpen, setScriptSectionOpen] = useState(false);
+  const [isTestingScript, setIsTestingScript] = useState(false);
+  const [scriptTestResult, setScriptTestResult] = useState<ScriptTestResult | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+
+  const handleTestScript = async () => {
+    if (!asset.script || asset.script.trim() === '') {
+      setScriptTestResult({
+        success: false,
+        error: 'No script to test. Please enter a script first.',
+      });
+      return;
+    }
+
+    setIsTestingScript(true);
+    setScriptTestResult(null);
+
+    try {
+      const result = await testScript();
+      setScriptTestResult(
+        result.error
+          ? { success: false, error: result.error }
+          : { success: true, value: result.value }
+      );
+    } finally {
+      setIsTestingScript(false);
+    }
+  };
+
+  const handleTemplateSelection = (templateKey: string) => {
+    if (!templateKey) return;
+
+    const template = scriptTemplates[templateKey as keyof typeof scriptTemplates];
+    if (template) {
+      setAsset({ ...asset, script: template.template });
+      setScriptTestResult(null);
+    }
+    setSelectedTemplate('');
+  };
+
+  const handleScriptChange = (newScript: string) => {
+    setAsset({ ...asset, script: newScript === '' ? undefined : newScript });
+    setScriptTestResult(null);
+  };
+
   const title = assetToEdit ? 'Edit Asset' : 'Add New Asset';
 
   return (
@@ -63,16 +124,17 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       onAssetChange={function (asset: IAsset): void {
         setAsset(asset);
       }}
-      onTestScript={async () => {
-        const result = await assetService.testScript(asset);
-        if (result.value !== undefined) {
-          setAsset(prev => ({
-            ...prev,
-            scriptValue: result.value,
-            scriptValueUpdatedAt: result.scriptValueUpdatedAt,
-          }));
-        }
-        return result;
+      script={{
+        script: asset.script,
+        scriptSectionOpen,
+        isTestingScript,
+        scriptTestResult,
+        selectedTemplate,
+        onToggle: () => setScriptSectionOpen(!scriptSectionOpen),
+        onTemplateSelection: handleTemplateSelection,
+        onScriptChange: handleScriptChange,
+        onTestScript: () => void handleTestScript(),
+        onDismissResult: () => setScriptTestResult(null),
       }}
     />
   );

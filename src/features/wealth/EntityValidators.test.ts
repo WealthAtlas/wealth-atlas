@@ -9,6 +9,7 @@ import {
   validateAsset,
   validateInvestment,
   validateTargetAllocation,
+  validateScript,
 } from './EntityValidators';
 import { issueFor, isValid } from '@/shared/ValidationIssue';
 
@@ -221,5 +222,16 @@ describe('validateGoalAllocations', () => {
   it('refuses a share outside (0, 100]', () => {
     expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 0 }], []))).toBe(false);
     expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 101 }], []))).toBe(false);
+  });
+});
+
+describe('validateScript', () => {
+  it('accepts an empty script and one exporting getValue', () => {
+    expect(validateScript('')).toBeNull();
+    expect(validateScript('exports.getValue = async () => 1;')).toBeNull();
+  });
+
+  it('flags a script without getValue', () => {
+    expect(validateScript('return 1;')).toBe('Script should export a getValue function');
   });
 });

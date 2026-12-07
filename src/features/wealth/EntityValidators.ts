@@ -237,3 +237,12 @@ export function validateGoalAllocations(
 
   return issues;
 }
+
+/** A value script's shape, shown under the editor as the user types. Null when fine or empty. */
+export function validateScript(script: string): string | null {
+  if (!script || script.trim() === '') return null;
+  if (!script.includes('getValue')) {
+    return 'Script should export a getValue function';
+  }
+  return null;
+}
