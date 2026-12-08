@@ -265,6 +265,19 @@ describe('Loan outstanding principal', () => {
       expect(loan.isFullyPaid()).toBe(false);
     });
 
+    it('gives the same balance whatever order the payments were entered in', () => {
+      // Rows load in id order: a prepayment typed in after the EMIs were generated comes last.
+      const reversed = new Loan({
+        ...TEXTBOOK,
+        payments: [
+          payment({ emiId: 7, date: new Date('2022-01-01'), amount: 3550.19 }),
+          prepayment,
+        ],
+        emis: [shortenedEmi],
+      });
+      expect(reversed.getOutstandingPrincipal()).toBeCloseTo(3169.81, 1);
+    });
+
     it('lists the prepayment in the schedule so it still ends at zero', () => {
       const rows = loan.getAmortisation();
       expect(rows.map(row => row.payment)).toEqual([4000, 3550.19, 3550.19]);

@@ -139,7 +139,10 @@ export class Loan implements ILoan {
    */
   public getOutstandingPrincipal(): number {
     const today = utcToday();
-    const paid = this.payments.filter(payment => payment.date <= today);
+    // balanceAfter walks in date order; rows load in id order, so a late-entered prepayment comes last.
+    const paid = this.payments
+      .filter(payment => payment.date <= today)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
     const { rate } = this.getRateBasis();
     const balance =
       rate === undefined
