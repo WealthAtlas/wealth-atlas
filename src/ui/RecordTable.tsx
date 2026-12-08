@@ -34,6 +34,11 @@ export function RecordTable({
             right: 0,
             bgcolor: 'background.paper',
           },
+          // Opaque so rows slide under it, so it repeats the header and hover tint itself.
+          '& th:last-of-type, & tr:hover td:last-of-type': {
+            backgroundImage: theme =>
+              `linear-gradient(${theme.palette.action.hover}, ${theme.palette.action.hover})`,
+          },
         }}
       >
         <TableHead>
