@@ -226,7 +226,11 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                 <Stack spacing={1.5}>
                   {dashboard.upcoming.slice(0, 8).map((item, index) => (
                     <Stack key={index} direction="row" spacing={2} alignItems="center">
-                      <Typography variant="body2" color="text.secondary" sx={{ width: 56 }}>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+                      >
                         {UIUtils.formatDateShort(item.date)}
                       </Typography>
                       <Box sx={{ flex: 1, minWidth: 0 }}>

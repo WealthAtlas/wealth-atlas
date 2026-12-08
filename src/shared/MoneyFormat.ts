@@ -5,22 +5,21 @@ export function localeForCurrency(currency: Currency): string {
   return currency === Currency.INR ? 'en-IN' : 'en-US';
 }
 
-const formatterCache = new Map<Currency, Intl.NumberFormat>();
+const formatterCache = new Map<string, Intl.NumberFormat>();
 
-function formatterFor(currency: Currency): Intl.NumberFormat {
-  const cached = formatterCache.get(currency);
+function formatterFor(currency: Currency, digits: 0 | 2): Intl.NumberFormat {
+  const key = `${currency}:${digits}`;
+  const cached = formatterCache.get(key);
   if (cached) return cached;
 
   const formatter = new Intl.NumberFormat(localeForCurrency(currency), {
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol',
-    // Whole amounts read better without a trailing ".00", but a converted value
-    // can land on paise, so allow two.
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   });
-  formatterCache.set(currency, formatter);
+  formatterCache.set(key, formatter);
   return formatter;
 }
 
@@ -36,7 +35,9 @@ function formatterFor(currency: Currency): Intl.NumberFormat {
  */
 export function formatMoney(amount: number, currency: Currency): string {
   try {
-    return formatterFor(currency).format(amount);
+    // Whole amounts drop ".00"; anything else shows both decimals ("£283.50", never "£283.5").
+    const whole = Math.round(amount * 100) % 100 === 0;
+    return formatterFor(currency, whole ? 0 : 2).format(amount);
   } catch {
     // An unrecognised code still has to render as something.
     return `${getCurrencySymbol(currency)}${amount.toLocaleString(localeForCurrency(currency), {

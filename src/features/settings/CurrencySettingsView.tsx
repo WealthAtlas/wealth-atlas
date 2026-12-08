@@ -63,9 +63,10 @@ export function CurrencySettingsView({
         </Stack>
 
         <Typography variant="body2" color="text.secondary">
-          Every total that spans more than one holding — your dashboard, goals and monthly expenses
-          — is reported in the base currency. Individual assets, loans and expenses keep the
-          currency you entered them in.
+          Every total that spans more than one holding — your dashboard, assets, loans and goals —
+          is reported in the base currency. Individual assets and loans keep the currency you
+          entered them in. Expenses are never converted: spending is shown in the currency it was
+          paid in.
         </Typography>
 
         <FormControl fullWidth>

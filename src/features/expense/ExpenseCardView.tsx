@@ -13,7 +13,11 @@ export interface ExpenseCardViewProps {
 export function ExpenseCardView({ expense, onEdit, onDelete }: ExpenseCardViewProps) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ width: 56, flexShrink: 0 }}>
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+      >
         {UIUtils.formatDateShort(expense.date)}
       </Typography>
       <Box sx={{ flex: 1, minWidth: 0 }}>
