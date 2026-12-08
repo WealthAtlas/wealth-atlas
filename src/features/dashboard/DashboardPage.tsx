@@ -18,7 +18,7 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
-import { BarChart, LineChart, PieChart } from '@mui/x-charts';
+import { BarChart, ChartsReferenceLine, LineChart, PieChart } from '@mui/x-charts';
 import { ReactNode } from 'react';
 import { Dashboard, UPCOMING_DAYS } from './DashboardService';
 import { UIUtils } from '@/ui/UIUtils';
@@ -347,7 +347,17 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                     },
                   ]}
                   height={280}
-                />
+                >
+                  {/* A month that sold more than it bought drops below zero. */}
+                  <ChartsReferenceLine y={0} lineStyle={{ stroke: theme.palette.divider }} />
+                  <ChartsReferenceLine
+                    y={dashboard.averageMonthlyInvestment}
+                    label={`Avg ${money(dashboard.averageMonthlyInvestment)}`}
+                    labelAlign="start"
+                    lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4' }}
+                    labelStyle={{ fill: theme.palette.text.secondary, fontSize: 12 }}
+                  />
+                </BarChart>
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   Monthly buys and sells appear once you record transactions.

@@ -17,6 +17,7 @@ import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Logger } from '@/shared/Logger';
 import {
   addUtcDays,
+  addUtcMonths,
   isoDate,
   monthKey,
   parseUtcDay,
@@ -119,14 +120,20 @@ export function computeDashboardMetrics(
   };
 }
 
+/**
+ * Net invested per month, every month from the first transaction to `today`'s.
+ * A month with no transaction is a real zero, not a gap: it shows the pause and
+ * the average counts it.
+ */
 export function computeMonthlyInvestmentData(
   assets: Asset[],
-  converter: CurrencyConverter
+  converter: CurrencyConverter,
+  today: Date = utcToday()
 ): MonthlyInvestmentData[] {
   const monthlyMap = new Map<string, number>();
 
   assets.forEach(asset => {
-    asset.getInvestments(new Date(), false).forEach(investment => {
+    asset.getInvestments(today, false).forEach(investment => {
       const key = monthKey(investment.date);
       // Net flow: a sell takes money out of the month, as in the timeline.
       const amount = converter.toBase(investment.getSignedAmount(), asset.currency);
@@ -134,18 +141,18 @@ export function computeMonthlyInvestmentData(
     });
   });
 
-  return Array.from(monthlyMap.entries())
-    .map(([key, amount]) => {
-      const date = new Date(`${key}-01T00:00:00Z`);
-      const monthName = date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        timeZone: 'UTC',
-      });
-      return { month: monthName, amount, date };
-    })
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(-12); // Show only last 12 months
+  const months: MonthlyInvestmentData[] = [];
+  const first = [...monthlyMap.keys()].sort()[0];
+  if (!first) return months;
+  for (let date = new Date(`${first}-01T00:00:00Z`); date <= today; date = addUtcMonths(date, 1)) {
+    const month = date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
+    months.push({ month, amount: monthlyMap.get(monthKey(date)) ?? 0, date });
+  }
+  return months;
 }
 
 export function computeTimelineData(assets: Asset[], converter: CurrencyConverter): TimelineData[] {
@@ -275,7 +282,10 @@ export interface DashboardInput {
 
 export interface Dashboard {
   metrics: DashboardMetrics;
+  /** The last twelve months. */
   monthlyInvestment: MonthlyInvestmentData[];
+  /** Over every month on record, not just the twelve shown. */
+  averageMonthlyInvestment: number;
   categories: AssetCategoryData[];
   timeline: TimelineData[];
   upcoming: UpcomingInstalment[];
@@ -299,9 +309,13 @@ export function computeDashboard(
   today: Date = utcToday()
 ): Dashboard {
   const { assets, loans, goals, monthlyExpenses, targets } = input;
+  const investment = computeMonthlyInvestmentData(assets, converter, today);
   return {
     metrics: computeDashboardMetrics(assets, loans, converter),
-    monthlyInvestment: computeMonthlyInvestmentData(assets, converter),
+    monthlyInvestment: investment.slice(-12),
+    averageMonthlyInvestment: investment.length
+      ? investment.reduce((sum, item) => sum + item.amount, 0) / investment.length
+      : 0,
     categories: computeAssetCategoryData(assets, converter),
     timeline: computeTimelineData(assets, converter),
     upcoming: computeUpcomingInstalments(assets, loans, today, addUtcDays(today, UPCOMING_DAYS)),

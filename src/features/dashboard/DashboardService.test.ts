@@ -227,7 +227,8 @@ describe('computeMonthlyInvestmentData', () => {
 
     const monthly = computeMonthlyInvestmentData(
       [inr, usd],
-      converter({ [Currency.USD]: USD_RATE })
+      converter({ [Currency.USD]: USD_RATE }),
+      date
     );
 
     expect(monthly).toHaveLength(1);
@@ -253,11 +254,40 @@ describe('computeMonthlyInvestmentData', () => {
       sips: [],
     });
 
-    const monthly = computeMonthlyInvestmentData([fund], converter({}));
+    const monthly = computeMonthlyInvestmentData([fund], converter({}), new Date('2025-03-31'));
 
     expect(monthly).toHaveLength(1);
     expect(monthly[0].amount).toBe(600);
     expect(monthly[0].month).toBe('Mar 2025');
+  });
+
+  it('fills every month up to today with zero and lets a net sell go negative', () => {
+    const trade = (type: InvestmentType, totalAmount: number, date: string) =>
+      new Investment({
+        id: undefined,
+        assetId: 1,
+        type,
+        quantity: 1,
+        totalAmount,
+        date: new Date(date),
+      });
+    const fund = new Asset({
+      ...ASSET,
+      investments: [
+        trade(InvestmentType.BUY, 1000, '2025-01-10'),
+        trade(InvestmentType.SELL, 300, '2025-03-15'),
+      ],
+      sips: [],
+    });
+
+    const monthly = computeMonthlyInvestmentData([fund], converter({}), new Date('2025-04-02'));
+
+    expect(monthly.map(item => [item.month, item.amount])).toEqual([
+      ['Jan 2025', 1000],
+      ['Feb 2025', 0],
+      ['Mar 2025', -300],
+      ['Apr 2025', 0],
+    ]);
   });
 });
 
