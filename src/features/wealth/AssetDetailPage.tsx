@@ -86,6 +86,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
 
   const currency = asset.currency;
   const transactions = asset.getTransactions();
+  const showUnits = transactions.some(investment => (investment.quantity ?? 0) > 0);
   const sips = asset.getSIPs();
   const summary = summariseTransactions(transactions);
   const gain = asset.getProfitLoss();
@@ -224,8 +225,12 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                   columns={[
                     { label: 'Date' },
                     { label: 'Type' },
-                    { label: 'Units', align: 'right' },
-                    { label: 'Unit price', align: 'right' },
+                    ...(showUnits
+                      ? [
+                          { label: 'Units', align: 'right' as const },
+                          { label: 'Unit price', align: 'right' as const },
+                        ]
+                      : []),
                     { label: 'Amount', align: 'right' },
                     { label: 'Actions', align: 'right' },
                   ]}
@@ -235,6 +240,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                       key={investment.id}
                       investment={investment}
                       currency={currency}
+                      showUnits={showUnits}
                       onEdit={() => props.onEditInvestment(investment)}
                       onDelete={() => props.onDeleteInvestment(investment.id!)}
                     />

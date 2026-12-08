@@ -7,12 +7,20 @@ import { UIUtils } from '@/ui/UIUtils';
 export interface InvestmentViewProps {
   investment: Investment;
   currency: Currency;
+  /** False when no transaction of the asset records units: the columns are hidden. */
+  showUnits: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 /** One transaction as a table row. */
-export function InvestmentView({ investment, currency, onEdit, onDelete }: InvestmentViewProps) {
+export function InvestmentView({
+  investment,
+  currency,
+  showUnits,
+  onEdit,
+  onDelete,
+}: InvestmentViewProps) {
   const isBuy = investment.type === InvestmentType.BUY;
   const hasUnits = investment.quantity !== undefined && investment.quantity > 0;
 
@@ -32,10 +40,16 @@ export function InvestmentView({ investment, currency, onEdit, onDelete }: Inves
           </Typography>
         )}
       </TableCell>
-      <TableCell align="right">{hasUnits ? investment.quantity!.toLocaleString() : '—'}</TableCell>
-      <TableCell align="right">
-        {hasUnits ? UIUtils.formatCurrency(investment.getUnitPrice(), currency) : '—'}
-      </TableCell>
+      {showUnits && (
+        <>
+          <TableCell align="right">
+            {hasUnits ? investment.quantity!.toLocaleString() : '—'}
+          </TableCell>
+          <TableCell align="right">
+            {hasUnits ? UIUtils.formatCurrency(investment.getUnitPrice(), currency) : '—'}
+          </TableCell>
+        </>
+      )}
       <TableCell align="right">
         <Typography variant="body2" fontWeight={600} color={isBuy ? 'text.primary' : 'error.main'}>
           {isBuy ? '' : '−'}
