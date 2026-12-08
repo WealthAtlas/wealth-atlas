@@ -72,9 +72,9 @@ export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
     value === null ? '' : UIUtils.formatCurrency(value, currency);
 
   return (
-    // Scrolls rather than squeezes on a narrow screen: twelve bars need ~56px each.
+    // Scrolls rather than squeezes on a narrow screen: twelve bars need ~64px each.
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      <Box sx={{ minWidth: chartData.length * 56 }}>
+      <Box sx={{ minWidth: chartData.length * 64 }}>
         <ChartDataProvider
           dataset={chartData}
           series={[
@@ -142,6 +142,7 @@ function formatMonthLabel(month: string): string {
   return new Date(month + '-01').toLocaleDateString('en-US', {
     timeZone: 'UTC',
     month: 'short',
-    year: '2-digit',
+    // A full year: "Dec 26" read as the 26th of December.
+    year: 'numeric',
   });
 }

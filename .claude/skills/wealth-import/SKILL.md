@@ -14,6 +14,10 @@ connect (`mcp/README.md`) and stop.
 3. Map rows to operations. Every amount and date must come from the file; ask about anything you
    would have to guess (currency, which asset, whether a debit is an expense or a transfer). A new
    asset and its transactions go in one batch, linked with `ref`.
+   **One record per row, at that row's own date.** Never group, merge or summarise rows (by
+   merchant, day or month), never move a date to the start of a month, and never add counts such as
+   "(3 txns)" to a description: the app's monthly totals and charts do the grouping. Many rows go in
+   several batches, not fewer records.
 4. `preview_changes`. Show the user: counts by kind, totals per currency (never add currencies
    together), likely duplicates, rows you skipped and why, and any issues.
 5. Wait for approval, then `apply_changes` with the preview's fingerprint. Skip the wait only if the
