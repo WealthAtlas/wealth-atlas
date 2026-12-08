@@ -4,9 +4,11 @@ import { chartColors } from '@/ui/chartColors';
 import { alpha, Box, useTheme } from '@mui/material';
 import {
   BarPlot,
-  ChartContainer,
+  ChartDataProvider,
   ChartsLegend,
+  ChartsSurface,
   ChartsTooltip,
+  ChartsWrapper,
   ChartsXAxis,
   ChartsYAxis,
   LinePlot,
@@ -72,8 +74,8 @@ export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
   return (
     // Scrolls rather than squeezes on a narrow screen: twelve bars need ~56px each.
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      <Box sx={{ minWidth: chartData.length * 56, height: 380 }}>
-        <ChartContainer
+      <Box sx={{ minWidth: chartData.length * 56 }}>
+        <ChartDataProvider
           dataset={chartData}
           series={[
             {
@@ -111,13 +113,18 @@ export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
           yAxis={[{ width: 72 }]}
           height={380}
         >
-          <BarPlot />
-          <LinePlot />
-          <ChartsXAxis />
-          <ChartsYAxis />
-          <ChartsTooltip trigger="axis" />
-          <ChartsLegend />
-        </ChartContainer>
+          {/* The legend is HTML since x-charts 8.11, so it sits outside the SVG surface. */}
+          <ChartsWrapper>
+            <ChartsLegend />
+            <ChartsSurface>
+              <BarPlot />
+              <LinePlot />
+              <ChartsXAxis />
+              <ChartsYAxis />
+            </ChartsSurface>
+            <ChartsTooltip trigger="axis" />
+          </ChartsWrapper>
+        </ChartDataProvider>
       </Box>
     </Box>
   );
