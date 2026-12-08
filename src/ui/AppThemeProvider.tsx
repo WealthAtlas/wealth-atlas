@@ -1,5 +1,6 @@
 import '@fontsource-variable/manrope';
 import CssBaseline from '@mui/material/CssBaseline';
+import type {} from '@mui/x-charts/themeAugmentation';
 import { createTheme, PaletteMode, Theme, ThemeProvider } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { ReactNode, useMemo } from 'react';
@@ -92,6 +93,8 @@ function buildTheme(mode: PaletteMode): Theme {
         },
       },
       MuiTooltip: { defaultProps: { arrow: true } },
+      // x-charts sets pan-y, which stops a finger swiping a wide chart's scroll wrapper sideways.
+      MuiChartsSurface: { styleOverrides: { root: { touchAction: 'pan-x pan-y' } } },
     },
   });
 }

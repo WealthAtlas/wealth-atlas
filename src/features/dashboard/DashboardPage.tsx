@@ -331,33 +331,38 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
           <Grid size={{ xs: 12, lg: 6 }}>
             <Section title="Monthly investment">
               {dashboard.monthlyInvestment.length > 0 ? (
-                <BarChart
-                  dataset={dashboard.monthlyInvestment.map(item => ({
-                    month: item.month,
-                    amount: item.amount,
-                  }))}
-                  xAxis={[{ scaleType: 'band', dataKey: 'month' }]}
-                  yAxis={[{ width: 80 }]}
-                  series={[
-                    {
-                      dataKey: 'amount',
-                      label: 'Net invested',
-                      color: theme.palette.primary.main,
-                      valueFormatter: value => money(value as number),
-                    },
-                  ]}
-                  height={280}
-                >
-                  {/* A month that sold more than it bought drops below zero. */}
-                  <ChartsReferenceLine y={0} lineStyle={{ stroke: theme.palette.divider }} />
-                  <ChartsReferenceLine
-                    y={dashboard.averageMonthlyInvestment}
-                    label={`Avg ${money(dashboard.averageMonthlyInvestment)}`}
-                    labelAlign="start"
-                    lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4' }}
-                    labelStyle={{ fill: theme.palette.text.secondary, fontSize: 12 }}
-                  />
-                </BarChart>
+                // Scrolls rather than squeezes on a narrow screen, like the expenses chart.
+                <Box sx={{ width: '100%', overflowX: 'auto' }}>
+                  <Box sx={{ minWidth: dashboard.monthlyInvestment.length * 48 }}>
+                    <BarChart
+                      dataset={dashboard.monthlyInvestment.map(item => ({
+                        month: item.month,
+                        amount: item.amount,
+                      }))}
+                      xAxis={[{ scaleType: 'band', dataKey: 'month' }]}
+                      yAxis={[{ width: 80 }]}
+                      series={[
+                        {
+                          dataKey: 'amount',
+                          label: 'Net invested',
+                          color: theme.palette.primary.main,
+                          valueFormatter: value => money(value as number),
+                        },
+                      ]}
+                      height={280}
+                    >
+                      {/* A month that sold more than it bought drops below zero. */}
+                      <ChartsReferenceLine y={0} lineStyle={{ stroke: theme.palette.divider }} />
+                      <ChartsReferenceLine
+                        y={dashboard.averageMonthlyInvestment}
+                        label={`Avg ${money(dashboard.averageMonthlyInvestment)}`}
+                        labelAlign="start"
+                        lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4' }}
+                        labelStyle={{ fill: theme.palette.text.secondary, fontSize: 12 }}
+                      />
+                    </BarChart>
+                  </Box>
+                </Box>
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   Monthly buys and sells appear once you record transactions.
