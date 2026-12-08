@@ -240,6 +240,38 @@ describe('Loan outstanding principal', () => {
     expect(noSchedule.getOutstandingPrincipal()).toBe(7000);
     expect(shortSchedule.getOutstandingPrincipal()).toBe(9000);
   });
+
+  // A prepayment that shortened the loan: 4,000 paid on day one leaves 6,000,
+  // repaid in two annual EMIs at 12% of 6000 × 0.12 / (1 − 1.12⁻²) = 3,550.19.
+  // The EMIs alone (7,100.38) never cover the 10,000, but with the prepayment
+  // they repay it exactly, so interest still accrues on what is left.
+  describe('when only the EMIs and prepayments together repay the loan', () => {
+    const prepayment = payment({ emiId: undefined, date: new Date('2021-01-01'), amount: 4000 });
+    const shortenedEmi = emi({
+      amount: 3550.19,
+      frequency: Frequency.ANNUALLY,
+      startDate: new Date('2022-01-01'),
+      endDate: new Date('2023-01-01'),
+    });
+    const loan = new Loan({
+      ...TEXTBOOK,
+      payments: [prepayment, payment({ emiId: 7, date: new Date('2022-01-01'), amount: 3550.19 })],
+      emis: [shortenedEmi],
+    });
+
+    it('charges interest on the balance rather than writing it off', () => {
+      // 6000 × 1.12 − 3550.19, not 10000 − 7550.19 = 2,449.81.
+      expect(loan.getOutstandingPrincipal()).toBeCloseTo(3169.81, 1);
+      expect(loan.isFullyPaid()).toBe(false);
+    });
+
+    it('lists the prepayment in the schedule so it still ends at zero', () => {
+      const rows = loan.getAmortisation();
+      expect(rows.map(row => row.payment)).toEqual([4000, 3550.19, 3550.19]);
+      expect(rows[1].interest).toBeCloseTo(720, 0);
+      expect(rows[2].balance).toBe(0);
+    });
+  });
 });
 
 describe('validateLoan', () => {

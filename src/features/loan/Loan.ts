@@ -132,14 +132,15 @@ export class Loan implements ILoan {
    * reduced by every payment actually made. This — not `getOutstandingAmount`,
    * which still includes interest not yet charged — is what net worth subtracts.
    *
-   * The rate comes from the EMI schedule alone, so a manual prepayment lowers the
-   * balance instead of being read as a cheaper loan. A loan whose schedule does
-   * not yet repay its principal has no rate to grow at; it owes principal − paid.
+   * The rate comes from the EMI schedule alone where that repays the loan, so a
+   * manual prepayment lowers the balance instead of being read as a cheaper loan.
+   * A schedule already shortened by prepayments only repays with them, so then
+   * they join the rate. A loan neither repays has no rate; it owes principal − paid.
    */
   public getOutstandingPrincipal(): number {
     const today = utcToday();
     const paid = this.payments.filter(payment => payment.date <= today);
-    const rate = this.getScheduleRate();
+    const { rate } = this.getRateBasis();
     const balance =
       rate === undefined
         ? this.principalAmount - paid.reduce((sum, payment) => sum + payment.amount, 0)
@@ -149,13 +150,28 @@ export class Loan implements ILoan {
   }
 
   /**
-   * The annual rate (percent) at which walking the full EMI schedule ends at
-   * exactly zero — solved from the walk itself rather than taken from `getIRR()`,
-   * whose under-a-year rule would leave a balance where the schedule says none.
+   * The payments the loan's rate is solved from, and that rate: the EMI schedule
+   * if it repays the principal, else the EMIs with the manual payments, else the
+   * EMIs with no rate.
+   */
+  private getRateBasis(): { rate: number | undefined; schedule: Payment[] } {
+    const emis = this.getEmiOccurrences();
+    const emiRate = this.solveRate(emis);
+    if (emiRate !== undefined) return { rate: emiRate, schedule: emis };
+    const all = this.getScheduledPayments();
+    const allRate = this.solveRate(all);
+    return allRate !== undefined
+      ? { rate: allRate, schedule: all }
+      : { rate: undefined, schedule: emis };
+  }
+
+  /**
+   * The annual rate (percent) at which walking `schedule` ends at exactly zero —
+   * solved from the walk itself rather than taken from `getIRR()`, whose
+   * under-a-year rule would leave a balance where the schedule says none.
    * `undefined` when the schedule does not repay the principal.
    */
-  private getScheduleRate(): number | undefined {
-    const schedule = this.getEmiOccurrences();
+  private solveRate(schedule: Payment[]): number | undefined {
     const remaining = (rate: number) =>
       balanceAfter(this.principalAmount, this.startDate, rate, schedule);
 
@@ -181,18 +197,19 @@ export class Loan implements ILoan {
   /**
    * Every EMI instalment split into interest and principal, at the rate that
    * makes the schedule repay the loan exactly — the same rate
-   * `getOutstandingPrincipal` grows the balance at. Manual prepayments are not
-   * rows here: the schedule is what the lender set, not what was paid.
+   * `getOutstandingPrincipal` grows the balance at. Manual prepayments are rows
+   * only when the EMIs alone would not repay the loan (see `getRateBasis`).
    *
    * Without such a rate (the schedule does not yet repay the principal) every
    * instalment is all principal and the balance left over is what is not
    * scheduled yet.
    */
   public getAmortisation(): AmortisationRow[] {
-    const growth = 1 + (this.getScheduleRate() ?? 0) / 100;
+    const { rate, schedule } = this.getRateBasis();
+    const growth = 1 + (rate ?? 0) / 100;
     let balance = this.principalAmount;
     let from = this.startDate.getTime();
-    return this.getEmiOccurrences().map(({ date, amount }) => {
+    return schedule.map(({ date, amount }) => {
       const days = Math.max(0, date.getTime() - from) / MS_PER_DAY;
       const interest = balance * (Math.pow(growth, days / 365) - 1);
       balance += interest - amount;

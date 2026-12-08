@@ -18,13 +18,17 @@ materialises each occurrence up to today as a `Payment` carrying `emiId`, throug
   worth and loan totals subtract. `getOutstandingAmount()` (scheduled total − paid)
   still includes interest not yet charged; show it as "remaining repayments", never subtract it
   from wealth. The principal's rate is solved so that walking the EMI schedule ends at exactly 0
-  (`getScheduleRate`, bisection) rather than taken from `getIRR()`, whose under-a-year rule would
+  (`solveRate`, bisection) rather than taken from `getIRR()`, whose under-a-year rule would
   leave a balance at the end of a schedule; manual payments are excluded from the rate, so a
-  prepayment lowers the balance instead of reading as a cheaper loan.
+  prepayment lowers the balance instead of reading as a cheaper loan. Unless the EMIs alone fall
+  short of the principal (a schedule the lender already shortened after a prepayment): then the
+  rate is solved over EMIs + manual payments (`getRateBasis`). Falling back to principal − paid
+  there wrote off all interest and showed ₹0 owed on a loan still mid-schedule.
 - `getAmortisation()` walks the same EMI schedule at the same rate, so its rows split each
   instalment the way `getOutstandingPrincipal` would and its last balance is 0. It lists the
-  lender's schedule, not what was paid: manual prepayments are not rows, and after one the real
-  balance runs below the table's. With no rate every instalment is all principal.
+  lender's schedule, not what was paid: manual prepayments are not rows (except in that fallback,
+  where they are part of the walk), and after one the real balance runs below the table's. With
+  no rate every instalment is all principal.
 
 **Module.** One flat folder: entities + validators (`Loan.ts`, `EMI.ts`, `Payment.ts`),
 repositories, `LoanService`, the two screen containers (`LoansContainer`, `LoanDetailContainer`)
