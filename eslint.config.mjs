@@ -34,6 +34,7 @@ export default tseslint.config(
       'node_modules/**',
       'sync/**',
       'mcp/**',
+      '.claude/worktrees/**',
       '.remember/**',
       'graphify-out/**',
       'docs/**',

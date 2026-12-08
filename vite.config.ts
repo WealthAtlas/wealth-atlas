@@ -61,7 +61,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     // sync/ and mcp/ run their own tests, under Node.
-    exclude: [...configDefaults.exclude, 'sync/**', 'mcp/**'],
+    exclude: [...configDefaults.exclude, 'sync/**', 'mcp/**', '.claude/worktrees/**'],
   },
   server: {
     port: 3000,
