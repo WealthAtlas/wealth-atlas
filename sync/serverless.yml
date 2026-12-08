@@ -2,10 +2,9 @@ service: wealth-atlas-sync
 
 provider:
   name: aws
-  # Serverless Framework 3.x validates against a fixed runtime list that ends at
-  # nodejs20.x. Node 20 is current enough to still get Lambda security patches;
-  # nodejs18.x is the one past end-of-life.
-  runtime: nodejs20.x
+  # osls (the maintained Serverless v3 fork) accepts nodejs22.x and later; Lambda
+  # deprecated nodejs20.x in April 2026. Keep `build`'s esbuild target in step.
+  runtime: nodejs22.x
   architecture: arm64
   region: us-east-1
   stage: ${opt:stage, 'dev'}
@@ -15,13 +14,15 @@ provider:
   environment:
     TABLE_NAME: ${self:service}-${self:provider.stage}
     REGION: ${self:provider.region}
-  iamRoleStatements:
-    - Effect: Allow
-      Action:
-        - dynamodb:PutItem
-        - dynamodb:GetItem
-      Resource: 
-        - !GetAtt SyncTable.Arn
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+          Resource:
+            - !GetAtt SyncTable.Arn
 
 package:
   # Allow-list: anything else in this folder, `.deploy-account` included, stays local.

@@ -140,9 +140,10 @@ pnpm install
 
 ### Prerequisites
 - **AWS CLI** configured with deployment permissions
-- **Node.js 18+**
+- **Node.js 22+**
 - **pnpm** (version pinned in the root `package.json`; install from the repo root)
-- **Serverless Framework** (`pnpm add -g serverless`)
+- The deploy tool is [osls](https://github.com/oss-serverless/osls), the maintained fork of
+  Serverless Framework v3, installed as a dev dependency: `pnpm exec serverless …`
 
 ### Local Development
 ```bash
