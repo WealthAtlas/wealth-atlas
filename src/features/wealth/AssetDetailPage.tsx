@@ -118,6 +118,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
 
   const hasFacts =
     Boolean(asset.description) ||
+    asset.isin !== undefined ||
     asset.interestRate !== undefined ||
     asset.maturityDate ||
     priceDate;
@@ -160,6 +161,11 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
               </Typography>
             )}
             <Grid container spacing={3}>
+              {asset.isin !== undefined && (
+                <Grid size={{ xs: 6, md: 3 }}>
+                  <Fact label="ISIN">{asset.isin}</Fact>
+                </Grid>
+              )}
               {asset.interestRate !== undefined && (
                 <Grid size={{ xs: 6, md: 3 }}>
                   <Fact label="Interest rate">{asset.interestRate}% a year</Fact>

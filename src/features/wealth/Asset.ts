@@ -11,6 +11,8 @@ export interface IAsset {
   description: string;
   category: string;
   currency: Currency;
+  /** ISO 6166, for funds and listed securities; land, jewellery and deposits have none. */
+  isin?: string;
   valueModel: ValueModel;
   //Interest rate model
   interestRate: number | undefined; // Annual interest rate as percentage (e.g., 7.5 for 7.5%)
@@ -36,6 +38,7 @@ export class Asset implements IAsset {
   public readonly description: string;
   public readonly category: string;
   public readonly currency: Currency;
+  public readonly isin: string | undefined;
   public readonly valueModel: ValueModel;
   public readonly interestRate: number | undefined;
   public readonly maturityDate: Date | undefined;
@@ -55,6 +58,7 @@ export class Asset implements IAsset {
     description,
     category,
     currency,
+    isin,
     valueModel,
     interestRate,
     maturityDate,
@@ -72,6 +76,7 @@ export class Asset implements IAsset {
     this.description = description;
     this.category = category;
     this.currency = currency;
+    this.isin = isin;
     this.valueModel = valueModel;
     this.interestRate = interestRate;
     this.maturityDate = maturityDate ? utcDay(maturityDate) : undefined;

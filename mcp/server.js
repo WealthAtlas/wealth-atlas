@@ -56,7 +56,7 @@ const operations = z
 
 const FIELDS = `Dates are YYYY-MM-DD. update merges data over the record; null clears a field.
 Fields by kind:
-asset: name, description, category, currency, valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED), interestRate (percent), maturityDate, maturityAmount, manualValue
+asset: name, description, category, currency, isin (funds and listed securities only), valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED), interestRate (percent), maturityDate, maturityAmount, manualValue
 transaction: assetId, type, quantity, totalAmount (positive; direction is type), date
 sip: assetId, price, quantity, startDate, endDate, frequency
 expense: amount, currency, date, category, isEssential, description

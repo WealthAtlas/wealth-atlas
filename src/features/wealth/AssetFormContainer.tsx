@@ -24,6 +24,7 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       description: assetToEdit?.description || '',
       category: assetToEdit?.category || '',
       currency: assetToEdit?.currency || baseCurrency,
+      isin: assetToEdit?.isin,
       manualValue: assetToEdit?.manualValue,
       manualValueUpdatedAt: assetToEdit?.manualValueUpdatedAt,
       script: assetToEdit?.script,

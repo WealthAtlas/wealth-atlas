@@ -10,6 +10,7 @@ import {
   validateInvestment,
   validateTargetAllocation,
   validateScript,
+  isIsin,
 } from './EntityValidators';
 import { issueFor, isValid } from '@/shared/ValidationIssue';
 
@@ -33,6 +34,18 @@ const MARKET_ASSET: IAsset = {
 describe('validateAsset', () => {
   it('accepts a well-formed market-based asset', () => {
     expect(validateAsset(MARKET_ASSET)).toEqual([]);
+  });
+
+  it('accepts a missing ISIN and a valid one, and rejects a typo by its check digit', () => {
+    expect(validateAsset({ ...MARKET_ASSET, isin: undefined })).toEqual([]);
+    for (const isin of ['INF879O01027', 'INE002A01018', 'US0378331005', 'GB0002634946']) {
+      expect(isIsin(isin)).toBe(true);
+    }
+    expect(isIsin('US0378331006')).toBe(false);
+    expect(isIsin('inf879o01027')).toBe(false);
+    expect(issueFor(validateAsset({ ...MARKET_ASSET, isin: 'INF879O01028' }), 'isin')).toContain(
+      'check digit'
+    );
   });
 
   it('rejects a blank or whitespace-only name', () => {

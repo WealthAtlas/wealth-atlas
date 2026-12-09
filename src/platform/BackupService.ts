@@ -23,7 +23,7 @@ export class BackupService {
    * removed since is one nothing reads. Only the other direction is refused —
    * see `upgradeBackupData`.
    */
-  private static readonly BACKUP_VERSION = '4.0.0';
+  private static readonly BACKUP_VERSION = '5.0.0';
 
   /**
    * Export all data from the database as a JSON string
@@ -185,7 +185,7 @@ export class BackupService {
       throw new Error(`Unrecognised backup version "${backupData.version}"`);
     }
 
-    if (majorVersion > 4) {
+    if (majorVersion > Number.parseInt(this.BACKUP_VERSION, 10)) {
       throw new Error(
         `Backup was created by a newer version of Wealth Atlas (${backupData.version}). ` +
           'Update this device before restoring.'

@@ -20,3 +20,7 @@ Uses the `wealth-atlas` MCP tools.
 
 Ask for a missing amount, date or currency; never invent one. Asset value scripts cannot be read or
 changed from here.
+
+A fund or listed security gets its `isin` (12 characters, upper case, from the statement or
+factsheet; for an Indian fund, `get_fund` returns it). Land, jewellery and deposits have none: leave
+it unset rather than invent one.

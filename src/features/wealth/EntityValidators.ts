@@ -32,6 +32,12 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
     issues.push({ field: 'category', message: 'Category is required' });
   }
   validateCurrency(asset.currency, issues);
+  if (asset.isin !== undefined && !isIsin(asset.isin)) {
+    issues.push({
+      field: 'isin',
+      message: 'ISIN is 12 characters with a valid check digit, e.g. INF879O01027',
+    });
+  }
 
   if (!asset.valueModel) {
     issues.push({ field: 'valueModel', message: 'Valuation model is required' });
@@ -61,6 +67,19 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
   }
 
   return issues;
+}
+
+/** ISO 6166: country, nine-character code, then a Luhn check digit over letters read as 10–35. */
+export function isIsin(value: string): boolean {
+  if (!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(value)) return false;
+  const digits = [...value].map(char => parseInt(char, 36)).join('');
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let digit = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) digit = digit * 2 > 9 ? digit * 2 - 9 : digit * 2;
+    sum += digit;
+  }
+  return sum % 10 === 0;
 }
 
 export function validateInvestment(investment: IInvestment): ValidationIssue[] {

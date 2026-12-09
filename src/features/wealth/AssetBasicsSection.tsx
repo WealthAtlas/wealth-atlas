@@ -13,18 +13,20 @@ import {
 import { AssetCategory } from '@/shared/AssetCategory';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { IAsset } from './Asset';
+import { validateAsset } from './EntityValidators';
 
 export interface AssetSectionProps {
   asset: IAsset;
   onAssetChange: (asset: IAsset) => void;
 }
 
-/** Name, description, category and currency. */
+/** Name, description, ISIN, category and currency. */
 export function AssetBasicsSection({
   asset,
   currencies,
   onAssetChange,
 }: AssetSectionProps & { currencies: Currency[] }) {
+  const isinIssue = validateAsset(asset).find(issue => issue.field === 'isin');
   return (
     <Card variant="outlined" sx={{ mb: 3 }}>
       <CardContent>
@@ -56,6 +58,23 @@ export function AssetBasicsSection({
           multiline
           rows={2}
           placeholder="Optional details about this asset"
+        />
+
+        <TextField
+          label="ISIN"
+          value={asset.isin ?? ''}
+          onChange={e => {
+            const isin = e.target.value.replace(/\s/g, '').toUpperCase();
+            onAssetChange({ ...asset, isin: isin === '' ? undefined : isin });
+          }}
+          fullWidth
+          margin="normal"
+          placeholder="e.g., INF879O01027"
+          error={isinIssue !== undefined}
+          helperText={
+            isinIssue?.message ??
+            'Optional. For funds and listed shares: on your statement or the fund factsheet'
+          }
         />
 
         <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>

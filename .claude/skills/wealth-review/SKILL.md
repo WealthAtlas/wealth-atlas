@@ -14,8 +14,10 @@ Uses the `wealth-atlas` MCP tools.
 3. Expenses are reported per currency and **never converted**. A currency listed as unrated counted
    as zero in totals; say so.
 4. There is no income record, so surplus cannot be computed: ask what is available to invest.
-5. For an Indian mutual fund, held or proposed, call `search_funds` with its name, pick the plan the
-   user holds (Direct or Regular, Growth or IDCW), then `get_fund`. Compare it with two or three
+5. Identify a holding by its `isin` when it has one, never by name alone. For an Indian mutual fund,
+   held or proposed, call `search_funds` with its name, pick the plan whose ISIN matches (or, with
+   none recorded, the plan the user holds: Direct or Regular, Growth or IDCW), then `get_fund`, and
+   offer to record a missing ISIN. Compare it with two or three
    peers from the same `category` before giving an opinion. Search the web for its expense ratio,
    AUM, manager changes and overlap with the user's other funds, and cite sources. For stocks and
    other market facts, search the web. Never quote prices, returns or events from memory.

@@ -90,6 +90,7 @@ const KINDS: Record<RecordKind, KindSpec> = {
       description: 'string',
       category: 'string',
       currency: 'string',
+      isin: 'string',
       valueModel: 'string',
       interestRate: 'number',
       maturityDate: 'day',
