@@ -1,3 +1,4 @@
+import { AssetClass } from '@/shared/AssetClass';
 import { describe, expect, it } from 'vitest';
 import { Asset, IAsset } from '@/features/wealth/Asset';
 import { Investment, InvestmentType } from '@/features/wealth/Investment';
@@ -9,7 +10,7 @@ import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Frequency } from '@/shared/Frequency';
 import { SIP } from '@/features/wealth/SIP';
 import {
-  computeAssetCategoryData,
+  computeAssetClassData,
   computeDashboard,
   computeUpcomingInstalments,
   computeDashboardMetrics,
@@ -167,23 +168,23 @@ describe('computeDashboardMetrics', () => {
   });
 });
 
-describe('computeAssetCategoryData', () => {
-  it('weighs categories by their converted value', () => {
+describe('computeAssetClassData', () => {
+  it('weighs classes by their converted value', () => {
     const rates = converter({ [Currency.USD]: USD_RATE });
-    const inr = asset({ currency: Currency.INR, category: 'Stock' });
-    const usd = asset({ currency: Currency.USD, category: 'Fund' });
+    const inr = asset({ currency: Currency.INR, assetClass: AssetClass.EQUITY });
+    const usd = asset({ currency: Currency.USD, assetClass: AssetClass.DEBT });
 
-    const [first, second] = computeAssetCategoryData([inr, usd], rates);
+    const [first, second] = computeAssetClassData([inr, usd], rates);
 
     // The USD holding is the same size in its own currency but ~88x once
     // converted, so it must lead the allocation.
-    expect(first.label).toBe('Fund');
-    expect(second.label).toBe('Stock');
+    expect(first.label).toBe('Debt');
+    expect(second.label).toBe('Equity');
     expect(first.percentage + second.percentage).toBeCloseTo(100, 6);
   });
 
-  it('drops a category whose only asset has no rate', () => {
-    const categories = computeAssetCategoryData(
+  it('drops a class whose only asset has no rate', () => {
+    const categories = computeAssetClassData(
       [asset({ currency: Currency.GBP, category: 'Fund' })],
       converter({})
     );
@@ -538,10 +539,18 @@ describe('computeDashboard', () => {
   it('has no drift until a target allocation is set', () => {
     expect(computeDashboard(input, converter({})).drift).toBeUndefined();
     const drift = computeDashboard(
-      { ...input, targets: [{ category: 'Stock', targetPercent: 100 }] },
+      { ...input, targets: [{ category: 'Equity', targetPercent: 100 }] },
       converter({})
     ).drift;
-    expect(drift?.rows[0]).toMatchObject({ category: 'Stock', actualPercent: 100 });
+    expect(drift?.rows[0]).toMatchObject({ category: 'Equity', actualPercent: 100 });
+  });
+
+  it('leaves holdings kept out of allocation off the allocation chart, and says what they are worth', () => {
+    const land = asset({ assetClass: AssetClass.REAL_ESTATE, excludeFromAllocation: true });
+    const dashboard = computeDashboard({ ...input, assets: [asset(), land] }, converter({}));
+
+    expect(dashboard.categories.map(entry => entry.label)).toEqual(['Equity']);
+    expect(dashboard.excludedFromAllocation).toBe(land.getValue());
   });
 
   it('names loans with instalments past due', () => {

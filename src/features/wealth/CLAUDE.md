@@ -23,8 +23,12 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 `Asset.getStatus(on)` is Active, Matured (fixed-income or maturity-based past `maturityDate`) or
 Closed (market-priced, every recorded unit sold, or sold with a 0 value): computed, never stored.
 
-`category` is a free string and does **not** pick the model; on a new asset it only suggests one
-(`defaultValueModel`: Fixed Deposit → Fixed income) until the user chooses.
+`category` is a free label (the form suggests the old built-ins) and does **not** pick the model;
+on a new asset it only suggests one (`defaultValueModel`: Fixed Deposit → Fixed income) and a class
+until the user chooses. `assetClass` (`src/shared/AssetClass.ts`, closed) is what allocation groups
+by; a row saved before it existed reads as `assetClassForCategory(category)` and
+`isAssetClassGuessed()` until saved. `excludeFromAllocation` (land, jewellery) keeps a holding out
+of drift and the dashboard allocation chart, never out of net worth.
 
 - **MARKET_BASED** — the newer of `manualValue` and `scriptValue`. A script value is a _per-unit_
   price × `getCurrentHoldings()` when the asset records quantities, else a whole-position value;
@@ -55,13 +59,16 @@ at its IRR: that IRR is a plain return, not a yearly rate.
 
 ## Target allocation
 
-`AllocationDrift.ts` compares each category's actual share with its intended share, inside a
+`AllocationDrift.ts` compares each asset class's actual share with its intended share, over the
+holdings not marked `excludeFromAllocation`, inside a
 tolerance band; the dashboard drift card is built from it. The policy is
 `ISettings.targetAllocation`, a field on the settings singleton rather than a table: the shares only
 mean something as a set, and `settings` already syncs. `Goal.allocations` is a different thing
 (earmarking part of an asset for a goal). Three rules: **no default is shipped** (a 60/40 would read
 as advice); **empty is a real state**, distinct from on target; and **a 0% target is meaningful**, so
-`normaliseTargetAllocation` tests for `undefined`, not falsiness. `validateTargetAllocation` rejects
+`normaliseTargetAllocation` tests for `undefined`, not falsiness. A target's key is still
+`category`, holding an `AssetClass`; one saved against an old category reads as its class, summed
+per class. `validateTargetAllocation` rejects
 a set over 100%; under 100% is allowed and reported as `untargeted`.
 
 ## Module

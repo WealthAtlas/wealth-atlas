@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IAsset } from './Asset';
-import { AssetCategory } from '@/shared/AssetCategory';
+import { AssetClass } from '@/shared/AssetClass';
 import { IInvestment, InvestmentType } from './Investment';
 import { ValueModel } from './ValueModel';
 import { Currency } from '@/shared/Currency';
@@ -46,6 +46,13 @@ describe('validateAsset', () => {
     expect(issueFor(validateAsset({ ...MARKET_ASSET, isin: 'INF879O01028' }), 'isin')).toContain(
       'check digit'
     );
+  });
+
+  it('accepts a row with no asset class, and rejects one outside the list', () => {
+    expect(validateAsset({ ...MARKET_ASSET, assetClass: AssetClass.EQUITY })).toEqual([]);
+    expect(
+      issueFor(validateAsset({ ...MARKET_ASSET, assetClass: 'Stamps' as AssetClass }), 'assetClass')
+    ).toBe('Unknown asset class');
   });
 
   it('rejects a blank or whitespace-only name', () => {
@@ -162,8 +169,8 @@ describe('validateTargetAllocation', () => {
 
   it('accepts targets that add up to 100', () => {
     const issues = validateTargetAllocation([
-      { category: AssetCategory.STOCK, targetPercent: 60, bandPercent: 5 },
-      { category: AssetCategory.DEBT, targetPercent: 40 },
+      { category: AssetClass.EQUITY, targetPercent: 60, bandPercent: 5 },
+      { category: AssetClass.DEBT, targetPercent: 40 },
     ]);
 
     expect(issues).toEqual([]);
@@ -171,8 +178,8 @@ describe('validateTargetAllocation', () => {
 
   it('rejects targets adding up to more than 100, which cannot be held', () => {
     const issues = validateTargetAllocation([
-      { category: AssetCategory.STOCK, targetPercent: 80 },
-      { category: AssetCategory.DEBT, targetPercent: 50 },
+      { category: AssetClass.EQUITY, targetPercent: 80 },
+      { category: AssetClass.DEBT, targetPercent: 50 },
     ]);
 
     expect(issues.some(issue => issue.message.includes('more than 100%'))).toBe(true);
@@ -181,7 +188,7 @@ describe('validateTargetAllocation', () => {
   it('allows an allocation that covers less than the whole portfolio', () => {
     // A policy over part of the portfolio is a real choice, not an error: the
     // rest is simply undirected, which `untargeted` reports.
-    const issues = validateTargetAllocation([{ category: AssetCategory.STOCK, targetPercent: 50 }]);
+    const issues = validateTargetAllocation([{ category: AssetClass.EQUITY, targetPercent: 50 }]);
 
     expect(issues).toEqual([]);
   });
@@ -190,14 +197,14 @@ describe('validateTargetAllocation', () => {
     const issues = validateTargetAllocation([{ category: 'Beanie Babies', targetPercent: 10 }]);
 
     expect(issues).toEqual([
-      { field: 'category', message: '"Beanie Babies" is not an asset category' },
+      { field: 'category', message: '"Beanie Babies" is not an asset class' },
     ]);
   });
 
   it('rejects the same category twice, which would make the drift ambiguous', () => {
     const issues = validateTargetAllocation([
-      { category: AssetCategory.GOLD, targetPercent: 10 },
-      { category: AssetCategory.GOLD, targetPercent: 20 },
+      { category: AssetClass.GOLD, targetPercent: 10 },
+      { category: AssetClass.GOLD, targetPercent: 20 },
     ]);
 
     expect(issues.some(issue => issue.message.includes('more than one target'))).toBe(true);
@@ -205,24 +212,22 @@ describe('validateTargetAllocation', () => {
 
   it('rejects a percentage outside 0-100', () => {
     expect(
-      validateTargetAllocation([{ category: AssetCategory.GOLD, targetPercent: -1 }])
+      validateTargetAllocation([{ category: AssetClass.GOLD, targetPercent: -1 }])
     ).toHaveLength(1);
     expect(
-      validateTargetAllocation([{ category: AssetCategory.GOLD, targetPercent: 101 }])
+      validateTargetAllocation([{ category: AssetClass.GOLD, targetPercent: 101 }])
     ).toHaveLength(2); // out of range, and over the 100% total
   });
 
   it('accepts a deliberate zero target', () => {
-    const issues = validateTargetAllocation([
-      { category: AssetCategory.CRYPTOCURRENCY, targetPercent: 0 },
-    ]);
+    const issues = validateTargetAllocation([{ category: AssetClass.CRYPTO, targetPercent: 0 }]);
 
     expect(issues).toEqual([]);
   });
 
   it('rejects an unusable band', () => {
     const issues = validateTargetAllocation([
-      { category: AssetCategory.GOLD, targetPercent: 10, bandPercent: 200 },
+      { category: AssetClass.GOLD, targetPercent: 10, bandPercent: 200 },
     ]);
 
     expect(issues.some(issue => issue.field === 'bandPercent')).toBe(true);

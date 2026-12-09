@@ -115,6 +115,12 @@ one Sundaram fund in each, an LIC endowment as "Fixed Deposit".
   percentages are summed per class.
 - **Your call:** should inherited land and personal jewellery count toward allocation at all? A
   per-asset "exclude from allocation" switch (⚠, same bump) would make the drift warning meaningful.
+- **Done (decided: land and jewellery excluded):** `assetClass` (closed, `src/shared/AssetClass.ts`)
+  and `excludeFromAllocation` on the asset row; versions bumped (schema 18, snapshot 22, backup 6).
+  No row rewrite: an old row reads its class from its category and shows an amber "Equity? Edit to
+  confirm" chip until saved. Drift, the settings form and the dashboard allocation chart group by
+  class over the holdings not excluded; the dashboard says what the excluded ones are worth. Old
+  category targets read as their class, summed. The bridge reads and writes both fields.
 
 ### 6. Show how old every value is, and label young returns honestly
 - List and detail show "as of 28 Aug" under the value, in a warning colour past 90 days. The date
@@ -158,7 +164,8 @@ Deposit maps to Fixed income; no policy category exists), 17, 18 (`findPossibleD
 11. **Closed and matured holdings:** compute Active / Matured / Closed on read; hide Closed behind a
     toggle. No new field.
 12. **Splits and bonus units:** allow a zero-amount BUY that only adds units (validator only).
-13. **Category picker loses unknown values:** Autocomplete with free text (goes with 5).
+13. **Category picker loses unknown values:** Autocomplete with free text (goes with 5). **Done**
+    with 5; the `AssetCategory` enum stays as the suggestion list.
 14. **Price × units + fees entry** in the transaction form, filling in the total.
 15. **Detail page:** average cost and current price per unit, realised gain (from 8).
 16. **Default the value model from the category** (Policy → Maturity, FD → Fixed income).
@@ -222,11 +229,11 @@ empty, and 0 is a real value (written off).
 | 4 | ✓ Auto exchange rates + "as of" | S | – |
 | 6 | ✓ Value age + young-return label | S | – |
 | 7 | ✓ INR line on foreign rows, share of total | S | – |
-| 5 | Asset class + allocation on it | M | ⚠ |
+| 5, 13 | ✓ Asset class + allocation on it; free-text category | M | ⚠ |
 | 8 | ✓ Invested after sells | S | – |
 | 9, 10 | ✓ Form labels, fixed-income maturity date | XS | – |
-| 11–20 | P2: ✓ 11, 12, 14–18; open 13, 19, 20 | S each | 19 ⚠ (and 5's exclude switch) |
-| 21–26, deletes | ✓ P3 and deletes (except the `AssetCategory` enum, waits on 5) | XS each | – |
+| 11–20 | P2: ✓ 11–18; open 19, 20 | S each | 19 ⚠ |
+| 21–26, deletes | ✓ P3 and deletes (the `AssetCategory` enum stays, as category suggestions) | XS each | – |
 
 1–4 together remove the ≈ ₹10L overstatement and the stale rates without any schema change.
 5 (and 19 if wanted) is the only version bump, alongside the bridge schema text (`mcp/server.js`)

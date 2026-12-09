@@ -1,5 +1,5 @@
 import { IAsset } from './Asset';
-import { AssetCategory } from '@/shared/AssetCategory';
+import { AssetClass, isAssetClass } from '@/shared/AssetClass';
 import { IInvestment, InvestmentType } from './Investment';
 import { ISIP } from './SIP';
 import { ValueModel } from './ValueModel';
@@ -30,6 +30,9 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
   }
   if (!asset.category) {
     issues.push({ field: 'category', message: 'Category is required' });
+  }
+  if (asset.assetClass !== undefined && !isAssetClass(asset.assetClass)) {
+    issues.push({ field: 'assetClass', message: 'Unknown asset class' });
   }
   validateCurrency(asset.currency, issues);
   if (asset.isin !== undefined && !isIsin(asset.isin)) {
@@ -170,18 +173,18 @@ export function validateGoal(goal: IGoal): ValidationIssue[] {
  */
 export function validateTargetAllocation(targets: ICategoryTarget[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
-  const known = new Set<string>(Object.values(AssetCategory));
+  const known = new Set<string>(Object.values(AssetClass));
   const seen = new Set<string>();
 
   targets.forEach(target => {
     if (!target.category) {
-      issues.push({ field: 'category', message: 'Every target needs a category' });
+      issues.push({ field: 'category', message: 'Every target needs an asset class' });
       return;
     }
     if (!known.has(target.category)) {
       issues.push({
         field: 'category',
-        message: `"${target.category}" is not an asset category`,
+        message: `"${target.category}" is not an asset class`,
       });
     }
     if (seen.has(target.category)) {

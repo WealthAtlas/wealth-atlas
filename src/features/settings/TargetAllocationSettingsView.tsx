@@ -17,7 +17,7 @@ import {
 
 export interface TargetAllocationRow {
   category: string;
-  /** As typed. Empty means this category is not part of the policy. */
+  /** As typed. Empty means this class is not part of the policy. */
   targetPercent: string;
   bandPercent: string;
   /** Share of the portfolio actually held, when anything is held. */
@@ -70,9 +70,10 @@ export function TargetAllocationSettingsView({
         </Stack>
 
         <Typography variant="body2" color="text.secondary">
-          The share of your portfolio you intend to hold in each category. Leave a category blank to
+          The share of your portfolio you intend to hold in each asset class. Leave a class blank to
           keep it out of the policy; enter 0 to say you deliberately want none of it. The band is
-          how far a category may drift before it is worth acting on.
+          how far a class may drift before it is worth acting on. Holdings marked &ldquo;leave out
+          of target allocation&rdquo; (inherited land, jewellery) are not counted.
         </Typography>
 
         {!hasSavedPolicy && (
@@ -84,7 +85,7 @@ export function TargetAllocationSettingsView({
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Category</TableCell>
+              <TableCell>Asset class</TableCell>
               <TableCell align="right">Target %</TableCell>
               <TableCell align="right">Band %</TableCell>
               <TableCell align="right">Held %</TableCell>

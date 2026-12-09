@@ -4,6 +4,7 @@ import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetFormDialog } from './AssetFormDialog';
 import { Asset, IAsset } from './Asset';
 import { defaultValueModel, ValueModel } from './ValueModel';
+import { assetClassForCategory } from '@/shared/AssetClass';
 import { AssetService } from './AssetService';
 import React, { useEffect, useState } from 'react';
 import { scriptTemplates } from './ScriptTemplate';
@@ -23,6 +24,9 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       name: assetToEdit?.name || '',
       description: assetToEdit?.description || '',
       category: assetToEdit?.category || '',
+      assetClass: assetToEdit?.assetClass,
+      // The entity reads an absent flag as false; keep it absent so an unedited save stays a no-op.
+      excludeFromAllocation: assetToEdit?.excludeFromAllocation || undefined,
       currency: assetToEdit?.currency || baseCurrency,
       isin: assetToEdit?.isin,
       manualValue: assetToEdit?.manualValue,
@@ -40,10 +44,14 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
 
   const [asset, setAsset] = useDraft(open, initialAsset);
 
-  // A new asset's value model follows its category until the user picks one.
+  // A new asset's value model and class follow its category until the user picks one.
   const [valueModelChosen, setValueModelChosen] = useState(false);
+  const [assetClassChosen, setAssetClassChosen] = useState(false);
   useEffect(() => {
-    if (open) setValueModelChosen(false);
+    if (open) {
+      setValueModelChosen(false);
+      setAssetClassChosen(false);
+    }
   }, [open]);
 
   const handleAssetChange = (next: IAsset) => {
@@ -51,6 +59,11 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       setValueModelChosen(true);
     } else if (!assetToEdit && !valueModelChosen && next.category !== asset.category) {
       next = { ...next, valueModel: defaultValueModel(next.category) };
+    }
+    if (next.assetClass !== asset.assetClass) {
+      setAssetClassChosen(true);
+    } else if (!assetToEdit && !assetClassChosen && next.category !== asset.category) {
+      next = { ...next, assetClass: assetClassForCategory(next.category) };
     }
     setAsset(next);
   };

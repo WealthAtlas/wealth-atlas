@@ -236,6 +236,12 @@ export function DashboardPage({
                     colors={seriesColors}
                     height={240}
                   />
+                  {dashboard.excludedFromAllocation > 0 && (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                      Leaves out {money(dashboard.excludedFromAllocation)} of holdings kept out of
+                      allocation.
+                    </Typography>
+                  )}
                   {dashboard.drift ? (
                     <Stack spacing={1} sx={{ mt: 2 }}>
                       {dashboard.drift.rows.map(row => (
@@ -255,13 +261,13 @@ export function DashboardPage({
                       <Link component="button" onClick={() => onOpen('/settings/allocation')}>
                         Set a target allocation
                       </Link>{' '}
-                      to see how far each category is from it.
+                      to see how far each asset class is from it.
                     </Typography>
                   )}
                 </>
               ) : (
                 <Typography variant="body2" color="text.secondary">
-                  Your allocation by category appears once you add assets.
+                  Your allocation by asset class appears once you add assets.
                 </Typography>
               )}
             </Section>

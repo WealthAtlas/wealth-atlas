@@ -149,8 +149,22 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       title={asset.name}
       parent={parent}
       subtitle={
-        <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1 }}>
           <Chip size="small" label={asset.category} />
+          {/* A guessed class is a migration default: amber until the user saves one. */}
+          <Chip
+            size="small"
+            variant="outlined"
+            color={asset.isAssetClassGuessed() ? 'warning' : 'default'}
+            label={
+              asset.isAssetClassGuessed()
+                ? `${asset.assetClass}? Edit to confirm`
+                : asset.assetClass
+            }
+          />
+          {asset.excludeFromAllocation && (
+            <Chip size="small" variant="outlined" label="Not in allocation" />
+          )}
           <Chip size="small" variant="outlined" label={VALUE_MODEL_LABELS[asset.valueModel]} />
           <Chip size="small" variant="outlined" label={currency} />
         </Stack>

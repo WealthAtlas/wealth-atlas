@@ -4,12 +4,18 @@ import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { ValueModel } from './ValueModel';
 import { addUtcYears, utcDay } from '@/shared/DateUtils';
+import { AssetClass, assetClassForCategory } from '@/shared/AssetClass';
 
 export interface IAsset {
   id: number | undefined;
   name: string;
   description: string;
+  /** A free label (Index Fund, ISA, Pension…); `assetClass` is what allocation reads. */
   category: string;
+  /** Absent on a row saved before classes existed: read as `assetClassForCategory(category)`. */
+  assetClass?: AssetClass;
+  /** Kept out of target allocation and drift (inherited land, jewellery); still in net worth. */
+  excludeFromAllocation?: boolean;
   currency: Currency;
   /** ISO 6166, for funds and listed securities; land, jewellery and deposits have none. */
   isin?: string;
@@ -37,6 +43,8 @@ export class Asset implements IAsset {
   public readonly name: string;
   public readonly description: string;
   public readonly category: string;
+  public readonly assetClass: AssetClass;
+  public readonly excludeFromAllocation: boolean;
   public readonly currency: Currency;
   public readonly isin: string | undefined;
   public readonly valueModel: ValueModel;
@@ -51,12 +59,15 @@ export class Asset implements IAsset {
   private readonly investments: Investment[];
   private readonly sips: SIP[];
   private irr: { value: number | undefined } | undefined;
+  private readonly assetClassGuessed: boolean;
 
   constructor({
     id,
     name,
     description,
     category,
+    assetClass,
+    excludeFromAllocation,
     currency,
     isin,
     valueModel,
@@ -75,6 +86,9 @@ export class Asset implements IAsset {
     this.name = name;
     this.description = description;
     this.category = category;
+    this.assetClassGuessed = assetClass === undefined;
+    this.assetClass = assetClass ?? assetClassForCategory(category);
+    this.excludeFromAllocation = excludeFromAllocation ?? false;
     this.currency = currency;
     this.isin = isin;
     this.valueModel = valueModel;
@@ -88,6 +102,11 @@ export class Asset implements IAsset {
     this.scriptValueUpdatedAt = scriptValueUpdatedAt ? new Date(scriptValueUpdatedAt) : undefined;
     this.investments = investments;
     this.sips = sips;
+  }
+
+  /** True until the user saves a class: this one was read from the category. */
+  public isAssetClassGuessed(): boolean {
+    return this.assetClassGuessed;
   }
 
   // Business methods to compute portfolio metrics.

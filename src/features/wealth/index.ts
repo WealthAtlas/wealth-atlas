@@ -10,8 +10,12 @@ export { AssetService } from './AssetService';
 export { GoalService, computeGoalProgress } from './GoalService';
 export type { GoalStatus } from './GoalService';
 export { AllocationPolicyService } from './AllocationPolicyService';
-export { computeAllocationDrift, computeAssetCategoryData } from './AllocationDrift';
-export type { AllocationDrift, AssetCategoryData, DriftRow } from './AllocationDrift';
+export {
+  computeAllocationDrift,
+  computeAssetClassData,
+  computeExcludedValue,
+} from './AllocationDrift';
+export type { AllocationDrift, AssetClassData, DriftRow } from './AllocationDrift';
 export { onAssetValuesRefreshed } from './assetValueEvents';
 export {
   validateAsset,

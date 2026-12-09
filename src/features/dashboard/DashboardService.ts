@@ -3,9 +3,10 @@ import {
   AssetService,
   Goal,
   AllocationDrift,
-  AssetCategoryData,
+  AssetClassData,
   computeAllocationDrift,
-  computeAssetCategoryData,
+  computeAssetClassData,
+  computeExcludedValue,
   AllocationPolicyService,
   GoalService,
   GoalStatus,
@@ -21,8 +22,8 @@ import { ICategoryTarget } from '@/shared/Settings';
 import { ExpenseService, computeExpenseBreakdown, MonthlyExpense } from '@/features/expense';
 
 // Moved beside the drift that is measured from it; re-exported for existing callers.
-export { computeAssetCategoryData };
-export type { AssetCategoryData };
+export { computeAssetClassData };
+export type { AssetClassData };
 
 /**
  * Every figure here is in the base currency. Each asset and loan converts from
@@ -346,7 +347,10 @@ export interface Dashboard {
   monthlyInvestment: MonthlyInvestmentData[];
   /** Over every month on record, not just the twelve shown. */
   averageMonthlyInvestment: number;
-  categories: AssetCategoryData[];
+  /** By asset class, over the holdings that count toward allocation. */
+  categories: AssetClassData[];
+  /** What the holdings kept out of allocation (land, jewellery) are worth, in base currency. */
+  excludedFromAllocation: number;
   timeline: TimelineData[];
   upcoming: UpcomingInstalment[];
   /** Loans with instalments due before today that no payment covers. */
@@ -376,7 +380,11 @@ export function computeDashboard(
     averageMonthlyInvestment: investment.length
       ? investment.reduce((sum, item) => sum + item.amount, 0) / investment.length
       : 0,
-    categories: computeAssetCategoryData(assets, converter),
+    categories: computeAssetClassData(
+      assets.filter(asset => !asset.excludeFromAllocation),
+      converter
+    ),
+    excludedFromAllocation: computeExcludedValue(assets, converter),
     timeline: computeTimelineData(assets, converter),
     upcoming: computeUpcomingInstalments(assets, loans, today, addUtcDays(today, UPCOMING_DAYS)),
     overdueLoans: loans

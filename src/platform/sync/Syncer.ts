@@ -63,7 +63,7 @@ async function fetchRemoteVersion(keyId: string): Promise<number> {
 }
 
 /** Sync snapshot version, unrelated to the Dexie version. No upgrade chain: older snapshots import as they stand. */
-const SNAPSHOT_VERSION = 21;
+const SNAPSHOT_VERSION = 22;
 
 function getSchemaVersion(): number {
   return SNAPSHOT_VERSION;

@@ -4,6 +4,7 @@ import { Currency } from '@/shared/Currency';
 import { Asset, IAsset, needsScriptExecution } from './Asset';
 import { Investment, InvestmentType, summariseTransactions } from './Investment';
 import { ValueModel } from './ValueModel';
+import { AssetClass } from '@/shared/AssetClass';
 
 const BASE: IAsset = {
   id: 1,
@@ -786,5 +787,29 @@ describe('a sell recorded without units on an asset that records units', () => {
 
   it('books no realised gain, since the cost of what it sold is unknown', () => {
     expect(withBonusAfterAmountOnlyHistory().getRealisedGain()).toBeCloseTo(0, 6);
+  });
+});
+
+describe('asset class', () => {
+  it('keeps the class the row records', () => {
+    const asset = new Asset({ ...BASE, assetClass: AssetClass.DEBT, investments: [], sips: [] });
+
+    expect(asset.assetClass).toBe(AssetClass.DEBT);
+    expect(asset.isAssetClassGuessed()).toBe(false);
+  });
+
+  it('guesses it from the category for a row saved before classes existed', () => {
+    const asset = new Asset({ ...BASE, category: 'Index Fund', investments: [], sips: [] });
+
+    expect(asset.assetClass).toBe(AssetClass.EQUITY);
+    expect(asset.isAssetClassGuessed()).toBe(true);
+  });
+
+  it('counts toward allocation unless left out', () => {
+    expect(assetWith([]).excludeFromAllocation).toBe(false);
+    expect(
+      new Asset({ ...BASE, excludeFromAllocation: true, investments: [], sips: [] })
+        .excludeFromAllocation
+    ).toBe(true);
   });
 });

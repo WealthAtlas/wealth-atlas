@@ -1,4 +1,5 @@
 import { Currency, DEFAULT_CURRENCIES } from './Currency';
+import { LEGACY_CATEGORY_CLASS } from './AssetClass';
 
 /**
  * One category's intended share of the portfolio.
@@ -15,7 +16,10 @@ import { Currency, DEFAULT_CURRENCIES } from './Currency';
  * considered it.
  */
 export interface ICategoryTarget {
-  /** An `AssetCategory` value. Typed as a string to match `IAsset.category`. */
+  /**
+   * An `AssetClass` value. Kept under its old name: a policy saved before classes holds an old
+   * category here, which `normaliseTargetAllocation` reads as its class.
+   */
   category: string;
   /** Intended share of total portfolio value, 0-100. */
   targetPercent: number;
@@ -84,14 +88,13 @@ function normalisePercent(value: unknown, max: number): number | undefined {
 
 /**
  * Keeps the entries that can be stored, drops the rest, and keeps one entry per
- * category. Used on every write and by the v8 migration, so a row from either
- * path has the same shape.
+ * class. Used on every write and every read, so a row from either path has the same shape.
  *
- * Deliberately not a validator: it does not reject a category outside
- * `AssetCategory`, because `IAsset.category` is a plain string and rejecting one
- * here would silently discard a target the user had set. Whether a category is
- * one the app knows is a question for `validateTargetAllocation`, which can say
- * so out loud.
+ * A target saved against an old category (Index Fund, Stock…) is read as its asset class, and
+ * targets landing on one class are summed, keeping the tightest band.
+ *
+ * Deliberately not a validator: an unknown label is kept as it is, because dropping it here
+ * would silently discard a target the user had set. `validateTargetAllocation` says so out loud.
  */
 export function normaliseTargetAllocation(value: unknown): ICategoryTarget[] {
   if (!Array.isArray(value)) return [];
@@ -102,18 +105,21 @@ export function normaliseTargetAllocation(value: unknown): ICategoryTarget[] {
     if (typeof entry !== 'object' || entry === null) continue;
     const source = entry as Record<string, unknown>;
 
-    const category = typeof source.category === 'string' ? source.category.trim() : '';
-    if (category === '' || byCategory.has(category)) continue;
+    const label = typeof source.category === 'string' ? source.category.trim() : '';
+    if (label === '') continue;
+    const category = LEGACY_CATEGORY_CLASS[label] ?? label;
 
     const targetPercent = normalisePercent(source.targetPercent, 100);
     if (targetPercent === undefined) continue;
 
     const bandPercent = normalisePercent(source.bandPercent, 100);
+    const previous = byCategory.get(category);
+    const bands = [previous?.bandPercent, bandPercent].filter(band => band !== undefined);
 
     byCategory.set(category, {
       category,
-      targetPercent,
-      ...(bandPercent === undefined ? {} : { bandPercent }),
+      targetPercent: normalisePercent((previous?.targetPercent ?? 0) + targetPercent, 100)!,
+      ...(bands.length === 0 ? {} : { bandPercent: Math.min(...bands) }),
     });
   }
 

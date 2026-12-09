@@ -1,16 +1,21 @@
 import { AccountBalance } from '@mui/icons-material';
 import {
+  Autocomplete,
   Box,
   Card,
   CardContent,
   FormControl,
+  FormControlLabel,
+  FormHelperText,
   InputLabel,
   MenuItem,
   Select,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
 import { AssetCategory } from '@/shared/AssetCategory';
+import { AssetClass } from '@/shared/AssetClass';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { IAsset } from './Asset';
 import { validateAsset } from './EntityValidators';
@@ -21,7 +26,7 @@ export interface AssetSectionProps {
   onAssetChange: (asset: IAsset) => void;
 }
 
-/** Name, description, ISIN (market-priced assets), category and currency. */
+/** Name, description, ISIN (market-priced assets), category, asset class and currency. */
 export function AssetBasicsSection({
   asset,
   currencies,
@@ -82,21 +87,16 @@ export function AssetBasicsSection({
         )}
 
         <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-          <FormControl fullWidth required>
-            <InputLabel>Category</InputLabel>
-            <Select
-              value={asset.category}
-              label="Category"
-              onChange={e => onAssetChange({ ...asset, category: e.target.value })}
-              MenuProps={{ disablePortal: true }}
-            >
-              {Object.values(AssetCategory).map(category => (
-                <MenuItem key={category} value={category}>
-                  {category}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          {/* Free text: a label of the user's own (ISA, NRE FD) is kept, the built-ins are suggestions. */}
+          <Autocomplete
+            freeSolo
+            disablePortal
+            fullWidth
+            options={Object.values(AssetCategory)}
+            inputValue={asset.category}
+            onInputChange={(_, category) => onAssetChange({ ...asset, category })}
+            renderInput={params => <TextField {...params} label="Category" required />}
+          />
 
           <FormControl fullWidth required>
             <InputLabel>Currency</InputLabel>
@@ -114,6 +114,34 @@ export function AssetBasicsSection({
             </Select>
           </FormControl>
         </Box>
+
+        <FormControl fullWidth required sx={{ mt: 2 }}>
+          <InputLabel>Asset class</InputLabel>
+          <Select
+            value={asset.assetClass ?? ''}
+            label="Asset class"
+            onChange={e => onAssetChange({ ...asset, assetClass: e.target.value as AssetClass })}
+            MenuProps={{ disablePortal: true }}
+          >
+            {Object.values(AssetClass).map(assetClass => (
+              <MenuItem key={assetClass} value={assetClass}>
+                {assetClass}
+              </MenuItem>
+            ))}
+          </Select>
+          <FormHelperText>What target allocation groups it under</FormHelperText>
+        </FormControl>
+
+        <FormControlLabel
+          sx={{ mt: 1 }}
+          control={
+            <Switch
+              checked={asset.excludeFromAllocation ?? false}
+              onChange={e => onAssetChange({ ...asset, excludeFromAllocation: e.target.checked })}
+            />
+          }
+          label="Leave out of target allocation (e.g. inherited land, jewellery)"
+        />
       </CardContent>
     </Card>
   );

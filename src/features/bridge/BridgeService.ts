@@ -89,6 +89,8 @@ const KINDS: Record<RecordKind, KindSpec> = {
       name: 'string',
       description: 'string',
       category: 'string',
+      assetClass: 'string',
+      excludeFromAllocation: 'boolean',
       currency: 'string',
       isin: 'string',
       valueModel: 'string',
@@ -594,6 +596,8 @@ export class BridgeService {
             profitLoss: asset.getProfitLoss(),
             irr: asset.getIRR(),
             holdings: asset.getCurrentHoldings(),
+            // Read as computed: a row saved before classes holds none.
+            assetClass: asset.assetClass,
           },
         ])
       );

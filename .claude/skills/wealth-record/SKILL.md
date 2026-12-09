@@ -24,3 +24,7 @@ changed from here.
 A fund or listed security gets its `isin` (12 characters, upper case, from the statement or
 factsheet; for an Indian fund, `get_fund` returns it). Land, jewellery and deposits have none: leave
 it unset rather than invent one.
+
+A new asset gets an `assetClass` (Equity, Debt, Cash, Real Estate, Gold, Crypto, Other): what it is
+exposed to, not its wrapper (a UK pension in index funds is Equity, EPF is Debt). Land and personal
+jewellery also get `excludeFromAllocation: true`: still in net worth, out of the target allocation.

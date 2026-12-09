@@ -3,7 +3,7 @@ import { useNotification } from '@/ui/NotificationContext';
 import { TargetAllocationRow, TargetAllocationSettingsView } from './TargetAllocationSettingsView';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSavedDraft } from '@/ui/useSavedDraft';
-import { AssetCategory } from '@/shared/AssetCategory';
+import { AssetClass } from '@/shared/AssetClass';
 import { ICategoryTarget } from '@/shared/Settings';
 import {
   AllocationDrift,
@@ -14,12 +14,12 @@ import {
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 
-/** One draft row per category, so a category is left out by clearing its field. */
+/** One draft row per asset class, so a class is left out by clearing its field. */
 type Draft = Record<string, { targetPercent: string; bandPercent: string }>;
 
 function emptyDraft(): Draft {
   return Object.fromEntries(
-    Object.values(AssetCategory).map(category => [category, { targetPercent: '', bandPercent: '' }])
+    Object.values(AssetClass).map(category => [category, { targetPercent: '', bandPercent: '' }])
   );
 }
 
@@ -118,7 +118,7 @@ export function TargetAllocationSettingsContainer() {
 
   const rows: TargetAllocationRow[] = useMemo(
     () =>
-      Object.values(AssetCategory).map(category => ({
+      Object.values(AssetClass).map(category => ({
         category,
         targetPercent: draft[category]?.targetPercent ?? '',
         bandPercent: draft[category]?.bandPercent ?? '',
