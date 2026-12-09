@@ -10,6 +10,9 @@ async function fetchStockPrice() {
   // Replace with your actual API key and stock symbol
   const API_KEY = 'YOUR_ALPHA_VANTAGE_API_KEY';
   const SYMBOL = 'AAPL'; // Example: Apple Inc.
+  // AlphaVantage quotes London (.LON) lines priced in GBP in pence: £109.40 arrives as 10940.
+  // Set true for those; leave false for a USD-priced London line such as VUAA.LON.
+  const QUOTED_IN_PENCE = false;
   
   const url = \`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=\${SYMBOL}&apikey=\${API_KEY}\`;
   
@@ -27,7 +30,8 @@ async function fetchStockPrice() {
 
     // Check if we got a valid response
     if (data['Global Quote'] && data['Global Quote']['05. price']) {
-      return parseFloat(data['Global Quote']['05. price']);
+      const price = parseFloat(data['Global Quote']['05. price']);
+      return QUOTED_IN_PENCE ? price / 100 : price;
     } else {
       throw new Error('Invalid response from AlphaVantage API');
     }

@@ -29,38 +29,30 @@ export class IRRCalculator {
     transactions = [...transactions].sort((a, b) => a.date.getTime() - b.date.getTime());
 
     const totalPayment = this.calculateTotalPayment(transactions);
-    const totalYears = this.calculateTotalYears(transactions, valueUpdatedOn);
 
     if (totalPayment === 0) return 0.0;
     if (value - totalPayment === 0) return 0.0;
 
-    let irrGuess = this.calculateInitialIRR(value, totalPayment, totalYears);
-
-    const maxIterations = 1000;
-    const precision = 0.0001;
-
-    for (let i = 0; i < maxIterations; i++) {
-      const valueOnIrr = this.calculateFutureValueOnIRR(transactions, irrGuess, valueUpdatedOn);
-      const diff = (value - valueOnIrr) / value;
-
-      if (Math.abs(diff) < precision) {
-        break;
-      }
-
-      irrGuess += this.calculateScale(diff) * diff;
-    }
-
-    if (isNaN(irrGuess)) {
-      Logger.warn(`Failed to calculate IRR: ${irrGuess}`);
+    // Bisection between a near-total loss and a rate high enough to overshoot.
+    // The old stepping search stopped after 1000 tries without checking it had
+    // converged (it hadn't, once a holding had a sell) and clamped to ±100%.
+    const gap = (rate: number) =>
+      this.calculateFutureValueOnIRR(transactions, rate, valueUpdatedOn) - value;
+    let low = -99.99;
+    let high = 100;
+    while (Math.sign(gap(high)) === Math.sign(gap(low)) && high < 1e7) high *= 10;
+    if (Math.sign(gap(high)) === Math.sign(gap(low))) {
+      Logger.warn('No IRR fits these cash flows and value');
       return 0.0;
-    } else if (!isFinite(irrGuess)) {
-      return 0.0;
-    } else if (irrGuess > 100) {
-      return 100.0;
-    } else if (irrGuess < -100) {
-      return -100.0;
     }
-    return irrGuess;
+    for (let i = 0; i < 200 && high - low > 1e-9; i++) {
+      const mid = (low + high) / 2;
+      if (Math.sign(gap(mid)) === Math.sign(gap(low))) low = mid;
+      else high = mid;
+    }
+    // The end whose growth reaches the value, so growing the flows at it never lands a
+    // fraction short (a goal met exactly would otherwise read as short by 0.000003).
+    return gap(high) >= 0 ? high : low;
   }
 
   public calculateFutureValueOnIRR(payments: Transaction[], irr: number, futureDate: Date): number {
@@ -82,32 +74,7 @@ export class IRRCalculator {
     return futureValue;
   }
 
-  private calculateInitialIRR(value: number, totalPayment: number, totalYears: number): number {
-    const baseIRR = ((value - totalPayment) / totalPayment) * 100;
-    return totalYears < 1 ? baseIRR : baseIRR / totalYears;
-  }
-
   private calculateTotalPayment(transactions: Transaction[]): number {
     return transactions.reduce((sum, p) => sum + p.amount, 0);
-  }
-
-  private calculateTotalYears(transactions: Transaction[], valueUpdatedOn: Date): number {
-    if (!transactions.length) return 0;
-    const firstDate = transactions[0].date;
-    const diffMs = valueUpdatedOn.getTime() - firstDate.getTime();
-    return diffMs / (1000 * 60 * 60 * 24 * 365.25);
-  }
-
-  private calculateScale(diff: number): number {
-    const absDiff = Math.abs(diff);
-    if (absDiff > 0.05) {
-      return 20.0;
-    } else if (absDiff > 0.01) {
-      return 10.0;
-    } else if (absDiff > 0.001) {
-      return 5.0;
-    } else {
-      return 2.0;
-    }
   }
 }

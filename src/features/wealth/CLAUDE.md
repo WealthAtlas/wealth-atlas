@@ -21,8 +21,11 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 - **MARKET_BASED** — the newer of `manualValue` and `scriptValue`. A script value is a _per-unit_
   price × `getCurrentHoldings()` when the asset records quantities, else a whole-position value;
   `undefined` holdings (never recorded) tells the two apart, `0` means sold everything.
-  `getValueOn` fits an IRR to the transactions up to the measured date and grows the cash flows to
-  the asked date; no transactions → the recorded value, a date before the first → `0`.
+  `getValueOn` from the valuation date to today is the recorded value as it stands: a per-unit
+  script price × units held on that date, otherwise the recorded value + money added since, **never
+  grown**. Before the valuation date, and for future dates (goal projections), it fits an IRR to
+  the transactions up to the valuation and grows the cash flows to the asked date. No
+  transactions → the recorded value; a date before the first → `0`.
 - **FIXED_INCOME** — cash flows compounded at `interestRate`, growth capped at `maturityDate`; money
   added after maturity counts at face value.
 - **MATURITY_BASED** — the IRR implied by `maturityAmount` on `maturityDate`, same cap.

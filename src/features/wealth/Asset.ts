@@ -201,6 +201,20 @@ export class Asset implements IAsset {
         )
           return 0;
 
+        // From the valuation to today, the worth is what was recorded plus money
+        // added since; growing it through the IRR invented returns and, at the
+        // old ±100% cap, disguised a wrong price as a plausible one.
+        const valuedOn = this.getMarketValueDate();
+        if (valuedOn && date >= valuedOn && date.getTime() <= Date.now()) {
+          if (this.isScriptValueCurrent() && this.tracksQuantity())
+            return (
+              this.scriptValue! * soldOutToZero(this.getTotalQty(date, includeFutureInvestments))
+            );
+          return (
+            this.getMarketValue()! + this.amountAddedAfter(valuedOn, date, includeFutureInvestments)
+          );
+        }
+
         const irr = this.getIRR();
         if (irr === undefined) return undefined;
         return IRRCalculator.getInstance().calculateFutureValueOnIRR(
@@ -281,26 +295,19 @@ export class Asset implements IAsset {
       return undefined;
     }
 
-    const currentHoldings = this.getCurrentHoldings() ?? 1;
-
-    if (this.scriptValue && this.scriptValueUpdatedAt) {
-      const isScriptValueRecent =
-        !this.manualValueUpdatedAt || this.scriptValueUpdatedAt >= this.manualValueUpdatedAt;
-      if (isScriptValueRecent) {
-        return this.scriptValue * currentHoldings;
-      }
-    }
-
+    if (this.isScriptValueCurrent()) return this.scriptValue! * (this.getCurrentHoldings() ?? 1);
     return this.manualValue;
   }
 
   public getMarketValueDate(): Date | undefined {
     if (this.valueModel !== ValueModel.MARKET_BASED) return undefined;
-    if (this.scriptValue && this.scriptValueUpdatedAt) {
-      if (this.manualValueUpdatedAt === undefined) return this.scriptValueUpdatedAt;
-      if (this.scriptValueUpdatedAt >= this.manualValueUpdatedAt) return this.scriptValueUpdatedAt;
-    }
-    return this.manualValueUpdatedAt;
+    return this.isScriptValueCurrent() ? this.scriptValueUpdatedAt : this.manualValueUpdatedAt;
+  }
+
+  /** A script value exists and is at least as new as the manual one. */
+  private isScriptValueCurrent(): boolean {
+    if (!this.scriptValue || !this.scriptValueUpdatedAt) return false;
+    return !this.manualValueUpdatedAt || this.scriptValueUpdatedAt >= this.manualValueUpdatedAt;
   }
 
   /**

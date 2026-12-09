@@ -22,10 +22,11 @@ with local-time constructors passes either way.
 
 ## IRRCalculator
 
-Singleton. Not Newton-Raphson: a damped fixed-point search on the relative error with a stepped
-scale (20/10/5/2), 1000 iterations, 0.01% precision, result clamped to ±100 and `0` on
-NaN/∞/no-data. `calculateFutureValueOnIRR` treats any cash flow less than a year from the target
-date as exactly one year (`years` in (0,1) → exponent 1). Changing that shifts every historical
+Singleton. Bisection on the future-value gap between −99.99% and a rate that overshoots (×10 up to
+10⁷%), to 1e-9; no clamp. It returns the bracket end whose growth reaches the value, so re-growing
+the flows never lands a fraction short. `0` on no data or when no rate fits (logged).
+`calculateFutureValueOnIRR` treats any cash flow less than a year from the target date as exactly
+one year (`years` in (0,1) → exponent 1). Changing that shifts every historical
 value and IRR in the app, so treat it as behaviour, not a typo to tidy.
 
 ## Schedules (`AbstractSchedule.ts`) — SIP and EMI

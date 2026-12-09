@@ -32,13 +32,29 @@ describe('IRRCalculator.calculateIRR', () => {
     expect(irr.calculateIRR({ transactions: tx, value: 1000, valueUpdatedOn: ON })).toBe(0);
   });
 
-  it('caps the rate at +100%', () => {
+  it('solves a rate above 100% instead of capping it', () => {
+    // A cap turned a mistyped price (pence read as pounds) into a believable
+    // "+100%", hiding the mistake. Under the one-year rule, 1000 → 1,000,000 in
+    // 100 days is 99,900%.
     const rate = irr.calculateIRR({
       transactions: [{ date: daysBefore(100), amount: 1000 }],
       value: 1_000_000,
       valueUpdatedOn: ON,
     });
-    expect(rate).toBe(100);
+    expect(rate / 99_900).toBeCloseTo(1, 6);
+  });
+
+  it('converges once a holding has a sell', () => {
+    // Buy 100, sell half for 75 three years later, the rest worth 75 now. The
+    // stepping search stopped after 1000 tries at 11.96%, which grows these flows
+    // to 102, not the 75 recorded.
+    const transactions = [
+      { date: new Date('2020-01-01'), amount: 100 },
+      { date: new Date('2023-01-01'), amount: -75 },
+    ];
+    const rate = irr.calculateIRR({ transactions, value: 75, valueUpdatedOn: ON });
+
+    expect(irr.calculateFutureValueOnIRR(transactions, rate, ON)).toBeCloseTo(75, 6);
   });
 });
 

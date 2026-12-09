@@ -221,7 +221,8 @@ describe('Asset valuation when money arrives after the model stops watching', ()
     });
 
     expect(current.getIRR()).toBeCloseTo(11.4, 1);
-    expect(current.getValueOn(utc(2021, 0))).toBeCloseTo(235570, 0);
+    // 235,570 under the old solver's 0.01% tolerance; the exact rate gives 235,576.
+    expect(current.getValueOn(utc(2021, 0))).toBeCloseTo(235576, 0);
   });
 });
 
@@ -510,5 +511,70 @@ describe('a maturity-based policy valued on an earlier date', () => {
       const on = new Date(Date.UTC(year, 5, 2));
       expect(policy.getValueOn(on)).toBeGreaterThanOrEqual(policy.getTotalInvestedAmount(on));
     }
+  });
+});
+
+/**
+ * Today's worth is what was recorded, plus money added since — never a figure
+ * re-derived through the IRR. Growing a value through the IRR moved every
+ * August valuation forward by months of assumed growth, and when the solver hit
+ * its old ±100% cap a price read in pence instead of pounds showed as a
+ * believable +100% rather than an obviously wrong number.
+ */
+describe('a market-based asset valued on or after its valuation date', () => {
+  it('is worth exactly the recorded value, not that value grown to today', () => {
+    const asset = new Asset({
+      ...BASE,
+      manualValue: 1500,
+      manualValueUpdatedAt: daysAgo(100),
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(800))],
+      sips: [],
+    });
+
+    expect(asset.getValue()).toBe(1500);
+  });
+
+  it('adds money put in after the valuation at face value', () => {
+    const asset = new Asset({
+      ...BASE,
+      manualValue: 1500,
+      manualValueUpdatedAt: daysAgo(100),
+      investments: [
+        tx(InvestmentType.BUY, 0, 1000, daysAgo(800)),
+        tx(InvestmentType.BUY, 0, 200, daysAgo(50)),
+      ],
+      sips: [],
+    });
+
+    expect(asset.getValue()).toBe(1700);
+    // A date between the valuation and the later deposit has only the value.
+    expect(asset.getValueOn(daysAgo(60))).toBe(1500);
+  });
+
+  it('prices every unit held at the per-unit script value, including units bought since', () => {
+    const asset = new Asset({
+      ...BASE,
+      scriptValue: 250,
+      scriptValueUpdatedAt: daysAgo(10),
+      investments: [
+        tx(InvestmentType.BUY, 10, 2000, daysAgo(400)),
+        tx(InvestmentType.BUY, 2, 480, daysAgo(5)),
+      ],
+      sips: [],
+    });
+
+    expect(asset.getValue()).toBe(3000);
+  });
+
+  it('shows an implausible price as it is, not as a capped +100%', () => {
+    const asset = new Asset({
+      ...BASE,
+      scriptValue: 10_940,
+      scriptValueUpdatedAt: daysAgo(0),
+      investments: [tx(InvestmentType.BUY, 38, 3800, daysAgo(100))],
+      sips: [],
+    });
+
+    expect(asset.getValue()).toBe(10_940 * 38);
   });
 });
