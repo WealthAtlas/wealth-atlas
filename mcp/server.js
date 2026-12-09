@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
+import { getFund, searchFunds } from './funds.js';
 import { backupBeforeApply, createRelay } from './relay.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -106,6 +107,28 @@ server.registerTool(
     annotations: readOnly,
   },
   async input => text(await relay.call('preview', input))
+);
+
+server.registerTool(
+  'search_funds',
+  {
+    description:
+      'Find Indian mutual fund schemes by name (mfapi.in). Returns schemeCode and schemeName; pick the Direct or Regular, Growth or IDCW plan the user holds.',
+    inputSchema: z.object({ query: z.string().min(2).describe('e.g. "parag parikh flexi"') }),
+    annotations: readOnly,
+  },
+  async ({ query }) => text(await searchFunds(query))
+);
+
+server.registerTool(
+  'get_fund',
+  {
+    description:
+      'One mutual fund scheme from AMFI NAVs (mfapi.in): category, fund house, latest NAV and its date, trailing returns (6m and 1y absolute, longer ones CAGR, in percent) and max drawdown over 5 years. No expense ratio, AUM, holdings or manager: search the web for those.',
+    inputSchema: z.object({ schemeCode: z.number().int().positive() }),
+    annotations: readOnly,
+  },
+  async ({ schemeCode }) => text(await getFund(schemeCode))
 );
 
 const apply = backupBeforeApply(relay, backup => {

@@ -17,6 +17,12 @@ The tab must stay open. Only one tab and one Claude session at a time.
 `preview_changes` writes nothing; `apply_changes` writes. Claude Code's permission mode decides
 whether you are prompted. Allow-list `apply_changes` only if you want writes without a prompt.
 
+## Fund data
+
+`search_funds` and `get_fund` read Indian mutual fund NAVs from [mfapi.in](https://www.mfapi.in/)
+(free, no key) and need no app tab. `get_fund` reports trailing returns and 5-year max drawdown;
+expense ratio, AUM and holdings are not in that data.
+
 ## Undo
 
 Before the first write to each newly connected tab the server saves a full backup to `mcp/backups/` (plaintext;
