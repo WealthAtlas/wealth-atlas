@@ -142,6 +142,18 @@ export class Asset implements IAsset {
     return soldOutToZero(this.getTotalQty(undefined, false));
   }
 
+  /**
+   * The script value is in effect and no units are recorded, so it is counted as one unit. Right
+   * for a script returning the whole position, wrong for a per-unit price: the page says so.
+   */
+  public isValuedAsOneUnit(): boolean {
+    return (
+      this.valueModel === ValueModel.MARKET_BASED &&
+      this.isScriptValueCurrent() &&
+      !this.tracksQuantity()
+    );
+  }
+
   private tracksQuantity(): boolean {
     return this.investments.some(transaction => (transaction.quantity ?? 0) !== 0);
   }

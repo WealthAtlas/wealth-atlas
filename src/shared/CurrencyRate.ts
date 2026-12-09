@@ -77,3 +77,16 @@ export class CurrencyRate implements ICurrencyRate {
     return new Date().getTime() - this.scriptUpdatedAt.getTime() > ONE_DAY_MS;
   }
 }
+
+/**
+ * A rate script needing no key: the ECB's daily reference rate via frankfurter.dev, which covers
+ * about 30 major currencies (INR, GBP, USD, EUR among them). Only today's rate is kept.
+ */
+export function liveRateScript(code: Currency, base: Currency): string {
+  return `// Daily ECB reference rate: ${base} per ${code}, from frankfurter.dev (no key needed).
+exports.getValue = async function () {
+  const response = await fetch('https://api.frankfurter.dev/v1/latest?base=${code}&symbols=${base}');
+  const data = await response.json();
+  return data.rates['${base}'];
+};`;
+}

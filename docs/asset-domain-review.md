@@ -96,6 +96,8 @@ This is the "other way" to handle FX without history: only today's rate matters 
 - **Change:** ship a ready rate script (a free, keyless source such as frankfurter.app) as the
   default for every non-base currency, with one-click setup in Settings. Show "rates as of …" next
   to net worth and warn when older than a week. No row shape change.
+- **Done:** Settings → Currencies → "Use live rates" gives every currency without a script the
+  keyless Frankfurter (ECB) script; it covers about 30 currencies, INR, GBP, USD and EUR among them.
 
 ---
 
@@ -203,10 +205,10 @@ an unused 8% rate), so this is low in P1.
 
 | # | Item | Size | Row shape |
 |---|---|---|---|
-| 1 | Value = recorded value; honest IRR solver | M | – |
-| 2 | Pence fix in the LSE template | XS | – |
-| 3 | One-unit warning | XS | – |
-| 4 | Auto exchange rates + "as of" | S | – |
+| 1 | ✓ Value = recorded value; honest IRR solver | M | – |
+| 2 | ✓ Pence fix in the LSE template | XS | – |
+| 3 | ✓ One-unit warning | XS | – |
+| 4 | ✓ Auto exchange rates + "as of" | S | – |
 | 6 | Value age + young-return label | S | – |
 | 7 | INR line on foreign rows, % of net worth | S | – |
 | 5 | Asset class + allocation on it | M | ⚠ |

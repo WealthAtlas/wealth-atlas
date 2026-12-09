@@ -578,3 +578,35 @@ describe('a market-based asset valued on or after its valuation date', () => {
     expect(asset.getValue()).toBe(10_940 * 38);
   });
 });
+
+describe('an asset whose script value is taken as one unit', () => {
+  const scripted = (quantity: number) =>
+    new Asset({
+      ...BASE,
+      scriptValue: 250,
+      scriptValueUpdatedAt: daysAgo(10),
+      investments: [tx(InvestmentType.BUY, quantity, 2000, daysAgo(400))],
+      sips: [],
+    });
+
+  it('is flagged when no units are recorded, since a per-unit price would be one unit', () => {
+    expect(scripted(0).isValuedAsOneUnit()).toBe(true);
+  });
+
+  it('is not flagged once units are recorded', () => {
+    expect(scripted(8).isValuedAsOneUnit()).toBe(false);
+  });
+
+  it('is not flagged when a later hand-entered value is in effect', () => {
+    const asset = new Asset({
+      ...BASE,
+      scriptValue: 250,
+      scriptValueUpdatedAt: daysAgo(10),
+      manualValue: 3000,
+      manualValueUpdatedAt: daysAgo(2),
+      investments: [tx(InvestmentType.BUY, 0, 2000, daysAgo(400))],
+      sips: [],
+    });
+    expect(asset.isValuedAsOneUnit()).toBe(false);
+  });
+});

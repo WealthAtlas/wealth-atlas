@@ -19,7 +19,8 @@ import { useNotification } from './NotificationContext';
 export function CurrencyProvider({ children }: { children: ReactNode }) {
   const { notify } = useNotification();
   const [state, setState] = useState<
-    { converter: CurrencyConverter; currencies: Currency[] } | undefined
+    | { converter: CurrencyConverter; currencies: Currency[]; ratesAsOf: Date | undefined }
+    | undefined
   >();
 
   const load = useCallback(async (): Promise<void> => {
@@ -59,6 +60,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
           current ?? {
             converter: new CurrencyConverter(DEFAULT_BASE_CURRENCY, new Map()),
             currencies: [...DEFAULT_CURRENCIES],
+            ratesAsOf: undefined,
           }
       );
     });
@@ -74,6 +76,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         ? {
             converter: state.converter,
             currencies: state.currencies,
+            ratesAsOf: state.ratesAsOf,
             baseCurrency: state.converter.getBaseCurrency(),
             reload,
           }

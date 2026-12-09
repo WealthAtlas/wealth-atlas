@@ -33,6 +33,8 @@ export interface CurrencySettingsViewProps {
   onConfigChange: (config: string) => void;
   onSaveConfig: () => void;
   onRevertConfig: () => void;
+  /** Gives every currency without a rate script the keyless daily one. */
+  onUseLiveRates: () => void;
 }
 
 export function CurrencySettingsView({
@@ -46,6 +48,7 @@ export function CurrencySettingsView({
   onConfigChange,
   onSaveConfig,
   onRevertConfig,
+  onUseLiveRates,
 }: CurrencySettingsViewProps) {
   const [pendingBaseCurrency, setPendingBaseCurrency] = useState<Currency | undefined>();
 
@@ -129,7 +132,15 @@ export function CurrencySettingsView({
           <Button onClick={onRevertConfig} disabled={!isDirty || isSaving}>
             Revert
           </Button>
+          <Button onClick={onUseLiveRates} disabled={isDirty || isSaving} sx={{ ml: 'auto' }}>
+            Use live rates
+          </Button>
         </Stack>
+        <Typography variant="body2" color="text.secondary">
+          <strong>Use live rates</strong> gives every currency without a script one that fetches the
+          day&apos;s European Central Bank rate (no key needed; about 30 major currencies, INR among
+          them). Only today&apos;s rate is kept.
+        </Typography>
 
         <Alert severity="info" variant="outlined">
           A currency with no rate contributes zero to every total, and the pages that aggregate say

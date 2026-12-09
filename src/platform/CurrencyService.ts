@@ -4,7 +4,7 @@ import { SettingsRepository } from './SettingsRepository';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { CurrencyConfig } from '@/shared/CurrencyConfig';
-import { CurrencyRate } from '@/shared/CurrencyRate';
+import { CurrencyRate, liveRateScript } from '@/shared/CurrencyRate';
 import { ISettings, normaliseCurrencies } from '@/shared/Settings';
 import { Logger } from '@/shared/Logger';
 import { executeValueScript, recentlyFailed } from './ScriptExecutor';
@@ -32,14 +32,49 @@ export class CurrencyService {
   public async getCurrencyState(): Promise<{
     converter: CurrencyConverter;
     currencies: Currency[];
+    /** When the oldest rate in use was set: one stale rate makes every total that much stale. */
+    ratesAsOf: Date | undefined;
   }> {
     const settings = await this.settingsRepository.get();
     const rates = await this.getRates();
+    const stamps = rates
+      .filter(rate => rate.code !== settings.baseCurrency)
+      .map(rate => rate.getUpdatedAt())
+      .filter(stamp => stamp !== undefined);
 
     return {
       converter: this.buildConverter(settings.baseCurrency, rates),
       currencies: normaliseCurrencies(settings.currencies, settings.baseCurrency),
+      ratesAsOf: stamps.length ? new Date(Math.min(...stamps.map(Number))) : undefined,
     };
+  }
+
+  /**
+   * Gives every configured currency without a rate script the keyless daily one and runs it.
+   * A script the user wrote is kept, and so is a hand-entered rate: it wins again if edited later.
+   * Returns the codes whose script still has no rate from the last day, since a run never throws.
+   */
+  public async useLiveRates(): Promise<Currency[]> {
+    const settings = await this.settingsRepository.get();
+    const rates = await this.getRates();
+    const currencies = normaliseCurrencies(settings.currencies, settings.baseCurrency);
+    await this.saveConfig({
+      currencies,
+      rates: currencies
+        .filter(code => code !== settings.baseCurrency)
+        .map(code => {
+          const rate = rates.find(candidate => candidate.code === code);
+          return {
+            code,
+            perUnitInBase: rate?.manualPerUnitInBase,
+            script: rate?.script ?? liveRateScript(code, settings.baseCurrency),
+          };
+        }),
+    });
+    await this.updateRates();
+    return (await this.getRates())
+      .filter(rate => rate.needsScriptExecution())
+      .map(rate => rate.code);
   }
 
   /**

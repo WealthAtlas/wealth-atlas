@@ -46,6 +46,25 @@ export function CurrencySettingsContainer() {
     }
   }, [parsed.config, currencyService, reload, notify]);
 
+  const handleUseLiveRates = useCallback(async () => {
+    setIsSaving(true);
+    try {
+      const failed = await currencyService.useLiveRates();
+      await reload();
+      if (failed.length === 0) notify('Rates now refresh daily from the ECB', 'success');
+      else
+        notify(
+          `Could not fetch a live rate for ${failed.join(', ')}; their old rate stays in use`,
+          'warning'
+        );
+    } catch (error) {
+      Logger.error('Failed to switch to live rates:', error);
+      notify('Could not switch to live rates', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [currencyService, reload, notify]);
+
   const handleBaseCurrencyChange = useCallback(
     async (currency: Currency) => {
       setIsSaving(true);
@@ -75,6 +94,7 @@ export function CurrencySettingsContainer() {
       onConfigChange={setDraft}
       onSaveConfig={handleSaveConfig}
       onRevertConfig={revert}
+      onUseLiveRates={handleUseLiveRates}
     />
   );
 }

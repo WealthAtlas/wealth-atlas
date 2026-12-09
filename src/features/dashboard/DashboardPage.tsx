@@ -22,11 +22,14 @@ import { BarChart, ChartsReferenceLine, LineChart, PieChart } from '@mui/x-chart
 import { ReactNode } from 'react';
 import { Dashboard, UPCOMING_DAYS } from './DashboardService';
 import { UIUtils } from '@/ui/UIUtils';
+import { daysBetween } from '@/shared/DateUtils';
 import { GoalStatusChip } from '@/features/wealth';
 
 export interface DashboardPageProps {
   /** Undefined until the first load settles. */
   dashboard: Dashboard | undefined;
+  /** When the oldest exchange rate behind the totals was set. */
+  ratesAsOf: Date | undefined;
   isLoading: boolean;
   onRefresh: () => void;
   onOpen: (path: string) => void;
@@ -69,7 +72,39 @@ function Figure({ label, value, color }: { label: string; value: ReactNode; colo
   );
 }
 
-export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: DashboardPageProps) {
+/** Rates older than this make every converted total suspect. */
+const STALE_RATE_DAYS = 7;
+
+function RatesAsOf({ date, onOpen }: { date: Date; onOpen: (path: string) => void }) {
+  const stale = daysBetween(date, new Date()) > STALE_RATE_DAYS;
+  const when = UIUtils.formatDate(date);
+  return (
+    <Typography
+      variant="body2"
+      color={stale ? 'warning.main' : 'text.secondary'}
+      sx={{ mt: -1.5, mb: 2 }}
+    >
+      Exchange rates as of {when}
+      {stale && (
+        <>
+          {' '}
+          — over a week old.{' '}
+          <Link component="button" onClick={() => onOpen('/settings/currency')}>
+            Update them
+          </Link>
+        </>
+      )}
+    </Typography>
+  );
+}
+
+export function DashboardPage({
+  dashboard,
+  ratesAsOf,
+  isLoading,
+  onRefresh,
+  onOpen,
+}: DashboardPageProps) {
   const theme = useTheme();
   const seriesColors = chartColors(theme);
 
@@ -144,6 +179,7 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
           <Typography variant="h3" component="p" fontWeight={700} sx={{ mb: 2 }}>
             {money(metrics.totalWealth)}
           </Typography>
+          {ratesAsOf && <RatesAsOf date={ratesAsOf} onOpen={onOpen} />}
           {metrics.totalReceivedAmount > 0 && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: -1.5, mb: 2 }}>
               {short(metrics.selfBuiltWealth)} built by you · {short(metrics.totalReceivedAmount)}{' '}

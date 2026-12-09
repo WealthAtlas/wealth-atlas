@@ -6,7 +6,7 @@ import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 
 export function DashboardContainer() {
-  const { converter } = useCurrency();
+  const { converter, ratesAsOf } = useCurrency();
   const navigate = useNavigate();
   const dashboardService = useMemo(() => new DashboardService(), []);
   const [dashboard, reload, isLoading] = useLoaded<Dashboard | undefined>(
@@ -18,6 +18,7 @@ export function DashboardContainer() {
   return (
     <DashboardPage
       dashboard={dashboard}
+      ratesAsOf={ratesAsOf}
       isLoading={isLoading}
       onRefresh={() => void reload()}
       onOpen={navigate}

@@ -12,6 +12,7 @@ import { VALUE_MODEL_LABELS } from './ValueModel';
 import { formatFrequency } from '@/shared/Frequency';
 import { Delete, Edit, Schedule } from '@mui/icons-material';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -151,6 +152,13 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       }
     >
       <StatRow stats={stats} />
+
+      {asset.isValuedAsOneUnit() && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          The price script&apos;s value is counted as one unit, because no transaction records
+          units. If the script returns a per-unit price, add the units to your transactions.
+        </Alert>
+      )}
 
       {hasFacts && (
         <Card sx={{ mb: 3 }}>

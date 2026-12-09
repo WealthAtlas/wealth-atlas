@@ -9,6 +9,8 @@ export interface CurrencyContextValue {
   converter: CurrencyConverter;
   /** The codes the user has configured; what every currency picker offers. */
   currencies: Currency[];
+  /** When the oldest exchange rate in use was set; undefined when no rate is set. */
+  ratesAsOf: Date | undefined;
   /** Re-reads the base currency and rates; call after editing them in Settings. */
   reload: () => Promise<void>;
 }
