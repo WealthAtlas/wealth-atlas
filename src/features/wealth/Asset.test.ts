@@ -40,16 +40,6 @@ function assetWith(investments: Investment[]): Asset {
 }
 
 describe('Asset buy/sell aggregation', () => {
-  it('adds buys and subtracts sells from the invested amount', () => {
-    const asset = assetWith([
-      tx(InvestmentType.BUY, 10, 1000, daysAgo(60)),
-      tx(InvestmentType.BUY, 5, 600, daysAgo(45)),
-      tx(InvestmentType.SELL, 4, 500, daysAgo(30)),
-    ]);
-
-    expect(asset.getTotalInvestedAmount()).toBe(1100);
-  });
-
   it('adds buys and subtracts sells from the total quantity', () => {
     const asset = assetWith([
       tx(InvestmentType.BUY, 10, 1000, daysAgo(60)),
@@ -608,5 +598,108 @@ describe('an asset whose script value is taken as one unit', () => {
       sips: [],
     });
     expect(asset.isValuedAsOneUnit()).toBe(false);
+  });
+});
+
+describe('Invested is the cost of what is still held (average cost)', () => {
+  const withValue = (investments: Investment[], manualValue: number) =>
+    new Asset({ ...BASE, manualValue, manualValueUpdatedAt: new Date(), investments, sips: [] });
+
+  it('removes the average cost of the units sold, not the proceeds', () => {
+    const asset = assetWith([
+      tx(InvestmentType.BUY, 10, 1000, daysAgo(60)),
+      tx(InvestmentType.BUY, 5, 600, daysAgo(45)),
+      tx(InvestmentType.SELL, 4, 500, daysAgo(30)),
+    ]);
+
+    // 1600 for 15 units; 4 sold at 106.67 each.
+    expect(asset.getTotalInvestedAmount()).toBeCloseTo((1600 * 11) / 15, 9);
+    expect(asset.getRealisedGain()).toBeCloseTo(500 - (1600 * 4) / 15, 9);
+    expect(asset.getAverageCost()).toBeCloseTo(1600 / 15, 9);
+  });
+
+  it('takes the average cost as it stood on the day of each sell', () => {
+    const asset = assetWith([
+      tx(InvestmentType.BUY, 10, 1000, daysAgo(60)),
+      tx(InvestmentType.SELL, 5, 800, daysAgo(40)),
+      tx(InvestmentType.BUY, 5, 1000, daysAgo(20)),
+    ]);
+
+    expect(asset.getTotalInvestedAmount()).toBeCloseTo(1500, 9);
+    expect(asset.getRealisedGain()).toBeCloseTo(300, 9);
+    expect(asset.getAverageCost()).toBeCloseTo(150, 9);
+  });
+
+  it('measures Gain and Return % on what is held, apart from the realised gain', () => {
+    const asset = withValue(
+      [tx(InvestmentType.BUY, 10, 1000, daysAgo(60)), tx(InvestmentType.SELL, 5, 800, daysAgo(30))],
+      700
+    );
+
+    expect(asset.getProfitLoss()).toBeCloseTo(200, 9);
+    expect(asset.getReturnPercent()).toBeCloseTo(40, 9);
+    expect(asset.getRealisedGain()).toBeCloseTo(300, 9);
+  });
+
+  it('sells received units at the pool average, keeping received out of invested', () => {
+    // 100 units received at 6,00,000 and 10 bought at 65,000; half the 110 sold for 4,40,000.
+    const asset = withValue(
+      [
+        tx(InvestmentType.RECEIVED, 100, 600_000, daysAgo(800)),
+        tx(InvestmentType.BUY, 10, 65_000, daysAgo(200)),
+        tx(InvestmentType.SELL, 55, 440_000, daysAgo(10)),
+      ],
+      400_000
+    );
+
+    expect(asset.getTotalInvestedAmount()).toBeCloseTo(32_500, 6);
+    expect(asset.getTotalReceivedAmount()).toBeCloseTo(300_000, 6);
+    expect(asset.getRealisedGain()).toBeCloseTo(440_000 - 332_500, 6);
+    expect(asset.getProfitLoss()).toBeCloseTo(400_000 - 332_500, 6);
+  });
+
+  it('gives the cost held as of a date', () => {
+    const asset = assetWith([
+      tx(InvestmentType.BUY, 10, 1000, daysAgo(60)),
+      tx(InvestmentType.SELL, 4, 500, daysAgo(5)),
+      tx(InvestmentType.BUY, 10, 2000, daysAgo(2)),
+    ]);
+
+    expect(asset.getTotalInvestedAmount(daysAgo(30))).toBe(1000);
+    expect(asset.getTotalInvestedAmount(daysAgo(3))).toBeCloseTo(600, 9);
+    expect(asset.getTotalInvestedAmount()).toBeCloseTo(2600, 9);
+  });
+
+  it('leaves nothing invested once fractional units are sold in full', () => {
+    const asset = assetWith([
+      tx(InvestmentType.BUY, 0.1, 100, daysAgo(400)),
+      tx(InvestmentType.BUY, 0.1, 100, daysAgo(300)),
+      tx(InvestmentType.BUY, 0.1, 100, daysAgo(200)),
+      tx(InvestmentType.SELL, 0.3, 450, daysAgo(30)),
+    ]);
+
+    expect(asset.getTotalInvestedAmount()).toBe(0);
+    expect(asset.getRealisedGain()).toBeCloseTo(150, 9);
+    expect(asset.getAverageCost()).toBeUndefined();
+  });
+
+  it('reports no realised gain before any sell', () => {
+    expect(assetWith([tx(InvestmentType.BUY, 10, 1000)]).getRealisedGain()).toBe(0);
+  });
+
+  it('without units, subtracts sell proceeds but never below zero, and has no realised gain', () => {
+    const partly = assetWith([
+      tx(InvestmentType.BUY, 0, 1000, daysAgo(60)),
+      tx(InvestmentType.SELL, 0, 400, daysAgo(30)),
+    ]);
+    const atProfit = assetWith([
+      tx(InvestmentType.BUY, 0, 1000, daysAgo(60)),
+      tx(InvestmentType.SELL, 0, 1500, daysAgo(30)),
+    ]);
+
+    expect(partly.getTotalInvestedAmount()).toBe(600);
+    expect(atProfit.getTotalInvestedAmount()).toBe(0);
+    expect(partly.getRealisedGain()).toBeUndefined();
+    expect(partly.getAverageCost()).toBeUndefined();
   });
 });

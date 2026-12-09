@@ -13,6 +13,9 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 - `Investment.totalAmount`, `quantity`: always positive; the direction is `type` (BUY/SELL).
 - `RECEIVED` (gift, inheritance) is money in at its value that day: it counts for IRR, value, the
   timeline and portfolio XIRR, but never as Invested; gain is measured from invested + received.
+- Invested (and received) is the cost of what is **still held**: with units recorded, a sell
+  removes the average cost of the units sold and `getRealisedGain` keeps the rest; without units,
+  buys − sells floored at 0. Gain and Return % are unrealised, on what is held.
 
 ## Assets — three value models (`ValueModel`)
 

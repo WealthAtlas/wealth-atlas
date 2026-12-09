@@ -207,9 +207,7 @@ export function computeTimelineData(
   //
   // The amount is signed (`getSignedAmount`), not `getTotalAmount`: totals are
   // stored positive and the direction lives in `type`, so summing the raw totals
-  // makes a sell *add* to the money put in. The line is net capital in — invested
-  // plus received (gifts, inheritance), so the value line does not jump on the
-  // day something is received — and a sell reduces it.
+  // makes a sell *add* to the money put in.
   const monthlyInvested = new Map<string, number>();
 
   assets.forEach(asset => {
@@ -224,7 +222,6 @@ export function computeTimelineData(
   const first = [...monthlyInvested.keys()].sort()[0];
   if (!first) return timelineData;
 
-  let cumulativeInvested = 0;
   for (
     let start = new Date(`${first}-01T00:00:00Z`);
     start <= today;
@@ -233,7 +230,18 @@ export function computeTimelineData(
     const monthEnd = addUtcDays(addUtcMonths(start, 1), -1);
     const date = monthEnd < today ? monthEnd : today;
     const investedAmount = monthlyInvested.get(monthKey(start)) ?? 0;
-    cumulativeInvested += investedAmount;
+    // The line is the cost of what was held on `date`, the same figure as Invested
+    // (plus received, so the value line does not jump on the day something is
+    // received): a sell removes the cost of the units sold, not its proceeds.
+    const cumulativeInvested = assets.reduce(
+      (total, asset) =>
+        total +
+        converter.toBase(
+          asset.getTotalInvestedAmount(date) + asset.getTotalReceivedAmount(date),
+          asset.currency
+        ),
+      0
+    );
     const assetValue = calculateAssetValueAtDate(assets, date, converter);
     timelineData.push({
       date,
