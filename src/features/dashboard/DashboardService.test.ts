@@ -192,6 +192,49 @@ describe('computeAssetCategoryData', () => {
   });
 });
 
+describe('received (gifted or inherited) holdings', () => {
+  const inherited = () =>
+    new Asset({
+      ...ASSET,
+      manualValue: 900,
+      manualValueUpdatedAt: new Date(),
+      investments: [
+        new Investment({
+          id: undefined,
+          assetId: 1,
+          type: InvestmentType.RECEIVED,
+          quantity: undefined,
+          totalAmount: 600,
+          date: daysAgo(400),
+        }),
+        new Investment({
+          id: undefined,
+          assetId: 1,
+          type: InvestmentType.BUY,
+          quantity: undefined,
+          totalAmount: 100,
+          date: daysAgo(20),
+        }),
+      ],
+      sips: [],
+    });
+
+  it('keeps it out of invested, measures the gain from both, and nets it out of what was built', () => {
+    const metrics = computeDashboardMetrics([inherited()], [], converter({}));
+    const value = metrics.totalAssetValue;
+
+    expect(metrics.totalInvestedAmount).toBe(100);
+    expect(metrics.totalReceivedAmount).toBe(600);
+    expect(metrics.totalProfitLoss).toBeCloseTo(value - 700, 6);
+    expect(metrics.selfBuiltWealth).toBeCloseTo(value - 600, 6);
+  });
+
+  it('is not a month of investing', () => {
+    const months = computeMonthlyInvestmentData([inherited()], converter({}));
+    expect(months.reduce((sum, month) => sum + month.amount, 0)).toBe(100);
+  });
+});
+
 describe('computeMonthlyInvestmentData', () => {
   it('converts each investment through its own asset currency', () => {
     const date = daysAgo(20);

@@ -88,11 +88,25 @@ export class Asset implements IAsset {
   // Business methods to compute portfolio metrics.
   // Sells are subtracted: amounts and quantities are stored positive and the
   // direction comes from InvestmentType (see Investment.getSignedAmount).
+  // Received (gifted, inherited) is not the user's money, so it is kept out of
+  // Invested; it still counts as money in for the IRR, value and timeline.
   public getTotalInvestedAmount(till?: Date, includeFuture: boolean = false): number {
     const investments = this.getInvestments(till ?? new Date(), includeFuture);
     return investments
-      .filter(tx => (till ? tx.date <= till : true))
+      .filter(tx => !tx.isReceived() && (till ? tx.date <= till : true))
       .reduce((total, transaction) => total + transaction.getSignedAmount(), 0);
+  }
+
+  /** What was gifted or inherited into this holding, at its value on the day it came. */
+  public getTotalReceivedAmount(): number {
+    return this.getInvestments(new Date(), false)
+      .filter(tx => tx.isReceived())
+      .reduce((total, tx) => total + tx.totalAmount, 0);
+  }
+
+  /** Invested plus received: what the holding's gain is measured from. */
+  private getCostBasis(): number {
+    return this.getTotalInvestedAmount() + this.getTotalReceivedAmount();
   }
 
   public getTotalQty(till?: Date, includeFuture: boolean = false): number {
@@ -129,16 +143,16 @@ export class Asset implements IAsset {
 
   public getProfitLoss(): number | undefined {
     const value = this.getValue();
-    return value === undefined ? undefined : value - this.getTotalInvestedAmount();
+    return value === undefined ? undefined : value - this.getCostBasis();
   }
 
   public getValue(): number | undefined {
     return this.getValueOn(new Date());
   }
 
-  /** The gain as a percent of the net amount invested; undefined with no value or nothing in. */
+  /** The gain as a percent of invested plus received; undefined with no value or nothing in. */
   public getReturnPercent(): number | undefined {
-    const invested = this.getTotalInvestedAmount();
+    const invested = this.getCostBasis();
     const profitLoss = this.getProfitLoss();
     if (profitLoss === undefined || invested <= 0) return undefined;
     return (profitLoss / invested) * 100;

@@ -364,8 +364,47 @@ describe('Asset detail figures', () => {
         tx(InvestmentType.BUY, 1, 100),
         tx(InvestmentType.BUY, 1, 50),
         tx(InvestmentType.SELL, 1, 70),
+        tx(InvestmentType.RECEIVED, 1, 40),
       ])
-    ).toEqual({ buys: 2, sells: 1, bought: 150, sold: 70 });
+    ).toEqual({ buys: 2, sells: 1, receipts: 1, bought: 150, sold: 70, received: 40 });
+  });
+});
+
+describe('Asset received (gifted or inherited)', () => {
+  // 100 g of inherited gold worth 6,00,000 then, 10 g bought later; worth 8,00,000 now.
+  const gold = () =>
+    new Asset({
+      ...BASE,
+      manualValue: 800_000,
+      manualValueUpdatedAt: new Date(),
+      investments: [
+        tx(InvestmentType.RECEIVED, 100, 600_000, daysAgo(800)),
+        tx(InvestmentType.BUY, 10, 65_000, daysAgo(200)),
+      ],
+      sips: [],
+    });
+
+  it('keeps received out of invested and reports it apart', () => {
+    expect(gold().getTotalInvestedAmount()).toBe(65_000);
+    expect(gold().getTotalReceivedAmount()).toBe(600_000);
+  });
+
+  it('measures the gain from invested plus received, not from invested alone', () => {
+    const asset = gold();
+    const gain = asset.getValue()! - 665_000;
+    expect(asset.getProfitLoss()).toBeCloseTo(gain, 6);
+    expect(asset.getReturnPercent()).toBeCloseTo((gain / 665_000) * 100, 6);
+  });
+
+  it('counts the received units as held', () => {
+    expect(gold().getCurrentHoldings()).toBe(110);
+  });
+
+  it('is worth nothing before it was received, and grows at a sane IRR', () => {
+    expect(gold().getValueOn(daysAgo(900))).toBe(0);
+    const irr = gold().getIRR()!;
+    expect(irr).toBeGreaterThan(5);
+    expect(irr).toBeLessThan(20);
   });
 });
 

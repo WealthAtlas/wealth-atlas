@@ -2,6 +2,8 @@ import { utcDay } from '@/shared/DateUtils';
 export enum InvestmentType {
   BUY = 'buy',
   SELL = 'sell',
+  /** Gifted or inherited: money in at its value that day, but not money the user put in. */
+  RECEIVED = 'received',
 }
 
 export interface IInvestment {
@@ -41,6 +43,10 @@ export class Investment implements IInvestment {
     return this.type === InvestmentType.SELL;
   }
 
+  public isReceived(): boolean {
+    return this.type === InvestmentType.RECEIVED;
+  }
+
   /** Total value with direction applied: negative for sells. */
   public getSignedAmount(): number {
     return this.isSell() ? -this.totalAmount : this.totalAmount;
@@ -64,18 +70,31 @@ export class Investment implements IInvestment {
 export interface TransactionSummary {
   buys: number;
   sells: number;
+  receipts: number;
   /** Gross amount bought, before sells. */
   bought: number;
   /** Gross amount sold. */
   sold: number;
+  /** Value of what was gifted or inherited, on the day it came. */
+  received: number;
 }
 
 export function summariseTransactions(investments: Investment[]): TransactionSummary {
-  const summary: TransactionSummary = { buys: 0, sells: 0, bought: 0, sold: 0 };
+  const summary: TransactionSummary = {
+    buys: 0,
+    sells: 0,
+    receipts: 0,
+    bought: 0,
+    sold: 0,
+    received: 0,
+  };
   for (const investment of investments) {
     if (investment.type === InvestmentType.BUY) {
       summary.buys++;
       summary.bought += investment.totalAmount;
+    } else if (investment.isReceived()) {
+      summary.receipts++;
+      summary.received += investment.totalAmount;
     } else {
       summary.sells++;
       summary.sold += investment.totalAmount;

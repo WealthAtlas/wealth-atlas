@@ -589,6 +589,7 @@ export class BridgeService {
           {
             value: asset.getValue(),
             invested: asset.getTotalInvestedAmount(),
+            received: asset.getTotalReceivedAmount(),
             profitLoss: asset.getProfitLoss(),
             irr: asset.getIRR(),
             holdings: asset.getCurrentHoldings(),

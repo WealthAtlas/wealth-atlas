@@ -38,6 +38,14 @@ export function AssetsPage(props: AssetsPageProps) {
             label: 'Invested',
             value: UIUtils.formatCompact(metrics.totalInvested, metrics.currency),
           },
+          ...(metrics.totalReceived > 0
+            ? [
+                {
+                  label: 'Received',
+                  value: UIUtils.formatCompact(metrics.totalReceived, metrics.currency),
+                },
+              ]
+            : []),
           {
             label: 'Gain',
             color: metrics.totalProfitLoss >= 0 ? 'success.main' : 'error.main',

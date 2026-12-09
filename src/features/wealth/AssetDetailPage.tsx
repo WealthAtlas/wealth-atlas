@@ -109,6 +109,11 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
     },
     { label: 'IRR', value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year` },
   ];
+  if (summary.received > 0)
+    stats.splice(2, 0, {
+      label: 'Received',
+      value: UIUtils.formatValue(summary.received, currency),
+    });
   if (holdings !== undefined) stats.push({ label: 'Units held', value: holdings.toLocaleString() });
 
   const hasFacts =
@@ -210,15 +215,22 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                 actionLabel="Add transaction"
                 onAction={props.onAddInvestment}
               >
-                Record a buy or sell to track what this holding cost and what it returns.
+                Record a buy, sell or gift received to track what this holding cost and what it
+                returns.
               </EmptyState>
             ) : (
               <>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  {summary.buys} {summary.buys === 1 ? 'buy' : 'buys'} for{' '}
-                  {UIUtils.formatCurrency(summary.bought, currency)}
-                  {summary.sells > 0 &&
-                    ` and ${summary.sells} ${summary.sells === 1 ? 'sell' : 'sells'} for ${UIUtils.formatCurrency(summary.sold, currency)}`}
+                  {[
+                    summary.buys > 0 &&
+                      `${summary.buys} ${summary.buys === 1 ? 'buy' : 'buys'} for ${UIUtils.formatCurrency(summary.bought, currency)}`,
+                    summary.sells > 0 &&
+                      `${summary.sells} ${summary.sells === 1 ? 'sell' : 'sells'} for ${UIUtils.formatCurrency(summary.sold, currency)}`,
+                    summary.receipts > 0 &&
+                      `${UIUtils.formatCurrency(summary.received, currency)} received as gift or inheritance`,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
                   .
                 </Typography>
                 <RecordTable

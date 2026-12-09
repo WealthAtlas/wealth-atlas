@@ -34,6 +34,10 @@ export interface DashboardMetrics {
   totalAssetValue: number;
   totalLoanAmount: number;
   totalInvestedAmount: number;
+  /** Gifted or inherited, at its value on the day it came; not part of `totalInvestedAmount`. */
+  totalReceivedAmount: number;
+  /** Net worth less what was received: what the user's own money and its growth account for. */
+  selfBuiltWealth: number;
   totalProfitLoss: number;
   profitLossPercentage: number;
   /** Annualised return, percent, across every asset's cash flows: see `computePortfolioIRR`. */
@@ -121,16 +125,24 @@ export function computeDashboardMetrics(
     0
   );
 
+  const totalReceivedAmount = assets.reduce(
+    (total, asset) => total + converter.toBase(asset.getTotalReceivedAmount(), asset.currency),
+    0
+  );
+
   const totalWealth = totalAssetValue - totalLoanAmount;
-  const totalProfitLoss = totalAssetValue - totalInvestedAmount;
-  const profitLossPercentage =
-    totalInvestedAmount > 0 ? (totalProfitLoss / totalInvestedAmount) * 100 : 0;
+  const costBasis = totalInvestedAmount + totalReceivedAmount;
+  const totalProfitLoss = totalAssetValue - costBasis;
+  const profitLossPercentage = costBasis > 0 ? (totalProfitLoss / costBasis) * 100 : 0;
 
   return {
     totalWealth,
     totalAssetValue,
     totalLoanAmount,
     totalInvestedAmount,
+    totalReceivedAmount,
+    // Growth on what was received counts as built: holding it was the user's call.
+    selfBuiltWealth: totalWealth - totalReceivedAmount,
     totalProfitLoss,
     profitLossPercentage,
     portfolioIRR: computePortfolioIRR(assets, converter),
@@ -153,6 +165,8 @@ export function computeMonthlyInvestmentData(
 
   assets.forEach(asset => {
     asset.getInvestments(today, false).forEach(investment => {
+      // A gift is not a month's saving; the timeline still counts it as capital in.
+      if (investment.isReceived()) return;
       const key = monthKey(investment.date);
       // Net flow: a sell takes money out of the month, as in the timeline.
       const amount = converter.toBase(investment.getSignedAmount(), asset.currency);
@@ -193,8 +207,9 @@ export function computeTimelineData(
   //
   // The amount is signed (`getSignedAmount`), not `getTotalAmount`: totals are
   // stored positive and the direction lives in `type`, so summing the raw totals
-  // makes a sell *add* to the money put in. The line is net capital deployed —
-  // the same figure `Asset.getTotalInvestedAmount` reports — so a sell reduces it.
+  // makes a sell *add* to the money put in. The line is net capital in — invested
+  // plus received (gifts, inheritance), so the value line does not jump on the
+  // day something is received — and a sell reduces it.
   const monthlyInvested = new Map<string, number>();
 
   assets.forEach(asset => {

@@ -65,7 +65,7 @@ emi: loanId, name, amount, startDate, endDate, frequency
 payment: loanId, amount, date, description
 goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency, allocations [{assetId, percentage}]
 plan (create only; each create saves a new version and the newest is the plan): text (the whole plan, markdown), note (what changed and why)
-Values: type buy | sell. frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
+Values: type buy | sell | received (gifted or inherited, amount = its value that day; kept out of invested). frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
 Editing a schedule (sip or emi) removes the rows it generated; they are regenerated right after apply.`;
 
 const server = new McpServer({ name: 'wealth-atlas', version: '1.0.0' });

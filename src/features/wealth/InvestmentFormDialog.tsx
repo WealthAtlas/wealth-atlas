@@ -11,6 +11,7 @@ import {
   TrendingUp as BuyIcon,
   Calculate as CalculateIcon,
   CalendarToday as CalendarIcon,
+  CardGiftcard as ReceivedIcon,
   AccountBalance as InvestmentIcon,
   Timeline as QuantityIcon,
   TrendingDown as SellIcon,
@@ -77,17 +78,10 @@ export function InvestmentFormDialog({
     }
   };
 
-  const getTransactionIcon = (type: InvestmentType) => {
-    return type === InvestmentType.BUY ? (
-      <BuyIcon sx={{ color: 'success.main' }} />
-    ) : (
-      <SellIcon sx={{ color: 'error.main' }} />
-    );
-  };
-
-  const getTransactionColor = (type: InvestmentType) => {
-    return type === InvestmentType.BUY ? 'success' : 'error';
-  };
+  const type = investment.type || InvestmentType.BUY;
+  const isReceived = type === InvestmentType.RECEIVED;
+  const color = type === InvestmentType.SELL ? 'error' : isReceived ? 'info' : 'success';
+  const TypeIcon = type === InvestmentType.SELL ? SellIcon : isReceived ? ReceivedIcon : BuyIcon;
 
   const calculateUnitPrice = (): number => {
     if (investment.totalAmount > 0 && investment.quantity && investment.quantity > 0) {
@@ -105,10 +99,10 @@ export function InvestmentFormDialog({
       icon={<InvestmentIcon color="primary" />}
       tag={asset.name}
       canSubmit={isFormValid}
-      submitLabel={`${investment.type === InvestmentType.SELL ? 'Sell' : 'Buy'} ${asset.name}`}
+      submitLabel={`${type === InvestmentType.SELL ? 'Sell' : isReceived ? 'Record received' : 'Buy'} ${asset.name}`}
       // Uncoloured, so it takes the button text colour and not its background.
-      submitIcon={investment.type === InvestmentType.SELL ? <SellIcon /> : <BuyIcon />}
-      submitColor={getTransactionColor(investment.type || InvestmentType.BUY)}
+      submitIcon={<TypeIcon />}
+      submitColor={color}
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}
@@ -120,13 +114,13 @@ export function InvestmentFormDialog({
             <FormControl component="fieldset" fullWidth>
               <FormLabel component="legend" sx={{ mb: 2, fontWeight: 'bold' }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
-                  {getTransactionIcon(investment.type || InvestmentType.BUY)}
+                  <TypeIcon sx={{ color: `${color}.main` }} />
                   <Typography variant="subtitle1">Transaction Type</Typography>
                 </Stack>
               </FormLabel>
               <RadioGroup
                 row
-                value={investment.type || InvestmentType.BUY}
+                value={type}
                 onChange={e =>
                   onTransactionChange({
                     ...investment,
@@ -152,6 +146,16 @@ export function InvestmentFormDialog({
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <SellIcon sx={{ color: 'error.main', fontSize: 20 }} />
                       <Typography>Sell / Redeem</Typography>
+                    </Stack>
+                  }
+                />
+                <FormControlLabel
+                  value={InvestmentType.RECEIVED}
+                  control={<Radio color="info" />}
+                  label={
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                      <ReceivedIcon sx={{ color: 'info.main', fontSize: 20 }} />
+                      <Typography>Received (gift / inheritance)</Typography>
                     </Stack>
                   }
                 />
@@ -192,7 +196,11 @@ export function InvestmentFormDialog({
               value={investment.totalAmount}
               currency={asset.currency}
               onValueChange={totalAmount => onTransactionChange({ ...investment, totalAmount })}
-              helperText="Total amount invested (including fees)"
+              helperText={
+                isReceived
+                  ? 'Its value on the day you received it — not counted as invested'
+                  : 'Total amount invested (including fees)'
+              }
             />
             {investment.totalAmount > 0 && (
               <Typography

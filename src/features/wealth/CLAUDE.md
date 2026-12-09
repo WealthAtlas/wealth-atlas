@@ -11,6 +11,8 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 - `Goal.inflationRate`: a **fraction** (`0.06`); `GoalFormDialog` converts at the edge.
 - `Allocation.allocationPercentage`: percent of that asset's value.
 - `Investment.totalAmount`, `quantity`: always positive; the direction is `type` (BUY/SELL).
+- `RECEIVED` (gift, inheritance) is money in at its value that day: it counts for IRR, value, the
+  timeline and portfolio XIRR, but never as Invested; gain is measured from invested + received.
 
 ## Assets — three value models (`ValueModel`)
 

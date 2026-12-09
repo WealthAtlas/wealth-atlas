@@ -73,7 +73,7 @@ export function validateInvestment(investment: IInvestment): ValidationIssue[] {
     issues.push({ field: 'date', message: 'A valid date is required' });
   }
   if (!Object.values(InvestmentType).includes(investment.type)) {
-    issues.push({ field: 'type', message: 'Transaction type must be buy or sell' });
+    issues.push({ field: 'type', message: 'Transaction type must be buy, sell or received' });
   }
   if (investment.quantity !== undefined && investment.quantity < 0) {
     issues.push({

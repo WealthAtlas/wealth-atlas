@@ -21,7 +21,8 @@ export function InvestmentView({
   onEdit,
   onDelete,
 }: InvestmentViewProps) {
-  const isBuy = investment.type === InvestmentType.BUY;
+  const isSell = investment.type === InvestmentType.SELL;
+  const label = isSell ? 'Sell' : investment.isReceived() ? 'Received' : 'Buy';
   const hasUnits = investment.quantity !== undefined && investment.quantity > 0;
 
   return (
@@ -29,9 +30,9 @@ export function InvestmentView({
       <TableCell>{UIUtils.formatDate(investment.date)}</TableCell>
       <TableCell>
         <Chip
-          label={isBuy ? 'Buy' : 'Sell'}
+          label={label}
           size="small"
-          color={isBuy ? 'success' : 'error'}
+          color={isSell ? 'error' : investment.isReceived() ? 'info' : 'success'}
           variant="outlined"
         />
         {investment.sipId !== undefined && (
@@ -51,8 +52,8 @@ export function InvestmentView({
         </>
       )}
       <TableCell align="right">
-        <Typography variant="body2" fontWeight={600} color={isBuy ? 'text.primary' : 'error.main'}>
-          {isBuy ? '' : '−'}
+        <Typography variant="body2" fontWeight={600} color={isSell ? 'error.main' : 'text.primary'}>
+          {isSell ? '−' : ''}
           {UIUtils.formatCurrency(investment.totalAmount, currency)}
         </Typography>
       </TableCell>

@@ -27,6 +27,8 @@ import { executeValueScript, recentlyFailed } from '@/platform/ScriptExecutor';
 export interface AssetPortfolioTotals {
   totalValue: number;
   totalInvested: number;
+  /** Gifted or inherited, at its value on the day it came; not part of `totalInvested`. */
+  totalReceived: number;
   totalProfitLoss: number;
   totalProfitLossPercentage: number;
   currency: Currency;
@@ -46,13 +48,19 @@ export function computeAssetPortfolioTotals(
     (sum, asset) => sum + converter.toBase(asset.getTotalInvestedAmount(), asset.currency),
     0
   );
-  const totalProfitLoss = totalValue - totalInvested;
+  const totalReceived = assets.reduce(
+    (sum, asset) => sum + converter.toBase(asset.getTotalReceivedAmount(), asset.currency),
+    0
+  );
+  const costBasis = totalInvested + totalReceived;
+  const totalProfitLoss = totalValue - costBasis;
 
   return {
     totalValue,
     totalInvested,
+    totalReceived,
     totalProfitLoss,
-    totalProfitLossPercentage: totalInvested > 0 ? (totalProfitLoss / totalInvested) * 100 : 0,
+    totalProfitLossPercentage: costBasis > 0 ? (totalProfitLoss / costBasis) * 100 : 0,
     currency: converter.getBaseCurrency(),
     unratedCurrencies: converter.getUnratedCurrencies(assets.map(asset => asset.currency)),
   };

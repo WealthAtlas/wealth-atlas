@@ -144,6 +144,12 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
           <Typography variant="h3" component="p" fontWeight={700} sx={{ mb: 2 }}>
             {money(metrics.totalWealth)}
           </Typography>
+          {metrics.totalReceivedAmount > 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: -1.5, mb: 2 }}>
+              {short(metrics.selfBuiltWealth)} built by you · {short(metrics.totalReceivedAmount)}{' '}
+              received as gifts or inheritance
+            </Typography>
+          )}
           <Grid container spacing={3}>
             <Grid size={{ xs: 6, md: 3 }}>
               <Figure label="Assets" value={short(metrics.totalAssetValue)} />
@@ -401,7 +407,8 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                   series={[
                     {
                       dataKey: 'cumulativeInvested',
-                      label: 'Invested',
+                      // Received holdings are capital in too, or the value line jumps on that day.
+                      label: metrics.totalReceivedAmount > 0 ? 'Invested + received' : 'Invested',
                       color: theme.palette.primary.main,
                       showMark: false,
                       valueFormatter: value => money(value as number),
