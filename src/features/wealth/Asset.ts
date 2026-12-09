@@ -142,6 +142,15 @@ export class Asset implements IAsset {
         units += quantity;
         continue;
       }
+      if (quantity === 0) {
+        // No units on this sell (older amount-only history, or left blank): the cost of what
+        // it sold is unknown, so it lowers the cost by its proceeds and realises nothing.
+        const cost = invested + received;
+        const share = cost > 0 ? Math.min(1, tx.totalAmount / cost) : 0;
+        invested -= invested * share;
+        received -= received * share;
+        continue;
+      }
       const left = soldOutToZero(units - quantity);
       const share = left <= 0 ? 1 : quantity / units;
       realised += tx.totalAmount - (invested + received) * share;

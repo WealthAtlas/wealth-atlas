@@ -765,3 +765,26 @@ describe('Invested is the cost of what is still held (average cost)', () => {
     expect(partly.getAverageCost()).toBeUndefined();
   });
 });
+
+describe('a sell recorded without units on an asset that records units', () => {
+  const withBonusAfterAmountOnlyHistory = () =>
+    new Asset({
+      ...BASE,
+      manualValue: 900,
+      manualValueUpdatedAt: new Date(),
+      investments: [
+        tx(InvestmentType.BUY, 0, 1000, daysAgo(300)),
+        tx(InvestmentType.SELL, 0, 400, daysAgo(200)),
+        tx(InvestmentType.BUY, 10, 0, daysAgo(100)),
+      ],
+      sips: [],
+    });
+
+  it('lowers Invested by its proceeds, as when no units are recorded', () => {
+    expect(withBonusAfterAmountOnlyHistory().getTotalInvestedAmount()).toBeCloseTo(600, 6);
+  });
+
+  it('books no realised gain, since the cost of what it sold is unknown', () => {
+    expect(withBonusAfterAmountOnlyHistory().getRealisedGain()).toBeCloseTo(0, 6);
+  });
+});

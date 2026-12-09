@@ -152,6 +152,9 @@ an unused 8% rate), so this is low in P1.
 
 ## P2: worthwhile
 
+Done 2026-12-09: 11 (`Asset.getStatus`, closed hidden behind a switch), 12, 14, 15, 16 (only Fixed
+Deposit maps to Fixed income; no policy category exists), 17, 18 (`findPossibleDuplicates`).
+
 11. **Closed and matured holdings:** compute Active / Matured / Closed on read; hide Closed behind a
     toggle. No new field.
 12. **Splits and bonus units:** allow a zero-amount BUY that only adds units (validator only).
@@ -168,6 +171,10 @@ an unused 8% rate), so this is low in P1.
     surrendered today. Allow an optional manual "current value" that wins when it is newer.
 
 ## P3: polish
+
+Done 2026-12-09, with the deletes. 22 covers the SIP form's title only; the asset page still says
+"Add SIP". The market value field (9) stays a plain number field: `AmountField` reads a typed 0 as
+empty, and 0 is a real value (written off).
 
 21. SIP form submit says "Create SIP" while editing.
 22. Label SIP as "Recurring investment (SIP)".
@@ -214,12 +221,12 @@ an unused 8% rate), so this is low in P1.
 | 3 | ✓ One-unit warning | XS | – |
 | 4 | ✓ Auto exchange rates + "as of" | S | – |
 | 6 | ✓ Value age + young-return label | S | – |
-| 7 | INR line on foreign rows, % of net worth | S | – |
+| 7 | ✓ INR line on foreign rows, share of total | S | – |
 | 5 | Asset class + allocation on it | M | ⚠ |
-| 8 | Invested after sells | S | – |
-| 9, 10 | Form labels, fixed-income maturity date | XS | – |
-| 11–20 | P2 | S each | 19 ⚠ (and 5's exclude switch) |
-| 21–26, deletes | P3 | XS each | – |
+| 8 | ✓ Invested after sells | S | – |
+| 9, 10 | ✓ Form labels, fixed-income maturity date | XS | – |
+| 11–20 | P2: ✓ 11, 12, 14–18; open 13, 19, 20 | S each | 19 ⚠ (and 5's exclude switch) |
+| 21–26, deletes | ✓ P3 and deletes (except the `AssetCategory` enum, waits on 5) | XS each | – |
 
 1–4 together remove the ≈ ₹10L overstatement and the stale rates without any schema change.
 5 (and 19 if wanted) is the only version bump, alongside the bridge schema text (`mcp/server.js`)

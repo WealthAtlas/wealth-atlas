@@ -20,7 +20,11 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 
 ## Assets — three value models (`ValueModel`)
 
-`category` is a free string and does **not** pick the model.
+`Asset.getStatus(on)` is Active, Matured (fixed-income or maturity-based past `maturityDate`) or
+Closed (market-priced, every recorded unit sold, or sold with a 0 value): computed, never stored.
+
+`category` is a free string and does **not** pick the model; on a new asset it only suggests one
+(`defaultValueModel`: Fixed Deposit → Fixed income) until the user chooses.
 
 - **MARKET_BASED** — the newer of `manualValue` and `scriptValue`. A script value is a _per-unit_
   price × `getCurrentHoldings()` when the asset records quantities, else a whole-position value;
