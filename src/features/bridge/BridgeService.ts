@@ -16,7 +16,7 @@ import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
 import { DashboardService } from '@/features/dashboard';
-import { DecisionJournalService, validateDecisionEntry } from '@/features/journal';
+import { PlanService, validatePlanVersion } from '@/features/plan';
 import { ExpenseService, validateExpense } from '@/features/expense';
 import { LoanService, validateEMI, validateLoan, validatePayment } from '@/features/loan';
 
@@ -27,7 +27,7 @@ import { LoanService, validateEMI, validateLoan, validatePayment } from '@/featu
  */
 
 export type RecordKind =
-  'asset' | 'transaction' | 'sip' | 'expense' | 'loan' | 'emi' | 'payment' | 'goal' | 'decision';
+  'asset' | 'transaction' | 'sip' | 'expense' | 'loan' | 'emi' | 'payment' | 'goal' | 'plan';
 
 export interface Operation {
   op: 'create' | 'update' | 'delete';
@@ -169,19 +169,11 @@ const KINDS: Record<RecordKind, KindSpec> = {
     },
     validate: validator(validateGoal),
   },
-  decision: {
-    table: 'decisions',
+  plan: {
+    table: 'plans',
     dateField: 'createdAt',
-    fields: {
-      category: 'string',
-      action: 'string',
-      status: 'string',
-      amount: 'number',
-      currency: 'string',
-      rationale: 'string',
-    },
-    defaults: { evidence: {} },
-    validate: validator(validateDecisionEntry),
+    fields: { text: 'string', note: 'string' },
+    validate: validator(validatePlanVersion),
   },
 };
 
@@ -285,7 +277,7 @@ export class BridgeService {
   private readonly loanService = new LoanService();
   private readonly goalService = new GoalService();
   private readonly expenseService = new ExpenseService();
-  private readonly journalService = new DecisionJournalService();
+  private readonly planService = new PlanService();
   private readonly currencyService = new CurrencyService();
   private readonly dashboardService = new DashboardService();
 
@@ -311,7 +303,9 @@ export class BridgeService {
     const { converter } = await this.currencyService.getCurrencyState();
     const { metrics, categories, upcoming, overdueLoans, drift, goals, spendingThisMonth } =
       await this.dashboardService.getDashboard(converter);
+    const plan = await this.planService.current();
     return {
+      plan: plan && { text: plan.text, savedAt: plan.createdAt, note: plan.note },
       baseCurrency: metrics.currency,
       metrics,
       categories,
@@ -420,8 +414,8 @@ export class BridgeService {
     if (!['create', 'update', 'delete'].includes(op)) {
       return [{ field: 'op', message: `Unknown operation "${op}"` }];
     }
-    if (kind === 'decision' && op === 'update') {
-      return [{ field: 'op', message: 'A decision can be recorded or deleted, not edited' }];
+    if (kind === 'plan' && op !== 'create') {
+      return [{ field: 'op', message: 'A plan is changed by creating a new version' }];
     }
 
     // Single rows from here on: a batch of hundreds must not read every table each time.
@@ -473,7 +467,7 @@ export class BridgeService {
       op === 'create'
         ? { ...spec.defaults, ...values, id: undefined, createdAt: new Date() }
         : { ...current, ...values };
-    if (op === 'create' && kind !== 'goal' && kind !== 'decision') delete row.createdAt;
+    if (op === 'create' && kind !== 'goal' && kind !== 'plan') delete row.createdAt;
     // As the forms do: an edited schedule is regenerated from its start.
     if (op === 'update' && (kind === 'sip' || kind === 'emi')) row.lastGeneratedDate = undefined;
 
@@ -523,8 +517,8 @@ export class BridgeService {
         return (await this.loanService.createPayment(value)).id!;
       case 'goal':
         return (await this.goalService.createGoal(value, allocations)).id!;
-      case 'decision':
-        return (await this.journalService.record(value)).id!;
+      case 'plan':
+        return (await this.planService.save(value)).id!;
     }
   }
 
@@ -567,7 +561,7 @@ export class BridgeService {
         await this.goalService.updateGoal(row.id as number, value, allocations ?? kept);
         break;
       }
-      case 'decision':
+      case 'plan':
         break;
     }
   }
@@ -582,7 +576,7 @@ export class BridgeService {
       emi: () => this.loanService.deletePaymentSchedule(id),
       payment: () => this.loanService.deletePayment(id),
       goal: () => this.goalService.deleteGoal(id),
-      decision: () => this.journalService.delete(id),
+      plan: async () => {},
     };
     await remove[kind]();
   }

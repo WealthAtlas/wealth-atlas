@@ -2,7 +2,7 @@
 
 Wealth Atlas is a local-first React 18 PWA for personal wealth tracking (Vite, TypeScript, MUI v7,
 Dexie/IndexedDB): assets with investments and SIPs, goals, loans with EMIs and payments, expenses
-and a decision journal. One user on a phone and a laptop, synced through an encrypted blob.
+and an investment plan. One user on a phone and a laptop, synced through an encrypted blob.
 
 ## Commands
 
@@ -25,12 +25,12 @@ lint and tests do not cover: `pnpm --filter wealth-atlas-sync test`, `pnpm --fil
 - `src/platform/` — the Dexie store, table registry, sync, backup, currency and settings services.
 - `src/ui/` — shared components, providers and hooks.
 - `src/features/<x>/` — one flat folder per feature, public API in `index.ts`. Core: `expense`,
-  `loan`, `wealth`, `journal`. Aggregators: `dashboard`, `settings`, `bridge`.
+  `loan`, `wealth`, `plan`. Aggregators: `dashboard`, `settings`, `bridge`.
 - `src/app/` — the shell: `App.tsx`, router, layout.
 
 `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← features ← app. A feature is
-reached only through its `index.ts`, and core features never import one another (journal → wealth is
-the one exception). Data flows Container → Service → Repository → entity; never skip a layer.
+reached only through its `index.ts`, and core features never import one another. Data
+flows Container → Service → Repository → entity; never skip a layer.
 
 ## Rules no lint rule checks
 
@@ -65,7 +65,7 @@ Tests cover domain logic only (Vitest). No UI or repository tests, except the re
 ## Where the rest lives
 
 Each `CLAUDE.md` loads when you work in its directory; read it before changing that code.
-`src/features/CLAUDE.md` (container hooks and look), `src/features/<x>/CLAUDE.md` (journal, expense,
+`src/features/CLAUDE.md` (container hooks and look), `src/features/<x>/CLAUDE.md` (plan, expense,
 loan, wealth, bridge), `src/shared/CLAUDE.md` (dates, IRR, schedules, currency),
 `src/platform/CLAUDE.md`, `src/platform/sync/CLAUDE.md`, `src/app/CLAUDE.md` (routing, startup
 order), `sync/CLAUDE.md` (the backend). Backlog: GitHub Issues (`gh issue list`; see `FUTURE_PLANS.md`).

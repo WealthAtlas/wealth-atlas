@@ -97,15 +97,8 @@ export default tseslint.config(
   boundary('src/ui/**', ['@/features/*', '@/app/*', '../*']),
   boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
   // The core features never import one another; only the aggregators (dashboard,
-  // settings, bridge) and app combine them. The journal reads the drift from wealth.
-  boundary('src/features/{loan,wealth}/**', ['@/app/*', '@/features/*', '../*']),
-  boundary('src/features/journal/**', [
-    '@/app/*',
-    '@/features/*',
-    '!@/features/wealth',
-    '@/features/*/*',
-    '../*',
-  ]),
+  // settings, bridge) and app combine them.
+  boundary('src/features/{loan,wealth,plan}/**', ['@/app/*', '@/features/*', '../*']),
   boundary('src/app/**', ['@/features/*/*']),
   {
     // Expenses are never converted: a settled outflow restated at today's rate is a

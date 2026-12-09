@@ -1,7 +1,7 @@
 import Dexie, { Table } from 'dexie';
 import type { IAsset, IInvestment, ISIP, IAllocation, IGoal } from '@/features/wealth';
 import type { IExpense } from '@/features/expense';
-import type { IDecisionEntry } from '@/features/journal';
+import type { IPlanVersion } from '@/features/plan';
 import type { IEMI, ILoan, IPayment } from '@/features/loan';
 import { ICurrencyRate } from '@/shared/CurrencyRate';
 import { ISettings } from '@/shared/Settings';
@@ -21,7 +21,7 @@ export class WealthAtlasDB extends Dexie {
   allocations!: Table<IAllocation>;
   settings!: Table<ISettings>;
   currencyRates!: Table<ICurrencyRate>;
-  decisions!: Table<IDecisionEntry>;
+  plans!: Table<IPlanVersion>;
 
   constructor() {
     super('WealthAtlasDB');

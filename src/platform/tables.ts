@@ -10,17 +10,17 @@
  *   `currencyRates.manualUpdatedAt` / `scriptUpdatedAt` drive "is this value
  *   stale?" checks against a one-day threshold (`Asset.isScriptValueStale`), so
  *   the time of day is the content.
- * - `goals.createdAt`, `decisions.createdAt` / `reviewedAt` record when
- *   something happened rather than which day it is *for*.
+ * - `goals.createdAt` and `plans.createdAt` record when something happened
+ *   rather than which day it is *for*.
  *
  * Both lists are rehydrated from JSON (backup, snapshot); only `days` are
- * truncated. Only top-level fields are walked, so `decisions.evidence` must hold
- * no Date: a nested one would arrive from a snapshot as a string and stay one.
+ * truncated. Only top-level fields are walked, so a row must hold no nested Date:
+ * one would arrive from a snapshot as a string and stay one.
  *
  * Index only what a repository queries (`where`/`orderBy`); every index costs each write.
  * Changing a `schema` string changes the store: bump `SCHEMA_VERSION` with it.
  */
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 interface TableSpec {
   schema: string;
@@ -76,11 +76,7 @@ export const TABLES = {
     days: [],
     instants: ['manualUpdatedAt', 'scriptUpdatedAt'],
   },
-  decisions: {
-    schema: '++id, createdAt',
-    days: [],
-    instants: ['createdAt', 'reviewedAt'],
-  },
+  plans: { schema: '++id', days: [], instants: ['createdAt'] },
 } as const satisfies Record<string, TableSpec>;
 
 export type TableName = keyof typeof TABLES;
@@ -88,7 +84,7 @@ export type TableName = keyof typeof TABLES;
 export const TABLE_NAMES = Object.keys(TABLES) as TableName[];
 
 /** Tables dropped from the store; `null` in the schema makes Dexie delete them. */
-export const RETIRED_TABLES = ['memories'] as const;
+export const RETIRED_TABLES = ['memories', 'decisions'] as const;
 
 function fieldsBy(pick: (spec: TableSpec) => readonly string[]): Record<string, readonly string[]> {
   return Object.fromEntries(

@@ -8,8 +8,9 @@ import { Logger } from '@/shared/Logger';
 export interface BackupData {
   version: string;
   timestamp: string;
-  /** `settings` and `currencyRates` (2.1.0) and `decisions` (2.6.0) are absent
-   * from older files, which restore those tables empty or with defaults. */
+  /** `settings` and `currencyRates` (2.1.0) and `plans` (4.0.0) are absent from
+   * older files, which restore those tables empty or with defaults; their
+   * `decisions` (2.6.0 to 3.0.0) are ignored. */
   data: Partial<Record<TableName, unknown[]>>;
 }
 
@@ -22,7 +23,7 @@ export class BackupService {
    * removed since is one nothing reads. Only the other direction is refused —
    * see `upgradeBackupData`.
    */
-  private static readonly BACKUP_VERSION = '3.0.0';
+  private static readonly BACKUP_VERSION = '4.0.0';
 
   /**
    * Export all data from the database as a JSON string
@@ -184,7 +185,7 @@ export class BackupService {
       throw new Error(`Unrecognised backup version "${backupData.version}"`);
     }
 
-    if (majorVersion > 3) {
+    if (majorVersion > 4) {
       throw new Error(
         `Backup was created by a newer version of Wealth Atlas (${backupData.version}). ` +
           'Update this device before restoring.'

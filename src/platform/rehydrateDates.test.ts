@@ -8,46 +8,24 @@ import { rehydrateSnapshotDates, rehydrateTableDates } from './rehydrateDates';
  * asserted rather than assumed.
  */
 describe('rehydrateSnapshotDates', () => {
-  it('rehydrates the journal’s own dates', () => {
+  it('rehydrates the plan’s own dates', () => {
     const data = {
-      decisions: [
-        {
-          id: 1,
-          createdAt: '2026-03-14T00:00:00.000Z',
-          reviewedAt: '2026-08-01T00:00:00.000Z',
-          evidence: { benchmarkAsOf: '2026-03-13', benchmarkLevel: 100 },
-        },
-      ],
+      plans: [{ id: 1, createdAt: '2026-03-14T10:30:00.000Z', text: '#', note: 'x' }],
     };
 
     rehydrateSnapshotDates(data as unknown as Record<string, Record<string, unknown>[]>);
 
-    const row = data.decisions[0] as unknown as Record<string, unknown>;
+    const row = data.plans[0] as unknown as Record<string, unknown>;
     expect(row.createdAt).toBeInstanceOf(Date);
-    expect(row.reviewedAt).toBeInstanceOf(Date);
-    expect((row.createdAt as Date).toISOString()).toBe('2026-03-14T00:00:00.000Z');
-  });
-
-  it('leaves the evidence block’s provenance stamps as the strings they are', () => {
-    // Only top-level fields are walked, which is exactly why `IDecisionEvidence`
-    // holds no Date: a nested one would silently survive as a string.
-    const data = {
-      decisions: [
-        { id: 1, createdAt: '2026-03-14T00:00:00.000Z', evidence: { benchmarkAsOf: '2026-03-13' } },
-      ],
-    };
-
-    rehydrateSnapshotDates(data as unknown as Record<string, Record<string, unknown>[]>);
-
-    expect(data.decisions[0].evidence.benchmarkAsOf).toBe('2026-03-13');
+    expect((row.createdAt as Date).toISOString()).toBe('2026-03-14T10:30:00.000Z');
   });
 
   it('turns an absent or empty date into undefined rather than an Invalid Date', () => {
-    const data = { decisions: [{ id: 1, createdAt: '2026-03-14T00:00:00.000Z', reviewedAt: '' }] };
+    const data = { goals: [{ id: 1, createdAt: '' }] };
 
     rehydrateSnapshotDates(data as unknown as Record<string, Record<string, unknown>[]>);
 
-    expect((data.decisions[0] as Record<string, unknown>).reviewedAt).toBeUndefined();
+    expect((data.goals[0] as Record<string, unknown>).createdAt).toBeUndefined();
   });
 
   it('rehydrates the other tables’ dates too', () => {
@@ -77,7 +55,7 @@ describe('rehydrateTableDates', () => {
     const when = new Date('2026-03-14T00:00:00.000Z');
     const rows = [{ createdAt: when }];
 
-    rehydrateTableDates('decisions', rows);
+    rehydrateTableDates('plans', rows);
 
     expect(rows[0].createdAt).toBe(when);
   });

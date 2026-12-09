@@ -38,7 +38,7 @@ const kind = z.enum([
   'emi',
   'payment',
   'goal',
-  'decision',
+  'plan',
 ]);
 
 const operations = z
@@ -63,7 +63,7 @@ loan: name, description, principalAmount, currency, startDate
 emi: loanId, name, amount, startDate, endDate, frequency
 payment: loanId, amount, date, description
 goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency, allocations [{assetId, percentage}]
-decision (create or delete only): category, action (buy|sell|hold), status (proposed|acted|declined), amount, currency, rationale
+plan (create only; each create saves a new version and the newest is the plan): text (the whole plan, markdown), note (what changed and why)
 Values: type buy | sell. frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
 Editing a schedule (sip or emi) removes the rows it generated; they are regenerated right after apply.`;
 
@@ -75,7 +75,7 @@ server.registerTool(
   'get_overview',
   {
     description:
-      'Net worth, allocation and drift, upcoming instalments, overdue loans, goals, this month’s spending and currencies without a rate. Expenses are reported per currency and never converted.',
+      'The investment plan (markdown), net worth, allocation and drift, upcoming instalments, overdue loans, goals, this month’s spending and currencies without a rate. Expenses are reported per currency and never converted.',
     annotations: readOnly,
   },
   async () => text(await relay.call('overview'))

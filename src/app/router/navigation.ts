@@ -47,8 +47,8 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/loans', label: 'Loans', icon: CreditCard, group: 'Money', primaryOnMobile: true },
   { path: '/goals', label: 'Goals', icon: Flag, group: 'Money', primaryOnMobile: false },
   {
-    path: '/journal',
-    label: 'Decision journal',
+    path: '/plan',
+    label: 'Investment plan',
     icon: MenuBook,
     group: 'Tools',
     primaryOnMobile: false,

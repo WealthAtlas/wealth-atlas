@@ -10,7 +10,8 @@ comment beside each says why (that comment is the load-bearing part). `tables.te
 schema strings, so changing one fails until `SCHEMA_VERSION` is bumped.
 
 **A row-shape change bumps three versions:** `SCHEMA_VERSION` (`tables.ts`), `SNAPSHOT_VERSION`
-(`sync/Syncer.ts`) and `BACKUP_VERSION` (`BackupService`). None has a migration chain, by design. An
+(`sync/Syncer.ts`) and `BACKUP_VERSION` (`BackupService`; bump its *major*, the only part an
+older build compares). None has a migration chain, by design. An
 older snapshot or backup imports as it stands: a field added since reads as absent (that is what the
 entity defaults are for) and one removed since is ignored. Only a newer one is refused
 (`requireReadableSnapshot`, `upgradeBackupData`), because importing a shape this build cannot name

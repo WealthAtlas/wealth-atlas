@@ -1,6 +1,6 @@
 ---
 name: wealth-record
-description: Use when the user asks to add, correct or delete an expense, holding, transaction, SIP, loan, EMI, payment, goal or decision in Wealth Atlas.
+description: Use when the user asks to add, correct or delete an expense, holding, transaction, SIP, loan, EMI, payment, goal or the investment plan in Wealth Atlas.
 ---
 
 # Record or fix data in Wealth Atlas
@@ -11,7 +11,11 @@ Uses the `wealth-atlas` MCP tools.
 2. One clear addition or fix: you may `apply_changes` directly, then say what changed.
 3. Deletes, several records, or anything ambiguous: `preview_changes`, show old and new values and
    what a delete takes with it, ask, then `apply_changes` with the fingerprint.
-4. A standing "just do it" from the user removes the question, not the honesty: still say what
+4. The plan: `create` kind `plan` with the whole new `text` and a `note` saying what changed and
+   why. Always `preview_changes` first and show the user a diff against the current plan (from
+   `get_overview`), never just the new text. Drop what no longer holds and keep the user's wording
+   elsewhere. Old versions stay in the history; nothing edits or deletes one.
+5. A standing "just do it" from the user removes the question, not the honesty: still say what
    changed.
 
 Ask for a missing amount, date or currency; never invent one. Asset value scripts cannot be read or
