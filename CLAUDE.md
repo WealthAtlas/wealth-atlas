@@ -38,8 +38,8 @@ flows Container → Service → Repository → entity; never skip a layer.
 - Every figure is computed on read, never stored. Validation lives beside its entity, never in a
   dialog. User-visible failures go through `useNotification()`; `Logger` is for diagnostics.
   MUI components only, no custom CSS.
-- `Currency` is stored as an ISO code (`INR`). `IInvestment.totalAmount` is always positive; the
-  direction is `type`.
+- `Currency` is stored as an ISO code (`INR`). `IInvestment.totalAmount` is never negative (0 only on
+  a buy that adds units: a split or bonus); the direction is `type`.
 - A date the user enters is a UTC calendar day (`src/shared/CLAUDE.md`). Lint bans the local-time
   date methods; expenses are never converted (`src/features/expense/CLAUDE.md`, also lint).
 - Changing a persisted row shape bumps three versions; a new table is one `TABLES` entry

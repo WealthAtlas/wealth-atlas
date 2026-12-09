@@ -1,15 +1,14 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { formatAmountText } from '@/ui/AmountText';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateInvestment } from './EntityValidators';
-import { isValid } from '@/shared/ValidationIssue';
+import { isValid, issueFor } from '@/shared/ValidationIssue';
+import { parseUtcDay } from '@/shared/DateUtils';
+import { formatMoney } from '@/shared/MoneyFormat';
 import { IAsset } from './Asset';
 import { IInvestment, InvestmentType } from './Investment';
-import { getCurrencySymbol } from '@/shared/Currency';
 import {
   TrendingUp as BuyIcon,
-  Calculate as CalculateIcon,
   CalendarToday as CalendarIcon,
   CardGiftcard as ReceivedIcon,
   AccountBalance as InvestmentIcon,
@@ -17,8 +16,6 @@ import {
   TrendingDown as SellIcon,
 } from '@mui/icons-material';
 import {
-  Alert,
-  Box,
   Card,
   CardContent,
   Divider,
@@ -32,17 +29,24 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+
+/** An optional way to type the total: price per unit × units ± fees. Never stored. */
+export interface PriceEntry {
+  unitPrice: number;
+  fees: number;
+}
 
 export interface InvestmentFormDialogProps {
   open: boolean;
   title: string;
   asset: IAsset;
   investment: IInvestment;
+  priceEntry: PriceEntry;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: () => void;
   onTransactionChange: (transaction: IInvestment) => void;
+  onPriceEntryChange: (entry: PriceEntry) => void;
 }
 
 export function InvestmentFormDialog({
@@ -50,47 +54,24 @@ export function InvestmentFormDialog({
   title,
   asset,
   investment,
+  priceEntry,
   isSubmitting,
   onClose,
   onSubmit,
   onTransactionChange,
+  onPriceEntryChange,
 }: InvestmentFormDialogProps) {
-  const [formattedQuantity, setFormattedQuantity] = useState<string>('');
-
-  // Sync formatted values with investment data
-  useEffect(() => {
-    if (investment.quantity && investment.quantity > 0) {
-      setFormattedQuantity(investment.quantity.toString());
-    } else {
-      setFormattedQuantity('');
-    }
-  }, [investment.quantity]);
-
-  const handleQuantityChange = (value: string) => {
-    // Allow numbers and decimal for quantity
-    if (value === '' || /^\d*\.?\d*$/.test(value)) {
-      setFormattedQuantity(value);
-      const numericValue = parseFloat(value) || undefined;
-      onTransactionChange({
-        ...investment,
-        quantity: numericValue,
-      });
-    }
-  };
-
   const type = investment.type || InvestmentType.BUY;
+  const isSell = type === InvestmentType.SELL;
   const isReceived = type === InvestmentType.RECEIVED;
-  const color = type === InvestmentType.SELL ? 'error' : isReceived ? 'info' : 'success';
-  const TypeIcon = type === InvestmentType.SELL ? SellIcon : isReceived ? ReceivedIcon : BuyIcon;
+  const color = isSell ? 'error' : isReceived ? 'info' : 'success';
+  const TypeIcon = isSell ? SellIcon : isReceived ? ReceivedIcon : BuyIcon;
 
-  const calculateUnitPrice = (): number => {
-    if (investment.totalAmount > 0 && investment.quantity && investment.quantity > 0) {
-      return investment.totalAmount / investment.quantity;
-    }
-    return 0;
-  };
-
-  const isFormValid = isValid(validateInvestment(investment));
+  const issues = validateInvestment(investment);
+  const units = investment.quantity ?? 0;
+  const fromPrice = priceEntry.unitPrice > 0;
+  // Before any units are typed an empty amount is just an unfilled form, not an error.
+  const amountIssue = units > 0 ? issueFor(issues, 'totalAmount') : undefined;
 
   return (
     <FormDialog
@@ -98,8 +79,8 @@ export function InvestmentFormDialog({
       title={title}
       icon={<InvestmentIcon color="primary" />}
       tag={asset.name}
-      canSubmit={isFormValid}
-      submitLabel={`${type === InvestmentType.SELL ? 'Sell' : isReceived ? 'Record received' : 'Buy'} ${asset.name}`}
+      canSubmit={isValid(issues)}
+      submitLabel={`${isSell ? 'Sell' : isReceived ? 'Record received' : 'Buy'} ${asset.name}`}
       // Uncoloured, so it takes the button text colour and not its background.
       submitIcon={<TypeIcon />}
       submitColor={color}
@@ -166,15 +147,15 @@ export function InvestmentFormDialog({
 
         <Divider />
 
-        {/* Date and Amount Row */}
+        {/* Date and Quantity Row */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField
             label="Transaction Date"
-            value={UIUtils.formatDateForInput(investment.date ?? new Date())}
+            value={UIUtils.formatDateForInput(investment.date)}
             onChange={e =>
               onTransactionChange({
                 ...investment,
-                date: e.target.value ? new Date(e.target.value) : new Date(),
+                date: parseUtcDay(e.target.value) ?? investment.date,
               })
             }
             type="date"
@@ -186,42 +167,22 @@ export function InvestmentFormDialog({
                 </InputAdornment>
               ),
             }}
+            error={!!issueFor(issues, 'date')}
+            helperText={issueFor(issues, 'date')}
             required
             fullWidth
           />
 
-          <Box flexGrow={1}>
-            <AmountField
-              label="Total Amount"
-              value={investment.totalAmount}
-              currency={asset.currency}
-              onValueChange={totalAmount => onTransactionChange({ ...investment, totalAmount })}
-              helperText={
-                isReceived
-                  ? 'Its value on the day you received it — not counted as invested'
-                  : 'Total amount invested (including fees)'
-              }
-            />
-            {investment.totalAmount > 0 && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ ml: 1, mt: 0.5, display: 'block' }}
-              >
-                Formatted: {getCurrencySymbol(asset.currency)}{' '}
-                {formatAmountText(investment.totalAmount)}
-              </Typography>
-            )}
-          </Box>
-        </Stack>
-
-        {/* Quantity */}
-        <Box>
           <TextField
             label="Quantity / Units"
-            value={formattedQuantity}
-            onChange={e => handleQuantityChange(e.target.value)}
-            type="text"
+            type="number"
+            value={investment.quantity || ''}
+            onChange={e =>
+              onTransactionChange({
+                ...investment,
+                quantity: parseFloat(e.target.value) || undefined,
+              })
+            }
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -229,67 +190,61 @@ export function InvestmentFormDialog({
                 </InputAdornment>
               ),
             }}
-            inputProps={{
-              inputMode: 'decimal',
-              pattern: '[0-9]*\\.?[0-9]*',
-              style: { textAlign: 'right' },
-            }}
-            helperText="Number of units/shares (optional for lump sum investments)"
+            inputProps={{ min: 0, step: 'any' }}
+            error={!!issueFor(issues, 'quantity')}
+            helperText={
+              issueFor(issues, 'quantity') ??
+              (units > 0 && investment.totalAmount > 0 && !fromPrice
+                ? `${formatMoney(investment.totalAmount / units, asset.currency)} per unit`
+                : 'Optional for a lump sum')
+            }
             fullWidth
           />
-        </Box>
+        </Stack>
 
-        {/* Calculations Card */}
-        {investment.totalAmount > 0 && (investment.quantity ?? 0) > 0 && (
-          <Card variant="outlined" sx={{ bgcolor: 'action.hover' }}>
-            <CardContent>
-              <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-                <CalculateIcon color="primary" />
-                <Typography variant="subtitle1" fontWeight="bold">
-                  Investment Summary
-                </Typography>
-              </Stack>
+        {/* Optional: let the total be worked out from a price per unit */}
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField
+            label="Price per unit (optional)"
+            type="number"
+            value={priceEntry.unitPrice || ''}
+            onChange={e =>
+              onPriceEntryChange({ ...priceEntry, unitPrice: parseFloat(e.target.value) || 0 })
+            }
+            inputProps={{ min: 0, step: 'any' }}
+            helperText="Fills in the total from the units"
+            fullWidth
+          />
+          {fromPrice && (
+            <AmountField
+              label="Fees"
+              required={false}
+              value={priceEntry.fees}
+              currency={asset.currency}
+              onValueChange={fees => onPriceEntryChange({ ...priceEntry, fees })}
+              helperText={isSell ? 'Taken off what the sale brings in' : 'Added to the cost'}
+            />
+          )}
+        </Stack>
 
-              <Stack spacing={1}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2" color="text.secondary">
-                    Total Amount:
-                  </Typography>
-                  <Typography variant="body1" fontWeight="bold">
-                    {getCurrencySymbol(asset.currency)} {formatAmountText(investment.totalAmount)}
-                  </Typography>
-                </Box>
-
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2" color="text.secondary">
-                    Quantity:
-                  </Typography>
-                  <Typography variant="body1" fontWeight="bold">
-                    {investment.quantity} units
-                  </Typography>
-                </Box>
-
-                <Divider sx={{ my: 1 }} />
-
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2" color="text.secondary">
-                    Price per Unit:
-                  </Typography>
-                  <Typography variant="body1" fontWeight="bold" color="primary.main">
-                    {getCurrencySymbol(asset.currency)} {formatAmountText(calculateUnitPrice())}
-                  </Typography>
-                </Box>
-              </Stack>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Validation Alert */}
-        {!isFormValid && investment.totalAmount > 0 && (
-          <Alert severity="warning" variant="outlined">
-            Please ensure all required fields are filled correctly.
-          </Alert>
-        )}
+        <AmountField
+          label="Total Amount"
+          value={investment.totalAmount}
+          currency={asset.currency}
+          disabled={fromPrice}
+          onValueChange={totalAmount => onTransactionChange({ ...investment, totalAmount })}
+          error={!!amountIssue}
+          helperText={
+            amountIssue ??
+            (fromPrice
+              ? `Price × units ${isSell ? '−' : '+'} fees`
+              : isReceived
+                ? 'Its value on the day you received it — not counted as invested'
+                : isSell
+                  ? 'What the sale brought in, after fees'
+                  : 'Total paid, including fees. 0 with units for a split or bonus')
+          }
+        />
       </Stack>
     </FormDialog>
   );

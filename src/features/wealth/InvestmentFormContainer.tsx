@@ -1,10 +1,10 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
-import { InvestmentFormDialog } from './InvestmentFormDialog';
+import { InvestmentFormDialog, PriceEntry } from './InvestmentFormDialog';
 import { IAsset } from './Asset';
-import { IInvestment, Investment, InvestmentType } from './Investment';
+import { IInvestment, Investment, InvestmentType, totalFromUnitPrice } from './Investment';
 import { AssetService } from './AssetService';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 export interface InestmentFormContainerProps {
   open: boolean;
@@ -32,6 +32,17 @@ export function InvestmentFormContainer({
   );
 
   const [investment, setInvestment] = useDraft(open, initialInvestment);
+  // Mounted per use, so this starts empty each time the form opens.
+  const [priceEntry, setPriceEntry] = useState<PriceEntry>({ unitPrice: 0, fees: 0 });
+
+  // While a price per unit is entered, the total follows it.
+  const withPrice = (next: IInvestment, entry: PriceEntry): IInvestment =>
+    entry.unitPrice > 0
+      ? {
+          ...next,
+          totalAmount: totalFromUnitPrice(next.type, entry.unitPrice, next.quantity, entry.fees),
+        }
+      : next;
 
   const assetService = useMemo(() => new AssetService(), []);
 
@@ -62,11 +73,16 @@ export function InvestmentFormContainer({
       open={open}
       title={title}
       investment={investment}
+      priceEntry={priceEntry}
       isSubmitting={isSubmitting}
       asset={asset}
       onClose={onClose}
       onSubmit={handleSubmit}
-      onTransactionChange={setInvestment}
+      onTransactionChange={next => setInvestment(withPrice(next, priceEntry))}
+      onPriceEntryChange={entry => {
+        setPriceEntry(entry);
+        setInvestment(withPrice(investment, entry));
+      }}
     />
   );
 }

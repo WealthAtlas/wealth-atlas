@@ -52,7 +52,7 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
       }
     });
 
-  const title = sipToEdit ? 'Edit SIP' : 'Add New SIP';
+  const title = sipToEdit ? 'Edit recurring investment (SIP)' : 'Add recurring investment (SIP)';
 
   return (
     <SIPFormDialog

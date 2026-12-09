@@ -13,8 +13,9 @@ export interface IInvestment {
   type: InvestmentType;
   quantity: number | undefined;
   /**
-   * Total value of the transaction (not a unit price), always stored positive.
-   * Direction is carried by `type` alone — see getSignedAmount/getSignedQuantity.
+   * Total value of the transaction (not a unit price), never negative: 0 only on a buy that adds
+   * units for nothing (a split or bonus). Direction is carried by `type` alone — see
+   * getSignedAmount/getSignedQuantity.
    */
   totalAmount: number;
   date: Date;
@@ -65,6 +66,22 @@ export class Investment implements IInvestment {
   public getUnitPrice(): number {
     return this.totalAmount / (this.quantity || 1);
   }
+}
+
+/**
+ * The total a form fills in from a price per unit: fees are added to what a buy costs and taken
+ * off what a sell brings in. Only the total is stored.
+ */
+export function totalFromUnitPrice(
+  type: InvestmentType,
+  unitPrice: number,
+  quantity: number | undefined,
+  fees: number
+): number {
+  // No units yet: fees alone are not a transaction, and 0 keeps the form unsavable.
+  if (!quantity) return 0;
+  const total = unitPrice * quantity + (type === InvestmentType.SELL ? -fees : fees);
+  return Math.round(total * 100) / 100;
 }
 
 export interface TransactionSummary {

@@ -112,8 +112,29 @@ describe('validateInvestment', () => {
     expect(validateInvestment(BUY)).toEqual([]);
   });
 
-  it('rejects a non-positive amount', () => {
-    expect(issueFor(validateInvestment({ ...BUY, totalAmount: 0 }), 'totalAmount')).toBeDefined();
+  it('rejects a negative amount', () => {
+    expect(issueFor(validateInvestment({ ...BUY, totalAmount: -1 }), 'totalAmount')).toBeDefined();
+  });
+
+  it('accepts a zero-amount buy that only adds units (a split or bonus)', () => {
+    expect(validateInvestment({ ...BUY, totalAmount: 0, quantity: 5 })).toEqual([]);
+  });
+
+  it('rejects a zero-amount buy with no units', () => {
+    expect(
+      issueFor(validateInvestment({ ...BUY, totalAmount: 0, quantity: 0 }), 'totalAmount')
+    ).toBeDefined();
+    expect(
+      issueFor(validateInvestment({ ...BUY, totalAmount: 0, quantity: undefined }), 'totalAmount')
+    ).toBeDefined();
+  });
+
+  it('rejects a zero amount on a sell or a receipt', () => {
+    for (const type of [InvestmentType.SELL, InvestmentType.RECEIVED]) {
+      expect(
+        issueFor(validateInvestment({ ...BUY, type, totalAmount: 0 }), 'totalAmount')
+      ).toBeDefined();
+    }
   });
 
   it('rejects a negative quantity and points at the sell type instead', () => {
