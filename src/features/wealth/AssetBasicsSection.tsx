@@ -14,13 +14,14 @@ import { AssetCategory } from '@/shared/AssetCategory';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { IAsset } from './Asset';
 import { validateAsset } from './EntityValidators';
+import { ValueModel } from './ValueModel';
 
 export interface AssetSectionProps {
   asset: IAsset;
   onAssetChange: (asset: IAsset) => void;
 }
 
-/** Name, description, ISIN, category and currency. */
+/** Name, description, ISIN (market-priced assets), category and currency. */
 export function AssetBasicsSection({
   asset,
   currencies,
@@ -60,22 +61,25 @@ export function AssetBasicsSection({
           placeholder="Optional details about this asset"
         />
 
-        <TextField
-          label="ISIN"
-          value={asset.isin ?? ''}
-          onChange={e => {
-            const isin = e.target.value.replace(/\s/g, '').toUpperCase();
-            onAssetChange({ ...asset, isin: isin === '' ? undefined : isin });
-          }}
-          fullWidth
-          margin="normal"
-          placeholder="e.g., INF879O01027"
-          error={isinIssue !== undefined}
-          helperText={
-            isinIssue?.message ??
-            'Optional. For funds and listed shares: on your statement or the fund factsheet'
-          }
-        />
+        {/* Market-priced only; a bad ISIN left from a model switch stays visible, never a hidden blocker. */}
+        {(asset.valueModel === ValueModel.MARKET_BASED || isinIssue !== undefined) && (
+          <TextField
+            label="ISIN"
+            value={asset.isin ?? ''}
+            onChange={e => {
+              const isin = e.target.value.replace(/\s/g, '').toUpperCase();
+              onAssetChange({ ...asset, isin: isin === '' ? undefined : isin });
+            }}
+            fullWidth
+            margin="normal"
+            placeholder="e.g., INF879O01027"
+            error={isinIssue !== undefined}
+            helperText={
+              isinIssue?.message ??
+              'Optional. For funds and listed shares: on your statement or the fund factsheet'
+            }
+          />
+        )}
 
         <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
           <FormControl fullWidth required>
