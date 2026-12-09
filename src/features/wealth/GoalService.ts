@@ -8,6 +8,8 @@ import { Allocation } from './Allocation';
 import { Goal, IGoal } from './Goal';
 import { AssetService } from './AssetService';
 import { validateGoalAllocations } from './EntityValidators';
+import { ValueModel } from './ValueModel';
+import { addUtcYears, utcToday } from '@/shared/DateUtils';
 
 /**
  * Progress for one goal, every figure in the base currency.
@@ -36,7 +38,8 @@ export interface GoalProgress {
    * Percent a year the shortfall is assumed to grow at: the allocated assets'
    * own IRR, weighted by what each contributes today, floored at 0. Their own
    * record rather than a house figure, and shown beside `monthlyNeeded` so the
-   * assumption is never hidden.
+   * assumption is never hidden. A market-priced asset younger than a year counts
+   * at 0: one hot first year is not a record.
    */
   assumedReturn: number;
   /** Monthly saving that closes `shortfall` by the maturity date at `assumedReturn`. */
@@ -84,11 +87,19 @@ export function monthlySavingFor(
   return (amount * monthlyRate) / (Math.pow(1 + monthlyRate, months) - 1);
 }
 
+/** A market price under a year old says little about the return to expect; a stated rate does. */
+function expectedReturn(asset: Asset, today: Date): number | undefined {
+  const first = asset.getTransactions().at(-1)?.date;
+  const young = first === undefined || addUtcYears(first, 1) > today;
+  return asset.valueModel === ValueModel.MARKET_BASED && young ? 0 : asset.getIRR();
+}
+
 function allocatedReturn(goal: Goal, converter: CurrencyConverter): number {
+  const today = utcToday();
   let weight = 0;
   let weighted = 0;
   for (const allocation of goal.allocations) {
-    const irr = allocation.asset.getIRR();
+    const irr = expectedReturn(allocation.asset, today);
     const share = ((allocation.asset.getValue() || 0) * allocation.allocationPercentage) / 100;
     const value = converter.toBase(share, allocation.asset.currency);
     if (irr === undefined || !Number.isFinite(irr) || value <= 0) continue;

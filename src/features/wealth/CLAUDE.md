@@ -36,7 +36,8 @@ Progress is in the **base currency**: each allocation adds `asset value × alloc
 `projectedValue` (valued on `maturityDate`) is compared to `getInflationAdjustedTarget()`;
 `currentValue` (today) feeds the totals. `computeGoalProgress` is the one place goal maths happens;
 the form previews through it. `monthlyNeeded` closes the shortfall at `assumedReturn`: the allocated
-assets' own IRR, weighted by allocated value and floored at 0, always shown beside the figure.
+assets' own IRR, weighted by allocated value and floored at 0, always shown beside the figure. A
+market-priced asset whose first transaction is under a year old counts at 0, never at its IRR.
 
 ## Target allocation
 

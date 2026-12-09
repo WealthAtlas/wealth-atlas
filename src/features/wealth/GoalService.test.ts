@@ -7,6 +7,7 @@ import { Goal } from './Goal';
 import { SIP } from './SIP';
 import { Frequency } from '@/shared/Frequency';
 import { Currency } from '@/shared/Currency';
+import { addUtcMonths, utcToday } from '@/shared/DateUtils';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import {
   computeGoalPortfolioTotals,
@@ -314,5 +315,39 @@ describe('computeGoalProgress planning figures', () => {
       monthlySavingFor(progress.shortfall, progress.yearsToMaturity, ownReturn),
       6
     );
+  });
+
+  it('counts a market-priced asset under a year old at 0%, however well its first months went', () => {
+    const doubledSince = (monthsAgo: number) =>
+      new Asset({
+        ...ASSET,
+        valueModel: ValueModel.MARKET_BASED,
+        maturityDate: undefined,
+        maturityAmount: undefined,
+        manualValue: 200000,
+        manualValueUpdatedAt: utcToday(),
+        investments: [
+          new Investment({
+            id: undefined,
+            assetId: 1,
+            type: InvestmentType.BUY,
+            quantity: 1,
+            totalAmount: 100000,
+            date: addUtcMonths(utcToday(), -monthsAgo),
+          }),
+        ],
+        sips: [],
+      });
+    const assumed = (monthsAgo: number) =>
+      computeGoalProgress(
+        goal({
+          targetAmount: 900000,
+          allocations: [{ asset: doubledSince(monthsAgo), percentage: 100 }],
+        }),
+        converter()
+      ).assumedReturn;
+
+    expect(assumed(3)).toBe(0);
+    expect(assumed(24)).toBeGreaterThan(0);
   });
 });
