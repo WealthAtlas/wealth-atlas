@@ -610,3 +610,65 @@ describe('an asset whose script value is taken as one unit', () => {
     expect(asset.isValuedAsOneUnit()).toBe(false);
   });
 });
+
+describe('how old the value is', () => {
+  const valued = (days: number) =>
+    new Asset({
+      ...BASE,
+      manualValue: 1000,
+      manualValueUpdatedAt: daysAgo(days),
+      investments: [tx(InvestmentType.BUY, 0, 800, daysAgo(500))],
+      sips: [],
+    });
+
+  it('is stale once the recorded value is more than 90 days old', () => {
+    expect(valued(91).isValueStale(new Date())).toBe(true);
+  });
+
+  it('is fresh within 90 days', () => {
+    expect(valued(89).isValueStale(new Date())).toBe(false);
+  });
+
+  it('is never stale for a value that is computed, not recorded', () => {
+    const fixed = new Asset({
+      ...BASE,
+      valueModel: ValueModel.FIXED_INCOME,
+      interestRate: 7,
+      investments: [tx(InvestmentType.BUY, 0, 800, daysAgo(500))],
+      sips: [],
+    });
+    expect(fixed.isValueStale(new Date())).toBe(false);
+  });
+});
+
+describe('a holding too young for a yearly rate', () => {
+  const held = (firstBuyDaysAgo: number) =>
+    new Asset({
+      ...BASE,
+      manualValue: 1100,
+      manualValueUpdatedAt: daysAgo(1),
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(firstBuyDaysAgo))],
+      sips: [],
+    });
+
+  it('counts its return from the first transaction when under a year old', () => {
+    const asset = held(200);
+    expect(asset.getReturnSince()).toEqual(asset.getTransactions()[0].date);
+  });
+
+  it('has a yearly rate once a year old at its valuation date', () => {
+    expect(held(400).getReturnSince()).toBeUndefined();
+  });
+
+  it('keeps the yearly rate of a maturity-valued holding, which is solved to maturity', () => {
+    const maturing = new Asset({
+      ...BASE,
+      valueModel: ValueModel.MATURITY_BASED,
+      maturityAmount: 1500,
+      maturityDate: daysAgo(-1000),
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(30))],
+      sips: [],
+    });
+    expect(maturing.getReturnSince()).toBeUndefined();
+  });
+});

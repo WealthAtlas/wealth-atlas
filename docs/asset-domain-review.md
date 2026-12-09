@@ -122,6 +122,10 @@ one Sundaram fund in each, an LIC endowment as "Fixed Deposit".
 - A holding under a year old shows an absolute return labelled "since <date>", not "% a year"
   (`calculateFutureValueOnIRR` grows any flow under a year by a full year, so today's "IRR" is the
   absolute return anyway).
+- **Done:** list and detail show "as of <date>", amber past 90 days (`Asset.isValueStale`). Under a
+  year at its valuation date (`Asset.getReturnSince`), the detail page shows "Gain since <date>" with
+  no IRR, the list shows "under a year" in the IRR column and sorts them with holdings that have no
+  IRR. Goals count them at 0% by the same rule.
 
 ### 7. Foreign-currency rows show no rupee figure
 The list shows £18,538 for the UK pension; only the group total is in INR.
@@ -209,7 +213,7 @@ an unused 8% rate), so this is low in P1.
 | 2 | ✓ Pence fix in the LSE template | XS | – |
 | 3 | ✓ One-unit warning | XS | – |
 | 4 | ✓ Auto exchange rates + "as of" | S | – |
-| 6 | Value age + young-return label | S | – |
+| 6 | ✓ Value age + young-return label | S | – |
 | 7 | INR line on foreign rows, % of net worth | S | – |
 | 5 | Asset class + allocation on it | M | ⚠ |
 | 8 | Invested after sells | S | – |

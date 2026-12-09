@@ -77,6 +77,21 @@ function Gain({ asset }: { asset: Asset }) {
   );
 }
 
+/** The date a recorded value was taken, amber once it is stale. Nothing for a computed value. */
+function ValueAge({ asset }: { asset: Asset }) {
+  const valuedOn = asset.getMarketValueDate();
+  if (!valuedOn) return null;
+  return (
+    <Typography
+      variant="caption"
+      display="block"
+      color={asset.isValueStale(new Date()) ? 'warning.main' : 'text.secondary'}
+    >
+      as of {UIUtils.formatDate(valuedOn)}
+    </Typography>
+  );
+}
+
 /**
  * Holdings grouped by category. Each figure is in the asset's own currency;
  * only the group totals are converted, so a row never shows a rate's guess.
@@ -119,6 +134,7 @@ export function AssetTableView({
                     <Typography variant="caption" color="text.secondary">
                       {VALUE_MODEL_LABELS[asset.valueModel]}
                     </Typography>
+                    <ValueAge asset={asset} />
                   </Box>
                   <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                     <Typography variant="body2" fontWeight={600}>
@@ -200,6 +216,7 @@ export function AssetTableView({
                       <Typography variant="body2" fontWeight={600}>
                         {money(asset.getValue(), asset.currency)}
                       </Typography>
+                      <ValueAge asset={asset} />
                     </TableCell>
                     <TableCell align="right">
                       {money(asset.getTotalInvestedAmount(), asset.currency)}
@@ -208,11 +225,18 @@ export function AssetTableView({
                       <Gain asset={asset} />
                     </TableCell>
                     <TableCell align="right">
-                      <Typography variant="body2" color={gainColor(asset.getIRR())}>
-                        {asset.getIRR() === undefined
-                          ? '—'
-                          : UIUtils.formatPercentage(asset.getIRR())}
-                      </Typography>
+                      {asset.getReturnSince() ? (
+                        // Under a year the IRR is just the gain % beside it, not a yearly rate.
+                        <Typography variant="caption" color="text.secondary">
+                          under a year
+                        </Typography>
+                      ) : (
+                        <Typography variant="body2" color={gainColor(asset.getIRR())}>
+                          {asset.getIRR() === undefined
+                            ? '—'
+                            : UIUtils.formatPercentage(asset.getIRR())}
+                        </Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

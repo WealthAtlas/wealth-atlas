@@ -96,20 +96,26 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
   const holdings = asset.getCurrentHoldings();
   const maturityProgress = asset.getMaturityProgress(new Date());
   const priceDate = asset.getMarketValueDate();
+  const returnSince = asset.getReturnSince();
 
   const stats: Stat[] = [
     { label: 'Value', value: UIUtils.formatValue(asset.getValue(), currency) },
     { label: 'Invested', value: UIUtils.formatValue(asset.getTotalInvestedAmount(), currency) },
     {
-      label: 'Gain',
+      // Under a year old, the IRR is this same plain return, so it isn't shown as a yearly rate.
+      label: returnSince ? `Gain since ${UIUtils.formatDate(returnSince)}` : 'Gain',
       color: !gain ? undefined : gain > 0 ? 'success.main' : 'error.main',
       value:
         gain === undefined
           ? '—'
           : `${UIUtils.formatValue(gain, currency)}${returnPercent === undefined ? '' : ` (${UIUtils.formatPercentage(returnPercent)})`}`,
     },
-    { label: 'IRR', value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year` },
   ];
+  if (!returnSince)
+    stats.push({
+      label: 'IRR',
+      value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year`,
+    });
   if (summary.received > 0)
     stats.splice(2, 0, {
       label: 'Received',
@@ -203,7 +209,15 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
               )}
               {priceDate && (
                 <Grid size={{ xs: 6, md: 3 }}>
-                  <Fact label="Price as of">{UIUtils.formatDate(priceDate)}</Fact>
+                  <Fact label="Value as of">
+                    {asset.isValueStale(new Date()) ? (
+                      <Box component="span" sx={{ color: 'warning.main' }}>
+                        {UIUtils.formatDate(priceDate)}, over 90 days old
+                      </Box>
+                    ) : (
+                      UIUtils.formatDate(priceDate)
+                    )}
+                  </Fact>
                 </Grid>
               )}
             </Grid>

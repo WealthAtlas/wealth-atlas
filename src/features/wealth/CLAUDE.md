@@ -42,7 +42,8 @@ Progress is in the **base currency**: each allocation adds `asset value × alloc
 `currentValue` (today) feeds the totals. `computeGoalProgress` is the one place goal maths happens;
 the form previews through it. `monthlyNeeded` closes the shortfall at `assumedReturn`: the allocated
 assets' own IRR, weighted by allocated value and floored at 0, always shown beside the figure. A
-market-priced asset whose first transaction is under a year old counts at 0, never at its IRR.
+market-priced asset under a year old at its valuation date (`Asset.getReturnSince`) counts at 0, never
+at its IRR: that IRR is a plain return, not a yearly rate.
 
 ## Target allocation
 

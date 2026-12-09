@@ -318,14 +318,14 @@ describe('computeGoalProgress planning figures', () => {
   });
 
   it('counts a market-priced asset under a year old at 0%, however well its first months went', () => {
-    const doubledSince = (monthsAgo: number) =>
+    const doubledSince = (monthsAgo: number, valuedMonthsAgo = 0) =>
       new Asset({
         ...ASSET,
         valueModel: ValueModel.MARKET_BASED,
         maturityDate: undefined,
         maturityAmount: undefined,
         manualValue: 200000,
-        manualValueUpdatedAt: utcToday(),
+        manualValueUpdatedAt: addUtcMonths(utcToday(), -valuedMonthsAgo),
         investments: [
           new Investment({
             id: undefined,
@@ -338,16 +338,18 @@ describe('computeGoalProgress planning figures', () => {
         ],
         sips: [],
       });
-    const assumed = (monthsAgo: number) =>
+    const assumed = (monthsAgo: number, valuedMonthsAgo = 0) =>
       computeGoalProgress(
         goal({
           targetAmount: 900000,
-          allocations: [{ asset: doubledSince(monthsAgo), percentage: 100 }],
+          allocations: [{ asset: doubledSince(monthsAgo, valuedMonthsAgo), percentage: 100 }],
         }),
         converter()
       ).assumedReturn;
 
     expect(assumed(3)).toBe(0);
     expect(assumed(24)).toBeGreaterThan(0);
+    // Bought 13 months ago but last valued 10 months in: still a plain return, not a yearly rate.
+    expect(assumed(13, 3)).toBe(0);
   });
 });

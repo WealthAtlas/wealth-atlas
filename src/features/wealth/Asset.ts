@@ -3,7 +3,7 @@ import { IRRCalculator } from '@/shared/IRRCalculator';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { ValueModel } from './ValueModel';
-import { utcDay } from '@/shared/DateUtils';
+import { addUtcYears, utcDay } from '@/shared/DateUtils';
 
 export interface IAsset {
   id: number | undefined;
@@ -316,6 +316,24 @@ export class Asset implements IAsset {
     return this.isScriptValueCurrent() ? this.scriptValueUpdatedAt : this.manualValueUpdatedAt;
   }
 
+  /** A recorded value more than STALE_VALUE_DAYS old: today's figure may be far off. */
+  public isValueStale(on: Date): boolean {
+    const valuedOn = this.getMarketValueDate();
+    return !!valuedOn && on.getTime() - valuedOn.getTime() > STALE_VALUE_DAYS * ONE_DAY_MS;
+  }
+
+  /**
+   * The first transaction, when a market holding is under a year old at its valuation date.
+   * Its IRR is then the plain return, not a yearly rate: the solver grows any flow under a year
+   * by exactly one year.
+   */
+  public getReturnSince(): Date | undefined {
+    const valuedOn = this.getMarketValueDate();
+    const first = this.getInvestments(valuedOn ?? new Date(), false)[0]?.date;
+    if (!valuedOn || !first) return undefined;
+    return addUtcYears(first, 1) > valuedOn ? first : undefined;
+  }
+
   /** A script value exists and is at least as new as the manual one. */
   private isScriptValueCurrent(): boolean {
     if (!this.scriptValue || !this.scriptValueUpdatedAt) return false;
@@ -369,6 +387,7 @@ export class Asset implements IAsset {
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const STALE_VALUE_DAYS = 90;
 
 /** Fractional units bought and sold leave float dust (0.1 × 3 − 0.3 ≈ 5.5e-17), not 0. */
 function soldOutToZero(quantity: number): number {

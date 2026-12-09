@@ -21,7 +21,10 @@ function sortKey(asset: Asset, key: AssetSortKey, converter: CurrencyConverter):
     case 'gain':
       return converter.toBase(asset.getProfitLoss() ?? 0, asset.currency);
     case 'irr':
-      return asset.getIRR() ?? Number.NEGATIVE_INFINITY;
+      // A holding under a year has no yearly rate to rank by.
+      return asset.getReturnSince()
+        ? Number.NEGATIVE_INFINITY
+        : (asset.getIRR() ?? Number.NEGATIVE_INFINITY);
   }
 }
 
