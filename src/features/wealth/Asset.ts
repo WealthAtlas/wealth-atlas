@@ -204,8 +204,12 @@ export class Asset implements IAsset {
         );
       }
       case ValueModel.MATURITY_BASED: {
+        // The maturity amount is what *all* the premiums buy, so the rate is fitted
+        // to everything paid by today (or by `date`, projecting forward) — never to
+        // the few paid by an earlier `date`, which solves to nonsense and read as 0.
+        const now = new Date();
         const maturityIRR = IRRCalculator.getInstance().calculateIRR({
-          transactions: this.cashFlows(date, includeFutureInvestments),
+          transactions: this.cashFlows(date < now ? now : date, includeFutureInvestments),
           value: this.maturityAmount!,
           valueUpdatedOn: this.maturityDate!,
         });

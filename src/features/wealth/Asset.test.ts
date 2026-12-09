@@ -449,3 +449,27 @@ describe('a position sold in full', () => {
     expect(asset.getValue()).toBe(0);
   });
 });
+
+describe('a maturity-based policy valued on an earlier date', () => {
+  const premium = (year: number) =>
+    tx(InvestmentType.BUY, 0, 50000, new Date(Date.UTC(year, 5, 1)));
+  const policy = new Asset({
+    ...BASE,
+    valueModel: ValueModel.MATURITY_BASED,
+    maturityDate: new Date(Date.UTC(2041, 5, 1)),
+    maturityAmount: 1500000,
+    manualValue: undefined,
+    manualValueUpdatedAt: undefined,
+    investments: [2021, 2022, 2023, 2024].map(premium),
+    sips: [],
+  });
+
+  it('is worth at least what was paid in, not zero, after the first premiums', () => {
+    // Fitting the rate to only the first one or two premiums against the whole
+    // maturity amount used to solve to nothing, and the value read as 0.
+    for (const year of [2021, 2022, 2023]) {
+      const on = new Date(Date.UTC(year, 5, 2));
+      expect(policy.getValueOn(on)).toBeGreaterThanOrEqual(policy.getTotalInvestedAmount(on));
+    }
+  });
+});
