@@ -25,6 +25,15 @@ describe('IRRCalculator.calculateIRR', () => {
     expect(rate).toBeCloseTo(4.88, 1);
   });
 
+  it('ignores a zero-amount flow (a split or bonus that only adds units)', () => {
+    const tx = [{ date: daysBefore(730), amount: 1000 }];
+    const withBonus = [...tx, { date: daysBefore(100), amount: 0 }];
+    const args = { value: 1100, valueUpdatedOn: ON };
+    expect(irr.calculateIRR({ transactions: withBonus, ...args })).toBe(
+      irr.calculateIRR({ transactions: tx, ...args })
+    );
+  });
+
   it('answers 0, not a guess, when there is nothing to solve', () => {
     const tx = [{ date: daysBefore(400), amount: 1000 }];
     expect(irr.calculateIRR({ transactions: [], value: 1000, valueUpdatedOn: ON })).toBe(0);

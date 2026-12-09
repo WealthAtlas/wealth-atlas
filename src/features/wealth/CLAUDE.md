@@ -10,7 +10,8 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 - `Asset.interestRate` and every IRR (`IRRCalculator`, `getIRR()`): **percent** (`7.5` = 7.5%).
 - `Goal.inflationRate`: a **fraction** (`0.06`); `GoalFormDialog` converts at the edge.
 - `Allocation.allocationPercentage`: percent of that asset's value.
-- `Investment.totalAmount`, `quantity`: always positive; the direction is `type` (BUY/SELL).
+- `Investment.totalAmount`, `quantity`: never negative; the direction is `type` (BUY/SELL). A zero
+  `totalAmount` is a BUY with units > 0 (split, bonus): it adds units and nothing to IRR or invested.
 - `RECEIVED` (gift, inheritance) is money in at its value that day: it counts for IRR, value, the
   timeline and portfolio XIRR, but never as Invested; gain is measured from invested + received.
 

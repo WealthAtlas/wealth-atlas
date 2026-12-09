@@ -85,8 +85,19 @@ export function isIsin(value: string): boolean {
 export function validateInvestment(investment: IInvestment): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
-  if (!isPositiveNumber(investment.totalAmount)) {
-    issues.push({ field: 'totalAmount', message: 'Amount must be greater than 0' });
+  // A split or bonus issue is a buy of units for nothing; any other zero is a typo.
+  const unitsOnly =
+    investment.type === InvestmentType.BUY &&
+    investment.totalAmount === 0 &&
+    isPositiveNumber(investment.quantity);
+  if (!unitsOnly && !isPositiveNumber(investment.totalAmount)) {
+    issues.push({
+      field: 'totalAmount',
+      message:
+        investment.type === InvestmentType.BUY
+          ? 'Amount must be greater than 0, or 0 with units for a split or bonus'
+          : 'Amount must be greater than 0',
+    });
   }
   if (!isUsableDate(investment.date)) {
     issues.push({ field: 'date', message: 'A valid date is required' });

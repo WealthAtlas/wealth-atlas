@@ -11,6 +11,8 @@ export interface ScheduleDurationFieldsProps {
   frequency: Frequency;
   /** Plural noun describing one occurrence, e.g. "EMI payments" or "investments". */
   occurrenceNoun: string;
+  /** The validator's message for `endDate`, shown on the field. */
+  endDateError?: string | undefined;
   onEndDateChange: (endDate: Date | undefined) => void;
 }
 
@@ -28,6 +30,7 @@ export function ScheduleDurationFields({
   endDate,
   frequency,
   occurrenceNoun,
+  endDateError,
   onEndDateChange,
 }: ScheduleDurationFieldsProps) {
   const isValidFrequency = (Object.values(Frequency) as string[]).includes(frequency);
@@ -80,7 +83,8 @@ export function ScheduleDurationFields({
             type="date"
             InputLabelProps={{ shrink: true }}
             fullWidth
-            helperText={`Optional: when ${occurrenceNoun} end`}
+            error={!!endDateError}
+            helperText={endDateError ?? `Optional: when ${occurrenceNoun} end`}
           />
           <Typography variant="caption" color="text.secondary">
             {!isValidFrequency

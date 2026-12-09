@@ -3,11 +3,10 @@ import { AmountField } from '@/ui/AmountField';
 import { formatAmountText } from '@/ui/AmountText';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateSIP } from './EntityValidators';
-import { isValid } from '@/shared/ValidationIssue';
+import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { getCurrencySymbol } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
-import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { IAsset } from './Asset';
 import { ISIP } from './SIP';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
@@ -35,57 +34,6 @@ export function SIPFormDialog({
   onSubmit,
   onSIPChange,
 }: SIPFormDialogProps) {
-  const [formattedQuantity, setFormattedQuantity] = useState<string>('');
-
-  // Format quantity for display
-  const formatDisplayQuantity = (value: number): string => {
-    if (value === 0) return '';
-    // For quantities, we might want more precision or different formatting
-    return value.toString();
-  };
-
-  // Parse display quantity to number
-  const parseDisplayQuantity = (value: string): number => {
-    const cleaned = value.replace(/[^\d.]/g, '');
-    const parsed = parseFloat(cleaned);
-    return isNaN(parsed) ? 0 : parsed;
-  };
-
-  // Sync formatted values with SIP data
-  useEffect(() => {
-    if (sip.quantity && sip.quantity > 0) {
-      setFormattedQuantity(formatDisplayQuantity(sip.quantity));
-    } else {
-      setFormattedQuantity('');
-    }
-  }, [sip.quantity]);
-
-  const handleQuantityChange = (value: string) => {
-    // Allow only numbers and decimal point
-    if (value === '' || /^\d*\.?\d*$/.test(value)) {
-      setFormattedQuantity(value);
-      const numericValue = parseDisplayQuantity(value);
-      onSIPChange({
-        ...sip,
-        quantity: numericValue > 0 ? numericValue : undefined,
-      });
-    }
-  };
-
-  const handleQuantityBlur = () => {
-    // Format on blur for consistent display
-    if (formattedQuantity && sip.quantity && sip.quantity > 0) {
-      setFormattedQuantity(formatDisplayQuantity(sip.quantity));
-    }
-  };
-
-  const handleFrequencyChange = (value: string) => {
-    onSIPChange({
-      ...sip,
-      frequency: value as Frequency,
-    });
-  };
-
   const handleDateChange = (field: 'startDate' | 'endDate', value: string) => {
     onSIPChange({
       ...sip,
@@ -93,7 +41,7 @@ export function SIPFormDialog({
     });
   };
 
-  const isFormValid = isValid(validateSIP(sip));
+  const issues = validateSIP(sip);
 
   return (
     <FormDialog
@@ -101,10 +49,9 @@ export function SIPFormDialog({
       title={title}
       icon={<TrendingUp color="primary" />}
       tag={asset.name}
-      canSubmit={isFormValid}
-      submitLabel="Create SIP"
+      canSubmit={isValid(issues)}
+      submitLabel="Save"
       actionsDivider
-      submittingLabel="Creating..."
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}
@@ -113,13 +60,14 @@ export function SIPFormDialog({
         {/* Start Date */}
         <TextField
           label="Start Date"
-          value={UIUtils.formatDateForInput(sip.startDate ?? new Date())}
+          value={UIUtils.formatDateForInput(sip.startDate)}
           onChange={e => handleDateChange('startDate', e.target.value)}
           type="date"
           InputLabelProps={{ shrink: true }}
           required
           fullWidth
-          helperText="When SIP investments begin"
+          error={!!issueFor(issues, 'startDate')}
+          helperText={issueFor(issues, 'startDate') ?? 'When the investments begin'}
         />
 
         {/* Duration: by end date or by number of occurrences */}
@@ -128,6 +76,7 @@ export function SIPFormDialog({
           endDate={sip.endDate}
           frequency={sip.frequency}
           occurrenceNoun="investments"
+          endDateError={issueFor(issues, 'endDate')}
           onEndDateChange={endDate => onSIPChange({ ...sip, endDate })}
         />
 
@@ -135,18 +84,17 @@ export function SIPFormDialog({
         <TextField
           label="Investment Frequency"
           value={sip.frequency}
-          onChange={e => handleFrequencyChange(e.target.value)}
+          onChange={e => onSIPChange({ ...sip, frequency: e.target.value as Frequency })}
           select
-          SelectProps={{ native: true }}
           required
           fullWidth
-          helperText="How often to invest"
+          error={!!issueFor(issues, 'frequency')}
+          helperText={issueFor(issues, 'frequency') ?? 'How often to invest'}
         >
-          <option value="">Select Frequency</option>
           {Object.values(Frequency).map(freq => (
-            <option key={freq} value={freq}>
+            <MenuItem key={freq} value={freq}>
               {formatFrequency(freq)}
-            </option>
+            </MenuItem>
           ))}
         </TextField>
 
@@ -162,17 +110,14 @@ export function SIPFormDialog({
 
           <TextField
             label="Quantity (Optional)"
-            value={formattedQuantity}
-            onChange={e => handleQuantityChange(e.target.value)}
-            onBlur={handleQuantityBlur}
-            type="text"
-            inputProps={{
-              inputMode: 'decimal',
-              pattern: '[0-9]*\\.?[0-9]*',
-              style: { fontSize: '1.1rem', fontWeight: '500', textAlign: 'right' },
-            }}
+            type="number"
+            value={sip.quantity || ''}
+            onChange={e =>
+              onSIPChange({ ...sip, quantity: parseFloat(e.target.value) || undefined })
+            }
+            inputProps={{ min: 0, step: 'any' }}
             fullWidth
-            helperText="Specific quantity to purchase (if applicable)"
+            helperText="Units bought each time, if fixed"
           />
         </Stack>
 
@@ -180,12 +125,12 @@ export function SIPFormDialog({
         {sip.price > 0 && (
           <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1 }}>
             <Typography variant="body2" color="text.secondary" gutterBottom>
-              SIP Schedule Summary:
+              Schedule summary:
             </Typography>
             <Typography variant="body1" fontWeight="medium">
               {getCurrencySymbol(asset.currency)} {formatAmountText(sip.price)}{' '}
               {formatFrequencyPeriod(sip.frequency)}
-              {sip.quantity && ` (${formatDisplayQuantity(sip.quantity)} units)`}
+              {sip.quantity && ` (${sip.quantity} units)`}
             </Typography>
             {sip.startDate && (
               <Typography variant="body2" color="text.secondary">
@@ -194,13 +139,6 @@ export function SIPFormDialog({
               </Typography>
             )}
           </Box>
-        )}
-
-        {/* Validation Alert */}
-        {!isFormValid && (sip.price > 0 || sip.frequency) && (
-          <Alert severity="warning" variant="outlined">
-            Please fill in all required fields: start date, frequency, and investment amount.
-          </Alert>
         )}
       </Stack>
     </FormDialog>
