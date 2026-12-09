@@ -35,7 +35,7 @@ export default defineConfig({
           },
         ],
       },
-      includeAssets: ['favicon.ico', 'icons/*.png'],
+      includeAssets: ['favicon.ico', 'icon.svg', 'icons/*.png'],
       manifest: {
         name: 'Wealth Atlas',
         short_name: 'WealthAtlas',
