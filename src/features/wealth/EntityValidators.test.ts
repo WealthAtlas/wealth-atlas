@@ -70,6 +70,15 @@ describe('validateAsset', () => {
     expect(isValid(withRate)).toBe(true);
   });
 
+  it('takes an optional maturity date on a fixed income asset, but not an unusable one', () => {
+    const fd = { ...MARKET_ASSET, valueModel: ValueModel.FIXED_INCOME, interestRate: 7.5 };
+    expect(isValid(validateAsset(fd))).toBe(true);
+    expect(isValid(validateAsset({ ...fd, maturityDate: new Date('2030-03-31') }))).toBe(true);
+    expect(issueFor(validateAsset({ ...fd, maturityDate: new Date('nope') }), 'maturityDate')).toBe(
+      'Maturity date is not a valid date'
+    );
+  });
+
   it('requires both maturity date and amount for maturity-based assets', () => {
     const issues = validateAsset({ ...MARKET_ASSET, valueModel: ValueModel.MATURITY_BASED });
     expect(issueFor(issues, 'maturityDate')).toBeDefined();

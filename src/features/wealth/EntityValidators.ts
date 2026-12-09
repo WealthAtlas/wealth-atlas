@@ -54,6 +54,14 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
     });
   }
 
+  if (
+    asset.valueModel === ValueModel.FIXED_INCOME &&
+    asset.maturityDate !== undefined &&
+    !isUsableDate(asset.maturityDate)
+  ) {
+    issues.push({ field: 'maturityDate', message: 'Maturity date is not a valid date' });
+  }
+
   if (asset.valueModel === ValueModel.MATURITY_BASED) {
     if (!isUsableDate(asset.maturityDate)) {
       issues.push({ field: 'maturityDate', message: 'Maturity-based assets need a maturity date' });

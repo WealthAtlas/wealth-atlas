@@ -3,9 +3,9 @@ import { useSave } from '@/ui/useSave';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetFormDialog } from './AssetFormDialog';
 import { Asset, IAsset } from './Asset';
-import { ValueModel } from './ValueModel';
+import { defaultValueModel, ValueModel } from './ValueModel';
 import { AssetService } from './AssetService';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { scriptTemplates } from './ScriptTemplate';
 import { ScriptTestResult } from './AssetScriptSection';
 
@@ -39,6 +39,21 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
   );
 
   const [asset, setAsset] = useDraft(open, initialAsset);
+
+  // A new asset's value model follows its category until the user picks one.
+  const [valueModelChosen, setValueModelChosen] = useState(false);
+  useEffect(() => {
+    if (open) setValueModelChosen(false);
+  }, [open]);
+
+  const handleAssetChange = (next: IAsset) => {
+    if (next.valueModel !== asset.valueModel) {
+      setValueModelChosen(true);
+    } else if (!assetToEdit && !valueModelChosen && next.category !== asset.category) {
+      next = { ...next, valueModel: defaultValueModel(next.category) };
+    }
+    setAsset(next);
+  };
 
   const assetService = React.useMemo(() => new AssetService(), []);
 
@@ -122,9 +137,7 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
           }
         })
       }
-      onAssetChange={function (asset: IAsset): void {
-        setAsset(asset);
-      }}
+      onAssetChange={handleAssetChange}
       script={{
         script: asset.script,
         scriptSectionOpen,

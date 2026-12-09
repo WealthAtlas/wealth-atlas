@@ -109,7 +109,17 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               placeholder="e.g., 7.5"
               inputProps={{ min: 0, max: 100, step: 0.1 }}
               error={!asset.interestRate || asset.interestRate <= 0}
-              helperText="Enter the annual interest rate for this fixed income instrument"
+              helperText="The effective annual rate, in percent"
+            />
+            <TextField
+              label="Maturity Date (Optional)"
+              value={UIUtils.formatDateForInput(asset.maturityDate)}
+              onChange={e => onAssetChange({ ...asset, maturityDate: parseUtcDay(e.target.value) })}
+              type="date"
+              fullWidth
+              margin="normal"
+              InputLabelProps={{ shrink: true }}
+              helperText="Growth stops on this day"
             />
           </Box>
         )}
@@ -182,7 +192,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               Market-Based Configuration
             </Typography>
             <TextField
-              label="Current Market Value (Optional)"
+              label="Current value of the whole holding (Optional)"
               value={asset.manualValue ?? ''}
               onChange={e =>
                 onAssetChange({
@@ -195,7 +205,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               type="number"
               fullWidth
               margin="normal"
-              placeholder="Current market price per unit"
+              placeholder="All units together, not the price per unit"
               inputProps={{ min: 0, step: 0.01 }}
               helperText="Leave empty to configure live market data below, or enter a fixed market value"
             />
