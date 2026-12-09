@@ -6,6 +6,7 @@ import {
   Box,
   Card,
   CardActionArea,
+  Chip,
   Link,
   Stack,
   Table,
@@ -38,14 +39,20 @@ export interface AssetGroup {
 export interface AssetTableViewProps {
   groups: AssetGroup[];
   baseCurrency: Currency;
+  /** Every listed asset's value in the base currency, the denominator of each row's share. */
+  totalValue: number;
+  /** A row's value in the base currency; undefined with no value or no rate. */
+  toBase: (asset: Asset) => number | undefined;
   sort: AssetSort;
   onSort: (key: AssetSortKey) => void;
   onOpen: (id: number) => void;
 }
 
-const COLUMNS: { key: AssetSortKey; label: string; numeric: boolean }[] = [
+const COLUMNS: { key: AssetSortKey | 'share'; label: string; numeric: boolean }[] = [
   { key: 'name', label: 'Asset', numeric: false },
   { key: 'value', label: 'Value', numeric: true },
+  // Not sortable: it orders exactly as Value does.
+  { key: 'share', label: 'Share', numeric: true },
   { key: 'invested', label: 'Invested', numeric: true },
   { key: 'gain', label: 'Gain', numeric: true },
   { key: 'irr', label: 'IRR', numeric: true },
@@ -77,14 +84,50 @@ function Gain({ asset }: { asset: Asset }) {
   );
 }
 
+function shareText(base: number | undefined, totalValue: number) {
+  return base === undefined || totalValue <= 0 ? '—' : `${((base / totalValue) * 100).toFixed(1)}%`;
+}
+
+/** A foreign-currency row's value in the base currency, under its own. */
+function BaseValue({
+  asset,
+  baseCurrency,
+  base,
+}: {
+  asset: Asset;
+  baseCurrency: Currency;
+  base: number | undefined;
+}) {
+  if (asset.currency === baseCurrency || base === undefined) return null;
+  return (
+    <Typography variant="caption" color="text.secondary" display="block">
+      {UIUtils.formatValue(base, baseCurrency)}
+    </Typography>
+  );
+}
+
+function StatusChip({ asset }: { asset: Asset }) {
+  const status = asset.getStatus(new Date());
+  if (status === 'active') return null;
+  return (
+    <Chip
+      label={status === 'matured' ? 'Matured' : 'Closed'}
+      size="small"
+      variant="outlined"
+      sx={{ ml: 1 }}
+    />
+  );
+}
+
 /** The date a recorded value was taken, amber once it is stale. Nothing for a computed value. */
-function ValueAge({ asset }: { asset: Asset }) {
+function ValueAge({ asset, inline = false }: { asset: Asset; inline?: boolean }) {
   const valuedOn = asset.getMarketValueDate();
   if (!valuedOn) return null;
   return (
     <Typography
+      component="span"
       variant="caption"
-      display="block"
+      display={inline ? 'inline' : 'block'}
       color={asset.isValueStale(new Date()) ? 'warning.main' : 'text.secondary'}
     >
       as of {UIUtils.formatDate(valuedOn)}
@@ -93,12 +136,15 @@ function ValueAge({ asset }: { asset: Asset }) {
 }
 
 /**
- * Holdings grouped by category. Each figure is in the asset's own currency;
- * only the group totals are converted, so a row never shows a rate's guess.
+ * Holdings grouped by category. Each figure is in the asset's own currency, gain and IRR
+ * included; a foreign row also shows its value in the base currency, and the share and group
+ * totals are in the base currency. A row with no rate shows no base figure rather than 0.
  */
 export function AssetTableView({
   groups,
   baseCurrency,
+  totalValue,
+  toBase,
   sort,
   onSort,
   onOpen,
@@ -128,18 +174,26 @@ export function AssetTableView({
                   }}
                 >
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" fontWeight={600} noWrap>
-                      {asset.name}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={600} noWrap>
+                        {asset.name}
+                      </Typography>
+                      <StatusChip asset={asset} />
+                    </Box>
                     <Typography variant="caption" color="text.secondary">
-                      {VALUE_MODEL_LABELS[asset.valueModel]}
+                      {shareText(toBase(asset), totalValue)} of total ·{' '}
+                      {asset.getMarketValueDate() ? (
+                        <ValueAge asset={asset} inline />
+                      ) : (
+                        VALUE_MODEL_LABELS[asset.valueModel]
+                      )}
                     </Typography>
-                    <ValueAge asset={asset} />
                   </Box>
                   <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                     <Typography variant="body2" fontWeight={600}>
                       {money(asset.getValue(), asset.currency)}
                     </Typography>
+                    <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
                     <Typography variant="caption" color={gainColor(asset.getProfitLoss())}>
                       {UIUtils.formatPercentage(asset.getReturnPercent())}
                     </Typography>
@@ -165,13 +219,17 @@ export function AssetTableView({
                   align={column.numeric ? 'right' : 'left'}
                   sortDirection={sort.key === column.key ? sort.direction : false}
                 >
-                  <TableSortLabel
-                    active={sort.key === column.key}
-                    direction={sort.key === column.key ? sort.direction : 'asc'}
-                    onClick={() => onSort(column.key)}
-                  >
-                    {column.label}
-                  </TableSortLabel>
+                  {column.key === 'share' ? (
+                    column.label
+                  ) : (
+                    <TableSortLabel
+                      active={sort.key === column.key}
+                      direction={sort.key === column.key ? sort.direction : 'asc'}
+                      onClick={() => onSort(column.key as AssetSortKey)}
+                    >
+                      {column.label}
+                    </TableSortLabel>
+                  )}
                 </TableCell>
               ))}
             </TableRow>
@@ -207,6 +265,7 @@ export function AssetTableView({
                       >
                         {asset.name}
                       </Link>
+                      <StatusChip asset={asset} />
                       <Typography variant="caption" color="text.secondary" display="block">
                         {VALUE_MODEL_LABELS[asset.valueModel]}
                         {asset.currency !== baseCurrency && ` · ${asset.currency}`}
@@ -216,8 +275,10 @@ export function AssetTableView({
                       <Typography variant="body2" fontWeight={600}>
                         {money(asset.getValue(), asset.currency)}
                       </Typography>
+                      <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
                       <ValueAge asset={asset} />
                     </TableCell>
+                    <TableCell align="right">{shareText(toBase(asset), totalValue)}</TableCell>
                     <TableCell align="right">
                       {money(asset.getTotalInvestedAmount(), asset.currency)}
                     </TableCell>
