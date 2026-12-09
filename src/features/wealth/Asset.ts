@@ -91,22 +91,65 @@ export class Asset implements IAsset {
   }
 
   // Business methods to compute portfolio metrics.
-  // Sells are subtracted: amounts and quantities are stored positive and the
-  // direction comes from InvestmentType (see Investment.getSignedAmount).
-  // Received (gifted, inherited) is not the user's money, so it is kept out of
-  // Invested; it still counts as money in for the IRR, value and timeline.
+  // Invested is the cost of what is still held: a sell removes the average cost
+  // of the units it sold, not its proceeds (see heldCost). Received (gifted,
+  // inherited) is not the user's money, so it is kept out of Invested; it still
+  // counts as money in for the IRR, value and timeline.
   public getTotalInvestedAmount(till?: Date, includeFuture: boolean = false): number {
-    const investments = this.getInvestments(till ?? new Date(), includeFuture);
-    return investments
-      .filter(tx => !tx.isReceived() && (till ? tx.date <= till : true))
-      .reduce((total, transaction) => total + transaction.getSignedAmount(), 0);
+    if (this.tracksQuantity()) return this.heldCost(till, includeFuture).invested;
+    // shortcut: no unit count to apportion a sale by, so a sell subtracts its proceeds (floored at 0); exact once the transactions record units.
+    const net = this.getInvestments(till ?? new Date(), includeFuture)
+      .filter(tx => !tx.isReceived())
+      .reduce((total, tx) => total + tx.getSignedAmount(), 0);
+    return Math.max(0, net);
   }
 
-  /** What was gifted or inherited into this holding, at its value on the day it came. */
-  public getTotalReceivedAmount(): number {
-    return this.getInvestments(new Date(), false)
+  /** What was gifted or inherited into this holding and is still held, at its value on the day it came. */
+  public getTotalReceivedAmount(till?: Date, includeFuture: boolean = false): number {
+    if (this.tracksQuantity()) return this.heldCost(till, includeFuture).received;
+    return this.getInvestments(till ?? new Date(), includeFuture)
       .filter(tx => tx.isReceived())
       .reduce((total, tx) => total + tx.totalAmount, 0);
+  }
+
+  /** Sell proceeds less the average cost of the units sold; undefined when units are not recorded. */
+  public getRealisedGain(): number | undefined {
+    return this.tracksQuantity() ? this.heldCost().realised : undefined;
+  }
+
+  /** Invested plus received per unit held; undefined without units held. */
+  public getAverageCost(): number | undefined {
+    if (!this.tracksQuantity()) return undefined;
+    const { invested, received, units } = this.heldCost();
+    return units > 0 ? (invested + received) / units : undefined;
+  }
+
+  /**
+   * Average cost, walked in date order: a sell takes its share of the units
+   * held from both the invested and the received cost, and realises its
+   * proceeds less that cost.
+   */
+  private heldCost(till: Date = new Date(), includeFuture: boolean = false) {
+    let units = 0;
+    let invested = 0;
+    let received = 0;
+    let realised = 0;
+    for (const tx of this.getInvestments(till, includeFuture)) {
+      const quantity = tx.quantity ?? 0;
+      if (!tx.isSell()) {
+        if (tx.isReceived()) received += tx.totalAmount;
+        else invested += tx.totalAmount;
+        units += quantity;
+        continue;
+      }
+      const left = soldOutToZero(units - quantity);
+      const share = left <= 0 ? 1 : quantity / units;
+      realised += tx.totalAmount - (invested + received) * share;
+      invested -= invested * share;
+      received -= received * share;
+      units = Math.max(0, left);
+    }
+    return { units, invested, received, realised };
   }
 
   /** Invested plus received: what the holding's gain is measured from. */

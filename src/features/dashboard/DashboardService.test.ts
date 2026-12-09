@@ -394,7 +394,7 @@ describe('computeTimelineData', () => {
     );
   });
 
-  it('reduces cumulative invested by a sell rather than adding it', () => {
+  it('reduces cumulative invested by the cost of the units sold', () => {
     // `totalAmount` is stored positive with the direction in `type`, so summing
     // the raw totals made a sell look like more money going in.
     const holding = new Asset({
@@ -427,8 +427,9 @@ describe('computeTimelineData', () => {
     const sold = timeline.find(point => point.date.getUTCFullYear() === 2023)!;
 
     expect(bought.cumulativeInvested).toBe(100000);
-    expect(sold.cumulativeInvested).toBe(50000);
-    // The same net figure the rest of the app reports for that date.
+    // 40 of 100 units sold: the cost of the 60 still held, not 1,00,000 − 50,000.
+    expect(sold.cumulativeInvested).toBeCloseTo(60000, 6);
+    // The same figure the rest of the app reports for that date.
     expect(sold.cumulativeInvested).toBe(holding.getTotalInvestedAmount(sold.date));
   });
 

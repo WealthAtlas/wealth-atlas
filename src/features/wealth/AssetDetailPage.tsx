@@ -97,9 +97,10 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
   const maturityProgress = asset.getMaturityProgress(new Date());
   const priceDate = asset.getMarketValueDate();
   const returnSince = asset.getReturnSince();
+  const value = asset.getValue();
 
   const stats: Stat[] = [
-    { label: 'Value', value: UIUtils.formatValue(asset.getValue(), currency) },
+    { label: 'Value', value: UIUtils.formatValue(value, currency) },
     { label: 'Invested', value: UIUtils.formatValue(asset.getTotalInvestedAmount(), currency) },
     {
       // Under a year old, the IRR is this same plain return, so it isn't shown as a yearly rate.
@@ -116,12 +117,25 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       label: 'IRR',
       value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year`,
     });
-  if (summary.received > 0)
-    stats.splice(2, 0, {
-      label: 'Received',
-      value: UIUtils.formatValue(summary.received, currency),
+  const received = asset.getTotalReceivedAmount();
+  if (received > 0)
+    stats.splice(2, 0, { label: 'Received', value: UIUtils.formatValue(received, currency) });
+  const realised = asset.getRealisedGain();
+  if (realised && Math.round(realised) !== 0)
+    stats.push({
+      label: 'Realised gain',
+      color: realised > 0 ? 'success.main' : 'error.main',
+      value: UIUtils.formatValue(realised, currency),
     });
   if (holdings !== undefined) stats.push({ label: 'Units held', value: holdings.toLocaleString() });
+  const averageCost = asset.getAverageCost();
+  if (averageCost !== undefined)
+    stats.push({ label: 'Average cost', value: UIUtils.formatCurrency(averageCost, currency) });
+  if (holdings && value !== undefined)
+    stats.push({
+      label: 'Price per unit',
+      value: UIUtils.formatCurrency(value / holdings, currency),
+    });
 
   const hasFacts =
     Boolean(asset.description) ||
