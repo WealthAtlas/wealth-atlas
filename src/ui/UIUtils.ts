@@ -1,5 +1,5 @@
 import { Currency } from '@/shared/Currency';
-import { formatMoney } from '@/shared/MoneyFormat';
+import { formatMoney, formatMoneyCompact, formatMoneyWhole } from '@/shared/MoneyFormat';
 
 export class UIUtils {
   static formatMonth(month: Date): string {
@@ -19,10 +19,22 @@ export class UIUtils {
     return formatMoney(amount, currency);
   }
 
+  /** A computed figure (value, return, net worth) in whole units; see `formatMoneyWhole`. */
+  public static formatValue(amount: number | undefined, currency: Currency): string {
+    if (amount === undefined) return 'N/A';
+    return formatMoneyWhole(amount, currency);
+  }
+
+  /** A headline or axis figure, shortened from a lakh up; see `formatMoneyCompact`. */
+  public static formatCompact(amount: number | undefined, currency: Currency): string {
+    if (amount === undefined) return 'N/A';
+    return formatMoneyCompact(amount, currency);
+  }
+
   public static formatPercentage(percentage: number | undefined): string {
     if (percentage === undefined) return 'N/A';
     const sign = percentage >= 0 ? '+' : '';
-    return `${sign}${percentage.toFixed(2)}%`;
+    return `${sign}${percentage.toFixed(1)}%`;
   }
 
   /**

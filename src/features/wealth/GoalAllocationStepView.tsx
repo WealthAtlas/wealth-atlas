@@ -37,7 +37,7 @@ export function GoalAllocationStepView({
   onChange,
 }: GoalAllocationStepViewProps) {
   const { inflatedTargetAmount: target, totalAllocatedValue: total } = metrics;
-  const formatCurrency = (amount: number) => UIUtils.formatCurrency(amount, currency);
+  const formatCurrency = (amount: number) => UIUtils.formatValue(amount, currency);
   const update = (index: number, patch: Partial<GoalDraft['allocations'][number]>) =>
     onChange(allocations.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 

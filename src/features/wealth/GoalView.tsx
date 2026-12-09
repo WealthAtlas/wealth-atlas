@@ -38,7 +38,7 @@ export interface GoalViewProps {
 
 /** One goal: where it is projected to land against what it will cost by then. */
 export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
-  const money = (amount: number) => UIUtils.formatCurrency(amount, progress.currency);
+  const money = (amount: number) => UIUtils.formatValue(amount, progress.currency);
   const status = STATUS[progress.status];
   const years = progress.yearsToMaturity;
 

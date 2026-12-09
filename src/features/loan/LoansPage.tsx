@@ -31,19 +31,19 @@ export function LoansPage({ isLoading, loans, portfolioMetrics, onOpen, onAdd }:
         stats={[
           {
             label: 'Outstanding principal',
-            value: UIUtils.formatCurrency(
+            value: UIUtils.formatCompact(
               portfolioMetrics.totalOutstanding,
               portfolioMetrics.currency
             ),
           },
           {
             label: 'Paid so far',
-            value: UIUtils.formatCurrency(portfolioMetrics.totalPaid, portfolioMetrics.currency),
+            value: UIUtils.formatCompact(portfolioMetrics.totalPaid, portfolioMetrics.currency),
           },
           {
             label: 'Total interest',
             color: 'warning.main',
-            value: UIUtils.formatCurrency(
+            value: UIUtils.formatCompact(
               portfolioMetrics.totalInterestAmount,
               portfolioMetrics.currency
             ),

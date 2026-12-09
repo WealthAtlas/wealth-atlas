@@ -97,15 +97,15 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
   const priceDate = asset.getMarketValueDate();
 
   const stats: Stat[] = [
-    { label: 'Value', value: UIUtils.formatCurrency(asset.getValue(), currency) },
-    { label: 'Invested', value: UIUtils.formatCurrency(asset.getTotalInvestedAmount(), currency) },
+    { label: 'Value', value: UIUtils.formatValue(asset.getValue(), currency) },
+    { label: 'Invested', value: UIUtils.formatValue(asset.getTotalInvestedAmount(), currency) },
     {
       label: 'Gain',
       color: !gain ? undefined : gain > 0 ? 'success.main' : 'error.main',
       value:
         gain === undefined
           ? '—'
-          : `${UIUtils.formatCurrency(gain, currency)}${returnPercent === undefined ? '' : ` (${UIUtils.formatPercentage(returnPercent)})`}`,
+          : `${UIUtils.formatValue(gain, currency)}${returnPercent === undefined ? '' : ` (${UIUtils.formatPercentage(returnPercent)})`}`,
     },
     { label: 'IRR', value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year` },
   ];

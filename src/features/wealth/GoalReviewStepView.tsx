@@ -18,7 +18,7 @@ export function GoalReviewStepView({
   availableAssets,
   valueAtMaturity,
 }: GoalReviewStepViewProps) {
-  const formatCurrency = (amount: number) => UIUtils.formatCurrency(amount, draft.currency);
+  const formatCurrency = (amount: number) => UIUtils.formatValue(amount, draft.currency);
 
   return (
     <Box>

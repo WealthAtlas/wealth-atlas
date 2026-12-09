@@ -46,6 +46,39 @@ export function formatMoney(amount: number, currency: Currency): string {
   }
 }
 
+/**
+ * A computed figure — a value, a return, a net worth — in whole units. Those come
+ * from an IRR back-projection, so paise on them promise precision nobody has.
+ * Money that actually moved (a transaction, an EMI, an expense) keeps `formatMoney`.
+ */
+export function formatMoneyWhole(amount: number, currency: Currency): string {
+  // `|| 0`: Math.round(-0.4) is -0, which would print as "-₹0".
+  return formatMoney(Math.round(amount) || 0, currency);
+}
+
+/** From here a figure is shortened (₹1L, $100K); below it the full amount reads fine. */
+const COMPACT_FROM = 100_000;
+
+/**
+ * Short form for scanning — chart axes, headline strips: ₹12.35L, ₹1.23Cr in rupees,
+ * $1.23M elsewhere. Below a lakh (100K) it is `formatMoneyWhole`.
+ * Never for a figure someone reconciles against a statement.
+ */
+export function formatMoneyCompact(amount: number, currency: Currency): string {
+  if (Math.abs(amount) < COMPACT_FROM) return formatMoneyWhole(amount, currency);
+  try {
+    return new Intl.NumberFormat(localeForCurrency(currency), {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol',
+      notation: 'compact',
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return formatMoneyWhole(amount, currency);
+  }
+}
+
 /** Two decimal places. */
 export function round(value: number): number {
   return Math.round(value * 100) / 100;

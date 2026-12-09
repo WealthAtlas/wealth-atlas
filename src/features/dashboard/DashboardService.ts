@@ -15,15 +15,7 @@ import { Loan, LoanService } from '@/features/loan';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Logger } from '@/shared/Logger';
-import {
-  addUtcDays,
-  addUtcMonths,
-  isoDate,
-  monthKey,
-  parseUtcDay,
-  utcMonthStart,
-  utcToday,
-} from '@/shared/DateUtils';
+import { addUtcDays, addUtcMonths, monthKey, utcMonthStart, utcToday } from '@/shared/DateUtils';
 import { ICategoryTarget } from '@/shared/Settings';
 import { ExpenseService, computeExpenseBreakdown, MonthlyExpense } from '@/features/expense';
 
@@ -155,42 +147,60 @@ export function computeMonthlyInvestmentData(
   return months;
 }
 
-export function computeTimelineData(assets: Asset[], converter: CurrencyConverter): TimelineData[] {
-  // Investments are grouped by day, but each carries its own asset's currency
-  // until it has been converted — the amount alone is not comparable.
+/**
+ * Net capital deployed against the modelled value, one point per month from the
+ * first transaction to `today`: the last day of each month, and `today` for the
+ * current one so the line ends at what the holdings are worth now. A month with
+ * no transaction still gets a point, because the value keeps growing through it.
+ *
+ * Monthly, not per transaction: the value is a back-projection at one IRR (see
+ * `calculateAssetValueAtDate`), so day-level readings promise precision it lacks.
+ */
+export function computeTimelineData(
+  assets: Asset[],
+  converter: CurrencyConverter,
+  today: Date = utcToday()
+): TimelineData[] {
+  // Each investment carries its own asset's currency until converted — the
+  // amount alone is not comparable.
   //
   // The amount is signed (`getSignedAmount`), not `getTotalAmount`: totals are
   // stored positive and the direction lives in `type`, so summing the raw totals
   // makes a sell *add* to the money put in. The line is net capital deployed —
   // the same figure `Asset.getTotalInvestedAmount` reports — so a sell reduces it.
-  const dailyInvested = new Map<string, number>();
+  const monthlyInvested = new Map<string, number>();
 
   assets.forEach(asset => {
-    asset.getInvestments(new Date(), false).forEach(investment => {
-      const dateKey = isoDate(investment.date);
+    asset.getInvestments(today, false).forEach(investment => {
+      const key = monthKey(investment.date);
       const amount = converter.toBase(investment.getSignedAmount(), asset.currency);
-      dailyInvested.set(dateKey, (dailyInvested.get(dateKey) || 0) + amount);
+      monthlyInvested.set(key, (monthlyInvested.get(key) || 0) + amount);
     });
   });
 
   const timelineData: TimelineData[] = [];
+  const first = [...monthlyInvested.keys()].sort()[0];
+  if (!first) return timelineData;
+
   let cumulativeInvested = 0;
-
-  Array.from(dailyInvested.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .forEach(([dateKey, investedAmount]) => {
-      const date = parseUtcDay(dateKey)!;
-      cumulativeInvested += investedAmount;
-      const assetValueAtDate = calculateAssetValueAtDate(assets, date, converter);
-
-      timelineData.push({
-        date,
-        investedAmount,
-        assetValue: assetValueAtDate,
-        cumulativeInvested,
-        cumulativeValue: assetValueAtDate,
-      });
+  for (
+    let start = new Date(`${first}-01T00:00:00Z`);
+    start <= today;
+    start = addUtcMonths(start, 1)
+  ) {
+    const monthEnd = addUtcDays(addUtcMonths(start, 1), -1);
+    const date = monthEnd < today ? monthEnd : today;
+    const investedAmount = monthlyInvested.get(monthKey(start)) ?? 0;
+    cumulativeInvested += investedAmount;
+    const assetValue = calculateAssetValueAtDate(assets, date, converter);
+    timelineData.push({
+      date,
+      investedAmount,
+      assetValue,
+      cumulativeInvested,
+      cumulativeValue: assetValue,
     });
+  }
 
   return timelineData;
 }

@@ -33,15 +33,15 @@ export function AssetsPage(props: AssetsPageProps) {
     <PageShell title="Assets" primaryAction={{ label: 'Add asset', onClick: props.onAdd }}>
       <StatRow
         stats={[
-          { label: 'Value', value: UIUtils.formatCurrency(metrics.totalValue, metrics.currency) },
+          { label: 'Value', value: UIUtils.formatCompact(metrics.totalValue, metrics.currency) },
           {
             label: 'Invested',
-            value: UIUtils.formatCurrency(metrics.totalInvested, metrics.currency),
+            value: UIUtils.formatCompact(metrics.totalInvested, metrics.currency),
           },
           {
             label: 'Gain',
             color: metrics.totalProfitLoss >= 0 ? 'success.main' : 'error.main',
-            value: `${UIUtils.formatCurrency(metrics.totalProfitLoss, metrics.currency)} (${UIUtils.formatPercentage(metrics.totalProfitLossPercentage)})`,
+            value: `${UIUtils.formatCompact(metrics.totalProfitLoss, metrics.currency)} (${UIUtils.formatPercentage(metrics.totalProfitLossPercentage)})`,
           },
         ]}
       />

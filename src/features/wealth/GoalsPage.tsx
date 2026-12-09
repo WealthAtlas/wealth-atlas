@@ -41,18 +41,18 @@ export function GoalsPage({
         stats={[
           {
             label: 'Target',
-            value: UIUtils.formatCurrency(goalMetrics.totalTargetAmount, goalMetrics.currency),
+            value: UIUtils.formatCompact(goalMetrics.totalTargetAmount, goalMetrics.currency),
           },
           {
             label: 'Target after inflation',
-            value: UIUtils.formatCurrency(
+            value: UIUtils.formatCompact(
               goalMetrics.totalInflationAdjustedTarget,
               goalMetrics.currency
             ),
           },
           {
             label: 'Allocated today',
-            value: UIUtils.formatCurrency(goalMetrics.totalCurrentValue, goalMetrics.currency),
+            value: UIUtils.formatCompact(goalMetrics.totalCurrentValue, goalMetrics.currency),
           },
           {
             label: 'Average time left',

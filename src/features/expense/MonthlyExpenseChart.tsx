@@ -110,7 +110,12 @@ export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
               categoryGapRatio: 0.3,
             },
           ]}
-          yAxis={[{ width: 72 }]}
+          yAxis={[
+            {
+              width: 56,
+              valueFormatter: (value: number) => UIUtils.formatCompact(value, currency),
+            },
+          ]}
           height={380}
         >
           {/* The legend is HTML since x-charts 8.11, so it sits outside the SVG surface. */}

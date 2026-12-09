@@ -57,7 +57,7 @@ function gainColor(value: number | undefined) {
 }
 
 function money(amount: number | undefined, currency: Currency) {
-  return amount === undefined ? '—' : UIUtils.formatCurrency(amount, currency);
+  return amount === undefined ? '—' : UIUtils.formatValue(amount, currency);
 }
 
 function Gain({ asset }: { asset: Asset }) {
@@ -242,7 +242,7 @@ function GroupHeading({ group, baseCurrency }: { group: AssetGroup; baseCurrency
         </Typography>
       </Typography>
       <Typography variant="subtitle2">
-        {UIUtils.formatCurrency(group.totalValue, baseCurrency)}
+        {UIUtils.formatCompact(group.totalValue, baseCurrency)}
       </Typography>
     </Box>
   );

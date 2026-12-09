@@ -111,7 +111,9 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
   }
 
   const { metrics } = dashboard;
-  const money = (amount: number) => UIUtils.formatCurrency(amount, metrics.currency);
+  // Whole units in full for the net worth and tooltips; `short` for headline figures and axes.
+  const money = (amount: number) => UIUtils.formatValue(amount, metrics.currency);
+  const short = (amount: number) => UIUtils.formatCompact(amount, metrics.currency);
   const signed = (amount: number) => (amount >= 0 ? 'success.main' : 'error.main');
 
   return (
@@ -144,19 +146,19 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
           </Typography>
           <Grid container spacing={3}>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure label="Assets" value={money(metrics.totalAssetValue)} />
+              <Figure label="Assets" value={short(metrics.totalAssetValue)} />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure label="Loans outstanding" value={money(metrics.totalLoanAmount)} />
+              <Figure label="Loans outstanding" value={short(metrics.totalLoanAmount)} />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure label="Invested" value={money(metrics.totalInvestedAmount)} />
+              <Figure label="Invested" value={short(metrics.totalInvestedAmount)} />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
               <Figure
                 label="Returns"
                 color={signed(metrics.totalProfitLoss)}
-                value={`${money(metrics.totalProfitLoss)} (${metrics.profitLossPercentage >= 0 ? '+' : ''}${metrics.profitLossPercentage.toFixed(1)}%)`}
+                value={`${short(metrics.totalProfitLoss)} (${metrics.profitLossPercentage >= 0 ? '+' : ''}${metrics.profitLossPercentage.toFixed(1)}%)`}
               />
             </Grid>
           </Grid>
@@ -340,7 +342,7 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                         amount: item.amount,
                       }))}
                       xAxis={[{ scaleType: 'band', dataKey: 'month' }]}
-                      yAxis={[{ width: 80 }]}
+                      yAxis={[{ width: 56, valueFormatter: (value: number) => short(value) }]}
                       series={[
                         {
                           dataKey: 'amount',
@@ -355,7 +357,7 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                       <ChartsReferenceLine y={0} lineStyle={{ stroke: theme.palette.divider }} />
                       <ChartsReferenceLine
                         y={dashboard.averageMonthlyInvestment}
-                        label={`Avg ${money(dashboard.averageMonthlyInvestment)}`}
+                        label={`Avg ${short(dashboard.averageMonthlyInvestment)}`}
                         labelAlign="start"
                         lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4' }}
                         labelStyle={{ fill: theme.palette.text.secondary, fontSize: 12 }}
@@ -380,8 +382,19 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                     cumulativeInvested: item.cumulativeInvested,
                     cumulativeValue: item.cumulativeValue,
                   }))}
-                  xAxis={[{ scaleType: 'time', dataKey: 'date' }]}
-                  yAxis={[{ width: 80 }]}
+                  xAxis={[
+                    {
+                      scaleType: 'time',
+                      dataKey: 'date',
+                      valueFormatter: (date: Date) =>
+                        date.toLocaleDateString('en-US', {
+                          month: 'short',
+                          year: 'numeric',
+                          timeZone: 'UTC',
+                        }),
+                    },
+                  ]}
+                  yAxis={[{ width: 56, valueFormatter: (value: number) => short(value) }]}
                   series={[
                     {
                       dataKey: 'cumulativeInvested',

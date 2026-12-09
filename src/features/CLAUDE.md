@@ -26,6 +26,8 @@ in `PageShell` (one h1, header actions; its `primaryAction` is a FAB on a phone)
 **Look.** `AppThemeProvider` follows the OS colour scheme. Never hard-code a colour or use a numbered
 shade other than `grey.*` (`primary.50` renders nothing); tint with `alpha(theme.palette.X.main, n)`
 and use `action.hover`/`divider` for neutral fills. Charts take `chartColors(theme)` and no `width`.
-Amounts are typed in `AmountField` and become text only through `formatMoney`
-(`src/shared/MoneyFormat.ts`). Dates render with `UIUtils.formatDate` and round-trip through
+Amounts are typed in `AmountField` and become text only through `src/shared/MoneyFormat.ts`:
+`formatMoney` for money that moved (transactions, EMIs, expenses, loan balances), `formatValue`
+(whole units) for computed figures (values, returns, net worth, goals), `formatCompact` (₹1.2Cr
+from a lakh up) for headline strips and chart axes only, never a table row, form or tooltip. Dates render with `UIUtils.formatDate` and round-trip through
 `UIUtils.formatDateForInput` / `parseUtcDay`.

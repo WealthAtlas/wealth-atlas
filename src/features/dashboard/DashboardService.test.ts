@@ -292,6 +292,7 @@ describe('computeMonthlyInvestmentData', () => {
 });
 
 describe('computeTimelineData', () => {
+  const TODAY = new Date(Date.UTC(2026, 5, 15));
   /** A market-based fund built from `count` monthly buys of `amount`, worth `value` today. */
   function monthlyBuys(
     count: number,
@@ -328,7 +329,7 @@ describe('computeTimelineData', () => {
     // above value for years, on a fund that only ever gained.
     const fund = monthlyBuys(60, 10000, 900000);
 
-    const timeline = computeTimelineData([fund], converter({}));
+    const timeline = computeTimelineData([fund], converter({}), TODAY);
 
     timeline.forEach(point => {
       expect(point.assetValue).toBeCloseTo(fund.getValueOn(point.date)!, 6);
@@ -340,7 +341,7 @@ describe('computeTimelineData', () => {
     const inr = monthlyBuys(12, 10000, 200000);
     const usd = monthlyBuys(12, 100, 2000, Currency.USD);
 
-    const [first] = computeTimelineData([inr, usd], converter({ [Currency.USD]: USD_RATE }));
+    const [first] = computeTimelineData([inr, usd], converter({ [Currency.USD]: USD_RATE }), TODAY);
 
     expect(first.cumulativeInvested).toBeCloseTo(10000 + 100 * USD_RATE, 1);
     expect(first.assetValue).toBeCloseTo(
@@ -377,7 +378,9 @@ describe('computeTimelineData', () => {
       sips: [],
     });
 
-    const [bought, sold] = computeTimelineData([holding], converter({}));
+    const timeline = computeTimelineData([holding], converter({}), TODAY);
+    const bought = timeline[0];
+    const sold = timeline.find(point => point.date.getUTCFullYear() === 2023)!;
 
     expect(bought.cumulativeInvested).toBe(100000);
     expect(sold.cumulativeInvested).toBe(50000);
@@ -385,16 +388,27 @@ describe('computeTimelineData', () => {
     expect(sold.cumulativeInvested).toBe(holding.getTotalInvestedAmount(sold.date));
   });
 
-  it('keys each point to the UTC day the investment was made', () => {
+  it('plots one point per month, on its last day, ending today', () => {
+    // Three buys, then a quiet stretch: the quiet months still get a point
+    // because the value grows through them.
     const fund = monthlyBuys(3, 10000, 40000);
 
-    const timeline = computeTimelineData([fund], converter({}));
+    const timeline = computeTimelineData([fund], converter({}), new Date(Date.UTC(2020, 4, 10)));
 
     expect(timeline.map(point => point.date.toISOString())).toEqual([
-      '2020-01-01T00:00:00.000Z',
-      '2020-02-01T00:00:00.000Z',
-      '2020-03-01T00:00:00.000Z',
+      '2020-01-31T00:00:00.000Z',
+      '2020-02-29T00:00:00.000Z',
+      '2020-03-31T00:00:00.000Z',
+      '2020-04-30T00:00:00.000Z',
+      '2020-05-10T00:00:00.000Z',
     ]);
+    expect(timeline.map(point => point.cumulativeInvested)).toEqual([
+      10000, 20000, 30000, 30000, 30000,
+    ]);
+  });
+
+  it('is empty with no transactions', () => {
+    expect(computeTimelineData([], converter({}), TODAY)).toEqual([]);
   });
 });
 

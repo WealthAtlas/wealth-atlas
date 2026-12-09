@@ -28,7 +28,7 @@ export function GoalBasicsStepView({
   currencies,
   onChange,
 }: GoalBasicsStepViewProps) {
-  const formatCurrency = (amount: number) => UIUtils.formatCurrency(amount, draft.currency);
+  const formatCurrency = (amount: number) => UIUtils.formatValue(amount, draft.currency);
 
   return (
     <Grid container spacing={3}>
