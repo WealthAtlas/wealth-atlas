@@ -1,17 +1,19 @@
 import { NAV_ITEMS, NavItem } from '@/app/router/navigation';
-import { Explore, MoreHoriz } from '@mui/icons-material';
+import { Explore, InstallDesktop, InstallMobile, MoreHoriz } from '@mui/icons-material';
 import {
   AppBar,
   BottomNavigation,
   BottomNavigationAction,
   Box,
   Drawer,
+  IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
   ListSubheader,
   Toolbar,
+  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -28,6 +30,8 @@ interface MainLayoutProps {
   moreOpen: boolean;
   onMoreOpen: () => void;
   onMoreClose: () => void;
+  /** Present only while the browser can install the app. */
+  onInstall?: () => void;
 }
 
 function Brand() {
@@ -38,6 +42,17 @@ function Brand() {
         Wealth Atlas
       </Typography>
     </Box>
+  );
+}
+
+function InstallButton({ onInstall, icon }: { onInstall?: () => void; icon: ReactNode }) {
+  if (!onInstall) return null;
+  return (
+    <Tooltip title="Install app">
+      <IconButton onClick={onInstall} aria-label="Install app" color="inherit">
+        {icon}
+      </IconButton>
+    </Tooltip>
   );
 }
 
@@ -97,6 +112,7 @@ export function MainLayout({
   moreOpen,
   onMoreOpen,
   onMoreClose,
+  onInstall,
 }: MainLayoutProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -118,8 +134,11 @@ export function MainLayout({
             },
           }}
         >
-          <Box sx={{ px: 2.5, py: 2.5 }}>
-            <Brand />
+          <Box sx={{ px: 2.5, py: 2.5, display: 'flex', alignItems: 'center' }}>
+            <Box sx={{ flexGrow: 1 }}>
+              <Brand />
+            </Box>
+            <InstallButton onInstall={onInstall} icon={<InstallDesktop />} />
           </Box>
           <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
             <NavList items={NAV_ITEMS} current={current} onNavigate={onNavigate} grouped />
@@ -142,6 +161,7 @@ export function MainLayout({
           <Box sx={{ flexGrow: 1 }}>
             <Brand />
           </Box>
+          <InstallButton onInstall={onInstall} icon={<InstallMobile />} />
         </Toolbar>
       </AppBar>
 
