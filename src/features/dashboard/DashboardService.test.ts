@@ -14,6 +14,7 @@ import {
   computeUpcomingInstalments,
   computeDashboardMetrics,
   computeMonthlyInvestmentData,
+  computePortfolioIRR,
   computeTimelineData,
 } from './DashboardService';
 
@@ -504,5 +505,42 @@ describe('computeDashboard', () => {
     expect(computeDashboard(input, converter({})).overdueLoans).toEqual([
       { id: 1, name: 'Test Loan', count: 4 },
     ]);
+  });
+});
+
+describe('computePortfolioIRR', () => {
+  const today = new Date('2026-06-01');
+  const grewTenPercentForTwoYears = (currency: Currency) =>
+    new Asset({
+      ...ASSET,
+      currency,
+      manualValue: 1210,
+      manualValueUpdatedAt: today,
+      investments: [
+        new Investment({
+          id: undefined,
+          assetId: 1,
+          type: InvestmentType.BUY,
+          quantity: 1,
+          totalAmount: 1000,
+          date: new Date('2024-06-01'),
+        }),
+      ],
+      sips: [],
+    });
+
+  it('solves one rate across assets in different currencies', () => {
+    const assets = [
+      grewTenPercentForTwoYears(Currency.INR),
+      grewTenPercentForTwoYears(Currency.USD),
+    ];
+    expect(computePortfolioIRR(assets, converter({ [Currency.USD]: USD_RATE }), today)).toBeCloseTo(
+      10,
+      0
+    );
+  });
+
+  it('is 0 with nothing recorded', () => {
+    expect(computePortfolioIRR([], converter({}), today)).toBe(0);
   });
 });

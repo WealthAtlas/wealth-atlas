@@ -15,6 +15,7 @@ import { Loan, LoanService } from '@/features/loan';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Logger } from '@/shared/Logger';
+import { IRRCalculator } from '@/shared/IRRCalculator';
 import { addUtcDays, addUtcMonths, monthKey, utcMonthStart, utcToday } from '@/shared/DateUtils';
 import { ICategoryTarget } from '@/shared/Settings';
 import { ExpenseService, computeExpenseBreakdown, MonthlyExpense } from '@/features/expense';
@@ -35,6 +36,8 @@ export interface DashboardMetrics {
   totalInvestedAmount: number;
   totalProfitLoss: number;
   profitLossPercentage: number;
+  /** Annualised return, percent, across every asset's cash flows: see `computePortfolioIRR`. */
+  portfolioIRR: number;
   currency: Currency;
   /**
    * Currencies in use that have no rate configured. Their holdings contributed 0
@@ -75,6 +78,29 @@ function currenciesInUse(assets: Asset[], loans: Loan[]): Currency[] {
   return [...assets.map(asset => asset.currency), ...loans.map(loan => loan.currency)];
 }
 
+/**
+ * One XIRR across the whole portfolio, in the base currency: every recorded
+ * transaction up to `today` as a flow, and the assets' total value today as the
+ * closing one.
+ */
+export function computePortfolioIRR(
+  assets: Asset[],
+  converter: CurrencyConverter,
+  today: Date = utcToday()
+): number {
+  const transactions = assets.flatMap(asset =>
+    asset.getInvestments(today, false).map(investment => ({
+      date: investment.date,
+      amount: converter.toBase(investment.getSignedAmount(), asset.currency),
+    }))
+  );
+  const value = assets.reduce(
+    (total, asset) => total + converter.toBase(asset.getValueOn(today) || 0, asset.currency),
+    0
+  );
+  return IRRCalculator.getInstance().calculateIRR({ transactions, value, valueUpdatedOn: today });
+}
+
 export function computeDashboardMetrics(
   assets: Asset[],
   loans: Loan[],
@@ -107,6 +133,7 @@ export function computeDashboardMetrics(
     totalInvestedAmount,
     totalProfitLoss,
     profitLossPercentage,
+    portfolioIRR: computePortfolioIRR(assets, converter),
     currency: converter.getBaseCurrency(),
     unratedCurrencies: converter.getUnratedCurrencies(currenciesInUse(assets, loans)),
   };

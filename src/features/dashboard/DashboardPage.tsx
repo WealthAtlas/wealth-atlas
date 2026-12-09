@@ -160,6 +160,9 @@ export function DashboardPage({ dashboard, isLoading, onRefresh, onOpen }: Dashb
                 color={signed(metrics.totalProfitLoss)}
                 value={`${short(metrics.totalProfitLoss)} (${metrics.profitLossPercentage >= 0 ? '+' : ''}${metrics.profitLossPercentage.toFixed(1)}%)`}
               />
+              <Typography variant="caption" color="text.secondary">
+                {metrics.portfolioIRR.toFixed(1)}% a year (XIRR)
+              </Typography>
             </Grid>
           </Grid>
         </CardContent>
