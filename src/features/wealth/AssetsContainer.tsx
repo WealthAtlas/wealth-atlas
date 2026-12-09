@@ -5,6 +5,7 @@ import { AssetGroup, AssetSort, AssetSortKey } from './AssetTableView';
 import { useLoaded } from '@/ui/useLoaded';
 import { Asset } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
+import { findPossibleDuplicates } from './AssetDuplicates';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -36,6 +37,7 @@ export function AssetsContainer() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState<AssetSort>({ key: 'value', direction: 'desc' });
+  const [showClosed, setShowClosed] = useState(false);
 
   const [assets, loadAssets, isLoading] = useLoaded(
     useCallback(() => assetService.getAssets(), [assetService]),
@@ -48,6 +50,28 @@ export function AssetsContainer() {
     [assets, converter]
   );
 
+  const closed = useMemo(() => {
+    const now = new Date();
+    return new Set(assets.filter(asset => asset.getStatus(now) === 'closed'));
+  }, [assets]);
+
+  // A closed holding is worth nothing, so a second record of it double-counts nothing.
+  const duplicates = useMemo(
+    () => findPossibleDuplicates(assets.filter(asset => !closed.has(asset))),
+    [assets, closed]
+  );
+
+  /** The value in the base currency; undefined with no value or no rate, never a guessed 0. */
+  const toBase = useCallback(
+    (asset: Asset) => {
+      const value = asset.getValue();
+      return value === undefined || !converter.hasRate(asset.currency)
+        ? undefined
+        : converter.toBase(value, asset.currency);
+    },
+    [converter]
+  );
+
   const categories = useMemo(
     () => [...new Set(assets.map(asset => asset.category))].sort(),
     [assets]
@@ -57,6 +81,7 @@ export function AssetsContainer() {
     const needle = search.trim().toLocaleLowerCase();
     const sign = sort.direction === 'asc' ? 1 : -1;
     const visible = assets
+      .filter(asset => showClosed || !closed.has(asset))
       .filter(asset => !category || asset.category === category)
       .filter(
         asset =>
@@ -80,7 +105,7 @@ export function AssetsContainer() {
         totalValue: computeAssetPortfolioTotals(members, converter).totalValue,
       }))
       .sort((a, b) => b.totalValue - a.totalValue);
-  }, [assets, category, search, sort, converter]);
+  }, [assets, closed, showClosed, category, search, sort, converter]);
 
   const onSort = useCallback(
     (key: AssetSortKey) =>
@@ -106,6 +131,11 @@ export function AssetsContainer() {
         onCategoryChange={setCategory}
         onSearchChange={setSearch}
         onSort={onSort}
+        closedCount={closed.size}
+        showClosed={showClosed}
+        onShowClosedChange={setShowClosed}
+        duplicates={duplicates}
+        toBase={toBase}
         onOpen={id => navigate(`/assets/${id}`)}
         onAdd={() => setShowAddAsset(true)}
       />

@@ -377,6 +377,31 @@ export class Asset implements IAsset {
     return addUtcYears(first, 1) > valuedOn ? first : undefined;
   }
 
+  /**
+   * Closed: every recorded unit sold, or, with no units recorded, sold and its value recorded as 0
+   * (a 0 with no sale is a total loss still held). Matured: a deposit or policy on or past its
+   * maturity day. Computed on read; nothing is stored.
+   */
+  public getStatus(on: Date): 'active' | 'matured' | 'closed' {
+    // Only a market price is 0 once sold out; a deposit's value comes from its cash flows.
+    const holdings = this.getCurrentHoldings();
+    if (this.valueModel === ValueModel.MARKET_BASED && holdings === 0) return 'closed';
+    if (
+      holdings === undefined &&
+      this.getMarketValue() === 0 &&
+      this.investments.some(tx => tx.isSell())
+    )
+      return 'closed';
+    if (
+      (this.valueModel === ValueModel.FIXED_INCOME ||
+        this.valueModel === ValueModel.MATURITY_BASED) &&
+      this.maturityDate &&
+      this.maturityDate <= utcDay(on)
+    )
+      return 'matured';
+    return 'active';
+  }
+
   /** A script value exists and is at least as new as the manual one. */
   private isScriptValueCurrent(): boolean {
     if (!this.scriptValue || !this.scriptValueUpdatedAt) return false;

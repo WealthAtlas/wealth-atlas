@@ -4,8 +4,20 @@ import { StatRow } from '@/ui/StatRow';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { AssetGroup, AssetSort, AssetSortKey, AssetTableView } from './AssetTableView';
 import { AssetPortfolioTotals } from './AssetService';
+import { Asset } from './Asset';
+import { PossibleDuplicate } from './AssetDuplicates';
 import { Search } from '@mui/icons-material';
-import { Box, Chip, InputAdornment, Skeleton, Stack, TextField } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Chip,
+  FormControlLabel,
+  InputAdornment,
+  Skeleton,
+  Stack,
+  Switch,
+  TextField,
+} from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';
 
 export interface AssetsPageProps {
@@ -22,6 +34,12 @@ export interface AssetsPageProps {
   onCategoryChange: (category: string) => void;
   onSearchChange: (search: string) => void;
   onSort: (key: AssetSortKey) => void;
+  /** Sold-out holdings, hidden unless `showClosed`. */
+  closedCount: number;
+  showClosed: boolean;
+  onShowClosedChange: (show: boolean) => void;
+  duplicates: PossibleDuplicate<Asset>[];
+  toBase: (asset: Asset) => number | undefined;
   onOpen: (id: number) => void;
   onAdd: () => void;
 }
@@ -64,6 +82,17 @@ export function AssetsPage(props: AssetsPageProps) {
         </EmptyState>
       ) : (
         <>
+          {props.duplicates.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Possibly recorded twice:{' '}
+              {props.duplicates
+                .map(
+                  group =>
+                    `${group.assets.map(asset => asset.name.trim()).join(', ')} (same ${group.by})`
+                )
+                .join('; ')}
+            </Alert>
+          )}
           <Stack
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}
@@ -97,6 +126,17 @@ export function AssetsPage(props: AssetsPageProps) {
                 />
               ))}
             </Box>
+            {props.closedCount > 0 && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={props.showClosed}
+                    onChange={event => props.onShowClosedChange(event.target.checked)}
+                  />
+                }
+                label={`Show closed (${props.closedCount})`}
+              />
+            )}
           </Stack>
 
           {props.groups.length === 0 ? (
@@ -107,6 +147,8 @@ export function AssetsPage(props: AssetsPageProps) {
             <AssetTableView
               groups={props.groups}
               baseCurrency={metrics.currency}
+              totalValue={metrics.totalValue}
+              toBase={props.toBase}
               sort={props.sort}
               onSort={props.onSort}
               onOpen={props.onOpen}
