@@ -24,6 +24,11 @@ materialises each occurrence up to today as a `Payment` carrying `emiId`, throug
   short of the principal (a schedule the lender already shortened after a prepayment): then the
   rate is solved over EMIs + manual payments (`getRateBasis`). Falling back to principal − paid
   there wrote off all interest and showed ₹0 owed on a loan still mid-schedule.
+- **Currency.** A loan's own figures are in its currency. Loan totals are in the primary
+  currency: outstanding at today's rate; `getPaidAmount(converter)` and
+  `getInterestAmount(converter)` at each payment's year rate, the principal at the start year's
+  (so interest includes currency movement and can be negative). `getIRR()` stays in the loan's
+  currency: it is the loan's interest rate.
 - `getAmortisation()` walks the same EMI schedule at the same rate, so its rows split each
   instalment the way `getOutstandingPrincipal` would and its last balance is 0. It lists the
   lender's schedule, not what was paid: manual prepayments are not rows (except in that fallback,

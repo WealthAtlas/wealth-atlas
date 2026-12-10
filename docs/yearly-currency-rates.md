@@ -159,7 +159,9 @@ Locale formatting (dates, non-INR money, the INR fallback): issue #55.
 - Step 4 (goals): `CurrencyConverter.drift` and target-currency `hasRate`/`getUnratedCurrencies`;
   `computeGoalProgress` in the goal's currency with `drifts`; drift shown on the card and the
   form's review step (`describeDrift`).
-- Next: step 5 (loans) in its own worktree, test-first, then the TZ loop and the
+- Step 5 (loans): `Loan.getPaidAmount`/`getInterestAmount` take an optional converter; the loans
+  page totals use them. Per-loan rows and the detail page stay in the loan's own currency.
+- Next: step 6 (expenses) in its own worktree, test-first, then the TZ loop and the
   `invariant-reviewer` agent. The user writes no code; Claude makes the implementation choices.
 - Known, accepted: unsaved JSON edits saved after Claude fills years over the bridge overwrite
   those years (as with rates and a sync pull mid-edit).

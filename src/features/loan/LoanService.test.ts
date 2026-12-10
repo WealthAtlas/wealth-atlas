@@ -118,3 +118,58 @@ describe('computeLoanPortfolioTotals', () => {
     expect(totals.unratedCurrencies).toEqual([Currency.USD]);
   });
 });
+
+describe('loan totals at each payment year rate', () => {
+  // A dollar was ₹70 in 2020 and ₹80 in 2022; ₹88 today.
+  const yearly = new CurrencyConverter(
+    Currency.INR,
+    new Map([[Currency.USD, 88]]),
+    Currency.INR,
+    new Map([[Currency.USD, { '2020': 70, '2022': 80 }]])
+  );
+  const manual = (amount: number, iso: string): IPayment => ({
+    id: undefined,
+    loanId: 1,
+    emiId: undefined,
+    date: new Date(`${iso}T00:00:00Z`),
+    amount,
+    description: '',
+  });
+  const usdLoan = (payments: IPayment[]) =>
+    new Loan({
+      id: 1,
+      name: 'USD loan',
+      description: '',
+      principalAmount: 1000,
+      currency: Currency.USD,
+      startDate: new Date('2020-01-01T00:00:00Z'),
+      payments,
+      emis: [],
+    });
+
+  it('converts each payment at its own year and the principal at the start year', () => {
+    const repaid = usdLoan([manual(600, '2020-06-01'), manual(600, '2022-06-01')]);
+    const totals = computeLoanPortfolioTotals([repaid], yearly);
+
+    // 600 × 70 + 600 × 80
+    expect(totals.totalPaid).toBeCloseTo(90000, 6);
+    // ₹90,000 repaid − 1000 × 70 borrowed
+    expect(totals.totalInterestAmount).toBeCloseTo(20000, 6);
+    // Own currency is untouched.
+    expect(repaid.getPaidAmount()).toBe(1200);
+    expect(repaid.getInterestAmount()).toBe(200);
+  });
+
+  it('keeps no interest while the schedule does not repay the principal', () => {
+    const short = usdLoan([manual(600, '2022-06-01')]);
+
+    expect(short.getInterestAmount(yearly)).toBe(0);
+  });
+
+  it('leaves a primary-currency loan exactly as before', () => {
+    const inr = loan({ payments: [payment(300)] });
+
+    expect(inr.getPaidAmount(yearly)).toBe(inr.getPaidAmount());
+    expect(inr.getInterestAmount(yearly)).toBe(inr.getInterestAmount());
+  });
+});

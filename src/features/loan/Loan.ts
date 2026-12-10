@@ -5,6 +5,7 @@ import {
   ValidationIssue,
 } from '@/shared/ValidationIssue';
 import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { IRRCalculator, Transaction } from '@/shared/IRRCalculator';
 import { EMI, IEMI } from './EMI';
 import { IPayment, Payment } from './Payment';
@@ -119,8 +120,16 @@ export class Loan implements ILoan {
     return this.getScheduledPayments().reduce((sum, payment) => sum + payment.amount, 0);
   }
 
-  public getPaidAmount(): number {
-    return this.payments.reduce((sum, payment) => sum + payment.amount, 0);
+  /** With a converter: in the primary currency, each payment at the rate of its year. */
+  public getPaidAmount(converter?: CurrencyConverter): number {
+    return this.payments.reduce(
+      (sum, payment) => sum + this.inPrimary(payment.amount, payment.date, converter),
+      0
+    );
+  }
+
+  private inPrimary(amount: number, date: Date, converter?: CurrencyConverter): number {
+    return converter ? converter.toBase(amount, this.currency, date) : amount;
   }
 
   public getOutstandingAmount(): number {
@@ -227,8 +236,18 @@ export class Loan implements ILoan {
     });
   }
 
-  public getInterestAmount(): number {
-    return this.getTotalAmount() - this.principalAmount;
+  /**
+   * Repayments minus the principal. With a converter: in the primary currency, each repayment
+   * at its year's rate and the principal at the start year's, so currency movement over the
+   * loan's life is part of what it cost (it can come out negative).
+   */
+  public getInterestAmount(converter?: CurrencyConverter): number {
+    if (this.getScheduledTotal() < this.principalAmount) return 0;
+    const repaid = this.getScheduledPayments().reduce(
+      (sum, payment) => sum + this.inPrimary(payment.amount, payment.date, converter),
+      0
+    );
+    return repaid - this.inPrimary(this.principalAmount, this.startDate, converter);
   }
 
   /**

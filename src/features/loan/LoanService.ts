@@ -11,7 +11,8 @@ import { processSchedules } from '@/platform/ScheduleProcessor';
 
 /**
  * Totals across loans that may each be in a different currency, so every amount
- * converts to the base currency before it is summed.
+ * converts to the primary currency before it is summed: outstanding at today's
+ * rate, paid and interest at the rate of each payment's year.
  */
 export interface LoanPortfolioTotals {
   totalOutstanding: number;
@@ -32,14 +33,8 @@ export function computeLoanPortfolioTotals(
       (sum, loan) => sum + converter.toBase(loan.getOutstandingPrincipal(), loan.currency),
       0
     ),
-    totalPaid: loans.reduce(
-      (sum, loan) => sum + converter.toBase(loan.getPaidAmount(), loan.currency),
-      0
-    ),
-    totalInterestAmount: loans.reduce(
-      (sum, loan) => sum + converter.toBase(loan.getInterestAmount(), loan.currency),
-      0
-    ),
+    totalPaid: loans.reduce((sum, loan) => sum + loan.getPaidAmount(converter), 0),
+    totalInterestAmount: loans.reduce((sum, loan) => sum + loan.getInterestAmount(converter), 0),
     totalLoans: loans.length,
     currency: converter.getBaseCurrency(),
     unratedCurrencies: converter.getUnratedCurrencies(loans.map(loan => loan.currency)),
