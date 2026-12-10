@@ -16,6 +16,8 @@ export interface IAsset {
   assetClass?: AssetClass;
   /** Kept out of target allocation and drift (inherited land, jewellery); still in net worth. */
   excludeFromAllocation?: boolean;
+  /** Where it is held, as the user names it ("Zerodha", "Vanguard ISA", "NRE FD"); only groups the list. */
+  account?: string;
   currency: Currency;
   /** ISO 6166, for funds and listed securities; land, jewellery and deposits have none. */
   isin?: string;
@@ -45,6 +47,7 @@ export class Asset implements IAsset {
   public readonly category: string;
   public readonly assetClass: AssetClass;
   public readonly excludeFromAllocation: boolean;
+  public readonly account: string | undefined;
   public readonly currency: Currency;
   public readonly isin: string | undefined;
   public readonly valueModel: ValueModel;
@@ -68,6 +71,7 @@ export class Asset implements IAsset {
     category,
     assetClass,
     excludeFromAllocation,
+    account,
     currency,
     isin,
     valueModel,
@@ -89,6 +93,7 @@ export class Asset implements IAsset {
     this.assetClassGuessed = assetClass === undefined;
     this.assetClass = assetClass ?? assetClassForCategory(category);
     this.excludeFromAllocation = excludeFromAllocation ?? false;
+    this.account = account?.trim() || undefined;
     this.currency = currency;
     this.isin = isin;
     this.valueModel = valueModel;

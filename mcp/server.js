@@ -56,7 +56,7 @@ const operations = z
 
 const FIELDS = `Dates are YYYY-MM-DD. update merges data over the record; null clears a field.
 Fields by kind:
-asset: name, description, category (free label), assetClass (Equity | Debt | Cash | Real Estate | Gold | Crypto | Other; what allocation and drift group by), excludeFromAllocation (true for land, jewellery: kept out of allocation, still in net worth; an asset created without assetClass shows it as guessed until saved in the app), currency, isin (funds and listed securities only), valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED), interestRate (percent), maturityDate, maturityAmount, manualValue (on MATURITY_BASED: the surrender value today, which then replaces the maturity curve)
+asset: name, description, category (free label), assetClass (Equity | Debt | Cash | Real Estate | Gold | Crypto | Other; what allocation and drift group by), excludeFromAllocation (true for land, jewellery: kept out of allocation, still in net worth; an asset created without assetClass shows it as guessed until saved in the app), account (where it is held, e.g. Zerodha, Vanguard ISA, NRE FD; reuse an existing spelling), currency, isin (funds and listed securities only), valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED), interestRate (percent), maturityDate, maturityAmount, manualValue (on MATURITY_BASED: the surrender value today, which then replaces the maturity curve)
 transaction: assetId, type, quantity, totalAmount (positive; direction is type; 0 only on a buy with quantity, for a split or bonus), date
 sip: assetId, price, quantity, startDate, endDate, frequency
 expense: amount, currency, date, category, isEssential, description

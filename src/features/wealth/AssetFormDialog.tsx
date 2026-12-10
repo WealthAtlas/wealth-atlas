@@ -15,6 +15,8 @@ export interface AssetFormDialogProps {
   asset: IAsset;
   /** Codes the user has configured; the picker offers these. */
   currencies: Currency[];
+  /** Accounts other assets already name, suggested as the user types. */
+  accounts: string[];
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: () => void;
@@ -26,6 +28,7 @@ export function AssetFormDialog({
   open,
   title,
   currencies,
+  accounts,
   asset,
   isSubmitting,
   onClose,
@@ -48,7 +51,12 @@ export function AssetFormDialog({
       onSubmit={onSubmit}
     >
       <Box sx={{ mt: 2 }}>
-        <AssetBasicsSection asset={asset} currencies={currencies} onAssetChange={onAssetChange} />
+        <AssetBasicsSection
+          asset={asset}
+          currencies={currencies}
+          accounts={accounts}
+          onAssetChange={onAssetChange}
+        />
         <AssetValuationSection asset={asset} onAssetChange={onAssetChange} />
         {/* Live prices only make sense for a market-based asset. */}
         {asset.valueModel === ValueModel.MARKET_BASED && <AssetScriptSection {...script} />}

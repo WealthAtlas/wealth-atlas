@@ -165,6 +165,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
           {asset.excludeFromAllocation && (
             <Chip size="small" variant="outlined" label="Not in allocation" />
           )}
+          {asset.account && <Chip size="small" variant="outlined" label={asset.account} />}
           <Chip size="small" variant="outlined" label={VALUE_MODEL_LABELS[asset.valueModel]} />
           <Chip size="small" variant="outlined" label={currency} />
         </Stack>

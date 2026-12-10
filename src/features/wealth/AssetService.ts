@@ -87,6 +87,11 @@ export interface ScriptTestOutcome {
 /** Value scripts in flight at once: modest, since they hit third-party APIs, often the same host. */
 const SCRIPT_CONCURRENCY = 6;
 
+/** Stored as the entity reads it, so a form loaded from the entity saves the same row back. */
+function trimAccount(asset: IAsset): IAsset {
+  return { ...asset, account: asset.account?.trim() || undefined };
+}
+
 export class AssetService {
   private readonly assetRepository: AssetRepository;
   private readonly investmentRepository: InvestmentRepository;
@@ -105,7 +110,9 @@ export class AssetService {
    * transaction: a network wait there ends the transaction under it.
    */
   public async createAsset(asset: IAsset, { refreshValue = true } = {}): Promise<Asset> {
-    const createdAsset = await this.assetRepository.create(asset).then(a => this.toAsset(a));
+    const createdAsset = await this.assetRepository
+      .create(trimAccount(asset))
+      .then(a => this.toAsset(a));
     if (refreshValue) this.announceFailure(await this.updateValue(createdAsset));
     return createdAsset;
   }
@@ -122,8 +129,8 @@ export class AssetService {
     const updatedAsset = await this.assetRepository
       .update(
         scriptChanged
-          ? { ...asset, scriptValue: undefined, scriptValueUpdatedAt: undefined }
-          : asset
+          ? { ...trimAccount(asset), scriptValue: undefined, scriptValueUpdatedAt: undefined }
+          : trimAccount(asset)
       )
       .then(a => this.toAsset(a));
     if (refreshValue) this.announceFailure(await this.updateValue(updatedAsset));
@@ -169,6 +176,12 @@ export class AssetService {
   /** Names by id, from the asset rows alone: no investments or SIPs are loaded. */
   public async getAssetNames(): Promise<Map<number | undefined, string>> {
     return new Map((await this.assetRepository.getAll()).map(asset => [asset.id, asset.name]));
+  }
+
+  /** Accounts already named, for the form to suggest: one spelling keeps a group together. */
+  public async getAccounts(): Promise<string[]> {
+    const rows = await this.assetRepository.getAll();
+    return [...new Set(rows.flatMap(row => row.account?.trim() || []))].sort();
   }
 
   public async getAssets(): Promise<Asset[]> {

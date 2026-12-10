@@ -17,8 +17,12 @@ import {
   Stack,
   Switch,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';
+
+export type AssetGrouping = 'category' | 'account';
 
 export interface AssetsPageProps {
   isLoading: boolean;
@@ -32,6 +36,10 @@ export interface AssetsPageProps {
   search: string;
   sort: AssetSort;
   onCategoryChange: (category: string) => void;
+  groupBy: AssetGrouping;
+  /** Offered only once some asset names an account. */
+  canGroupByAccount: boolean;
+  onGroupByChange: (groupBy: AssetGrouping) => void;
   onSearchChange: (search: string) => void;
   onSort: (key: AssetSortKey) => void;
   /** Sold-out holdings, hidden unless `showClosed`. */
@@ -126,6 +134,20 @@ export function AssetsPage(props: AssetsPageProps) {
                 />
               ))}
             </Box>
+            {props.canGroupByAccount && (
+              <ToggleButtonGroup
+                value={props.groupBy}
+                exclusive
+                size="small"
+                aria-label="Group by"
+                onChange={(_, groupBy: AssetGrouping | null) =>
+                  groupBy && props.onGroupByChange(groupBy)
+                }
+              >
+                <ToggleButton value="category">By category</ToggleButton>
+                <ToggleButton value="account">By account</ToggleButton>
+              </ToggleButtonGroup>
+            )}
             {props.closedCount > 0 && (
               <FormControlLabel
                 control={

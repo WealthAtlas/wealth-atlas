@@ -1,5 +1,5 @@
 import { AssetFormContainer } from './AssetFormContainer';
-import { AssetsPage } from './AssetsPage';
+import { AssetGrouping, AssetsPage } from './AssetsPage';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetGroup, AssetSort, AssetSortKey } from './AssetTableView';
 import { useLoaded } from '@/ui/useLoaded';
@@ -38,6 +38,7 @@ export function AssetsContainer() {
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState<AssetSort>({ key: 'value', direction: 'desc' });
   const [showClosed, setShowClosed] = useState(false);
+  const [groupBy, setGroupBy] = useState<AssetGrouping>('category');
 
   const [assets, loadAssets, isLoading] = useLoaded(
     useCallback(() => assetService.getAssets(), [assetService]),
@@ -77,6 +78,10 @@ export function AssetsContainer() {
     [assets]
   );
 
+  const canGroupByAccount = useMemo(() => assets.some(asset => asset.account), [assets]);
+  // Once no asset names an account, the switch is gone: fall back rather than show one group.
+  const grouping = canGroupByAccount ? groupBy : 'category';
+
   const groups = useMemo((): AssetGroup[] => {
     const needle = search.trim().toLocaleLowerCase();
     const sign = sort.direction === 'asc' ? 1 : -1;
@@ -94,18 +99,19 @@ export function AssetsContainer() {
       .sort((a, b) => (a.key < b.key ? -sign : a.key > b.key ? sign : 0))
       .map(({ asset }) => asset);
 
-    const byCategory = new Map<string, Asset[]>();
+    const byName = new Map<string, Asset[]>();
     for (const asset of visible) {
-      byCategory.set(asset.category, [...(byCategory.get(asset.category) ?? []), asset]);
+      const name = grouping === 'account' ? (asset.account ?? 'No account') : asset.category;
+      byName.set(name, [...(byName.get(name) ?? []), asset]);
     }
-    return [...byCategory]
+    return [...byName]
       .map(([name, members]) => ({
-        category: name,
+        name,
         assets: members,
         totalValue: computeAssetPortfolioTotals(members, converter).totalValue,
       }))
       .sort((a, b) => b.totalValue - a.totalValue);
-  }, [assets, closed, showClosed, category, search, sort, converter]);
+  }, [assets, closed, showClosed, category, search, sort, converter, grouping]);
 
   const onSort = useCallback(
     (key: AssetSortKey) =>
@@ -129,6 +135,9 @@ export function AssetsContainer() {
         search={search}
         sort={sort}
         onCategoryChange={setCategory}
+        groupBy={grouping}
+        canGroupByAccount={canGroupByAccount}
+        onGroupByChange={setGroupBy}
         onSearchChange={setSearch}
         onSort={onSort}
         closedCount={closed.size}

@@ -30,7 +30,8 @@ export interface AssetSort {
 }
 
 export interface AssetGroup {
-  category: string;
+  /** The category or account the group shares. */
+  name: string;
   assets: Asset[];
   /** The group's value in the base currency. */
   totalValue: number;
@@ -156,7 +157,7 @@ export function AssetTableView({
     return (
       <Stack spacing={3}>
         {groups.map(group => (
-          <Box key={group.category}>
+          <Box key={group.name}>
             <GroupHeading group={group} baseCurrency={baseCurrency} />
             <Card>
               {group.assets.map((asset, index) => (
@@ -236,7 +237,7 @@ export function AssetTableView({
           </TableHead>
           <TableBody>
             {groups.map(group => (
-              <Fragment key={group.category}>
+              <Fragment key={group.name}>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell colSpan={COLUMNS.length} sx={{ py: 1 }}>
                     <GroupHeading group={group} baseCurrency={baseCurrency} />
@@ -321,7 +322,7 @@ function GroupHeading({ group, baseCurrency }: { group: AssetGroup; baseCurrency
       }}
     >
       <Typography variant="subtitle2" component="h2">
-        {group.category}{' '}
+        {group.name}{' '}
         <Typography component="span" variant="caption" color="text.secondary">
           {group.assets.length}
         </Typography>

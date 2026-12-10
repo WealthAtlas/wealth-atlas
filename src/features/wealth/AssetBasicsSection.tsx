@@ -31,7 +31,8 @@ export function AssetBasicsSection({
   asset,
   currencies,
   onAssetChange,
-}: AssetSectionProps & { currencies: Currency[] }) {
+  accounts,
+}: AssetSectionProps & { currencies: Currency[]; accounts: string[] }) {
   const isinIssue = validateAsset(asset).find(issue => issue.field === 'isin');
   return (
     <Card variant="outlined" sx={{ mb: 3 }}>
@@ -114,6 +115,26 @@ export function AssetBasicsSection({
             </Select>
           </FormControl>
         </Box>
+
+        <Autocomplete
+          freeSolo
+          disablePortal
+          fullWidth
+          options={accounts}
+          inputValue={asset.account ?? ''}
+          // Empty is "none", so an untouched form saves exactly the row it loaded.
+          onInputChange={(_, account) =>
+            onAssetChange({ ...asset, account: account === '' ? undefined : account })
+          }
+          sx={{ mt: 2 }}
+          renderInput={params => (
+            <TextField
+              {...params}
+              label="Account (Optional)"
+              helperText="Where it is held: Zerodha, Vanguard ISA, NRE FD"
+            />
+          )}
+        />
 
         <FormControl fullWidth required sx={{ mt: 2 }}>
           <InputLabel>Asset class</InputLabel>

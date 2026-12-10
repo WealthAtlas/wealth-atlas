@@ -840,3 +840,17 @@ describe('asset class', () => {
     ).toBe(true);
   });
 });
+
+describe('account', () => {
+  const withAccount = (account?: string) =>
+    new Asset({ ...BASE, account, investments: [], sips: [] });
+
+  it('reads as typed, without surrounding spaces', () => {
+    expect(withAccount(' Vanguard ISA ').account).toBe('Vanguard ISA');
+  });
+
+  it('is absent when never set or left blank', () => {
+    expect(withAccount().account).toBeUndefined();
+    expect(withAccount('   ').account).toBeUndefined();
+  });
+});

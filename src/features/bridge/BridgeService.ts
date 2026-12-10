@@ -91,6 +91,7 @@ const KINDS: Record<RecordKind, KindSpec> = {
       category: 'string',
       assetClass: 'string',
       excludeFromAllocation: 'boolean',
+      account: 'string',
       currency: 'string',
       isin: 'string',
       valueModel: 'string',

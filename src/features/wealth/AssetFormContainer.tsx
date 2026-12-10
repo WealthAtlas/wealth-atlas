@@ -1,12 +1,13 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
+import { useLoaded } from '@/ui/useLoaded';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetFormDialog } from './AssetFormDialog';
 import { Asset, IAsset } from './Asset';
 import { defaultValueModel, ValueModel } from './ValueModel';
 import { assetClassForCategory } from '@/shared/AssetClass';
 import { AssetService } from './AssetService';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { scriptTemplates } from './ScriptTemplate';
 import { ScriptTestResult } from './AssetScriptSection';
 
@@ -27,6 +28,7 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       assetClass: assetToEdit?.assetClass,
       // The entity reads an absent flag as false; keep it absent so an unedited save stays a no-op.
       excludeFromAllocation: assetToEdit?.excludeFromAllocation || undefined,
+      account: assetToEdit?.account,
       currency: assetToEdit?.currency || baseCurrency,
       isin: assetToEdit?.isin,
       manualValue: assetToEdit?.manualValue,
@@ -69,6 +71,13 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
   };
 
   const assetService = React.useMemo(() => new AssetService(), []);
+  const [accounts] = useLoaded(
+    // Reloaded per opening: the dialog stays mounted, and an account added last time must be offered.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useCallback(() => assetService.getAccounts(), [assetService, open]),
+    [],
+    'accounts'
+  );
 
   const { isSubmitting, save } = useSave(onClose, 'asset');
 
@@ -136,6 +145,7 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
   return (
     <AssetFormDialog
       currencies={currencies}
+      accounts={accounts}
       open={open}
       title={title}
       asset={asset}

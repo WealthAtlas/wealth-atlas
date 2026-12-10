@@ -28,7 +28,8 @@ on a new asset it only suggests one (`defaultValueModel`: Fixed Deposit → Fixe
 until the user chooses. `assetClass` (`src/shared/AssetClass.ts`, closed) is what allocation groups
 by; a row saved before it existed reads as `assetClassForCategory(category)` and
 `isAssetClassGuessed()` until saved. `excludeFromAllocation` (land, jewellery) keeps a holding out
-of drift and the dashboard allocation chart, never out of net worth.
+of drift and the dashboard allocation chart, never out of net worth. `account` (free text, trimmed
+on read) only groups the assets list; the form suggests the spellings already in use.
 
 - **MARKET_BASED** — the newer of `manualValue` and `scriptValue`. A script value is a _per-unit_
   price × `getCurrentHoldings()` when the asset records quantities, else a whole-position value;
