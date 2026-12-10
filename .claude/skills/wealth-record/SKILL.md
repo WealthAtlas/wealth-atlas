@@ -1,6 +1,6 @@
 ---
 name: wealth-record
-description: Use when the user asks to add, correct or delete an expense, holding, transaction, SIP, loan, EMI, payment, goal or the investment plan in Wealth Atlas.
+description: Use when the user asks to add, correct or delete an expense, holding, transaction, SIP, loan, EMI, payment, goal, target allocation or the investment plan in Wealth Atlas.
 ---
 
 # Record or fix data in Wealth Atlas
@@ -17,6 +17,9 @@ Uses the `wealth-atlas` MCP tools.
    elsewhere. Old versions stay in the history; nothing edits or deletes one.
 5. A standing "just do it" from the user removes the question, not the honesty: still say what
    changed.
+
+The target allocation: `update` kind `targetAllocation` with the whole `targets` list (read it with
+`list_records` first). Always preview and ask; never propose shares the user did not give as theirs.
 
 Ask for a missing amount, date or currency; never invent one. Asset value scripts cannot be read or
 changed from here.

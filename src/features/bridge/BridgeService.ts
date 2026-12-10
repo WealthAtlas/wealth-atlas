@@ -3,11 +3,14 @@ import { emitDatabaseReplaced } from '@/platform/databaseEvents';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { isoDate, parseIsoDay } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
+import { ICategoryTarget, normaliseTargetAllocation, SETTINGS_ID } from '@/shared/Settings';
 import {
   validateAsset,
   validateGoal,
   validateInvestment,
   validateSIP,
+  validateTargetAllocation,
+  AllocationPolicyService,
   AssetService,
   computeGoalProgress,
   GoalService,
@@ -27,7 +30,19 @@ import { LoanService, validateEMI, validateLoan, validatePayment } from '@/featu
  */
 
 export type RecordKind =
-  'asset' | 'transaction' | 'sip' | 'expense' | 'loan' | 'emi' | 'payment' | 'goal' | 'plan';
+  | 'asset'
+  | 'transaction'
+  | 'sip'
+  | 'expense'
+  | 'loan'
+  | 'emi'
+  | 'payment'
+  | 'goal'
+  | 'plan'
+  | 'targetAllocation';
+
+/** Kinds stored one row per record; the target allocation is a field of the settings singleton. */
+type RowKind = Exclude<RecordKind, 'targetAllocation'>;
 
 export interface Operation {
   op: 'create' | 'update' | 'delete';
@@ -179,6 +194,8 @@ const KINDS: Record<RecordKind, KindSpec> = {
     fields: { text: 'string', note: 'string' },
     validate: validator(validatePlanVersion),
   },
+  // Written by `setTargetAllocation`, not field by field.
+  targetAllocation: { table: 'settings', dateField: '', fields: {}, validate: () => [] },
 };
 
 const PARENTS: [field: string, table: string][] = [
@@ -215,8 +232,11 @@ function hash(text: string): string {
   return (value >>> 0).toString(16);
 }
 
+/** Every table. Of the settings, only the target allocation ever leaves the app. */
 async function readRows(): Promise<Record<string, Row[]>> {
-  return (await readAllTables()) as Record<string, Row[]>;
+  const rows = (await readAllTables()) as Record<string, Row[]>;
+  const targets = normaliseTargetAllocation(rows.settings[0]?.targetAllocation);
+  return { ...rows, settings: [{ id: SETTINGS_ID, targets }] };
 }
 
 /**
@@ -282,6 +302,7 @@ export class BridgeService {
   private readonly goalService = new GoalService();
   private readonly expenseService = new ExpenseService();
   private readonly planService = new PlanService();
+  private readonly allocationService = new AllocationPolicyService();
   private readonly currencyService = new CurrencyService();
   private readonly dashboardService = new DashboardService();
 
@@ -422,6 +443,8 @@ export class BridgeService {
       return [{ field: 'op', message: 'A plan is changed by creating a new version' }];
     }
 
+    if (kind === 'targetAllocation') return this.setTargetAllocation(op, data);
+
     // Single rows from here on: a batch of hundreds must not read every table each time.
     const current = (await readRow(spec.table, id)) as Row | undefined;
     if (op !== 'create' && !current) {
@@ -496,8 +519,21 @@ export class BridgeService {
     return [];
   }
 
+  /** The whole set at once: one share means nothing without the others. */
+  private async setTargetAllocation(op: Operation['op'], data: Row): Promise<ValidationIssue[]> {
+    const { targets, ...others } = data;
+    if (op !== 'update' || !Array.isArray(targets) || Object.keys(others).length > 0) {
+      const message = 'Only update with data.targets, the whole list; [] clears it';
+      return [{ field: 'targets', message }];
+    }
+    // Validated as sent: saving would silently drop or clamp a bad entry.
+    const issues = validateTargetAllocation(targets as ICategoryTarget[]);
+    if (issues.length === 0) await this.allocationService.saveTargetAllocation(targets);
+    return issues;
+  }
+
   private async create(
-    kind: RecordKind,
+    kind: RowKind,
     row: Row,
     allocations: { assetId: number; percentage: number }[]
   ): Promise<number> {
@@ -527,7 +563,7 @@ export class BridgeService {
   }
 
   private async update(
-    kind: RecordKind,
+    kind: RowKind,
     row: Row,
     allocations: { assetId: number; percentage: number }[] | undefined
   ): Promise<void> {
@@ -570,8 +606,8 @@ export class BridgeService {
     }
   }
 
-  private async remove(kind: RecordKind, id: number): Promise<void> {
-    const remove: Record<RecordKind, () => Promise<void>> = {
+  private async remove(kind: RowKind, id: number): Promise<void> {
+    const remove: Record<RowKind, () => Promise<void>> = {
       asset: () => this.assetService.deleteAsset(id),
       transaction: () => this.assetService.deleteInvestment(id),
       sip: () => this.assetService.deleteSIP(id),

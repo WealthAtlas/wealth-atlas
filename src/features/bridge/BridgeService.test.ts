@@ -315,3 +315,53 @@ describe('review findings', () => {
     ]);
   });
 });
+
+describe('target allocation', () => {
+  const set = (targets: unknown): Operation => ({
+    op: 'update',
+    kind: 'targetAllocation',
+    data: { targets },
+  });
+
+  it('replaces the whole set and shows nothing else from settings', async () => {
+    const targets = [
+      { category: 'Equity', targetPercent: 60 },
+      { category: 'Debt', targetPercent: 40, bandPercent: 3 },
+    ];
+
+    const plan = await bridge.apply([set(targets)]);
+
+    expect(plan.ok).toBe(true);
+    expect(plan.changes[0].after).toEqual({ id: 1, targets });
+    expect((await bridge.list({ kind: 'targetAllocation' })).rows).toEqual([{ id: 1, targets }]);
+  });
+
+  it('keeps the other settings', async () => {
+    await db.settings.put({
+      id: 1,
+      baseCurrency: Currency.USD,
+      currencies: [Currency.USD],
+      targetAllocation: [],
+    });
+
+    await bridge.apply([set([{ category: 'Gold', targetPercent: 10 }])]);
+
+    expect((await db.settings.get(1))?.baseCurrency).toBe(Currency.USD);
+  });
+
+  it.each<[string, Operation]>([
+    ['over 100%', set([{ category: 'Equity', targetPercent: 130 }])],
+    ['an unknown class', set([{ category: 'Shares', targetPercent: 10 }])],
+    ['a percent as text', set([{ category: 'Equity', targetPercent: '60' }])],
+    ['no list at all', set(undefined)],
+    ['another setting', { op: 'update', kind: 'targetAllocation', data: { baseCurrency: 'USD' } }],
+    ['a delete', { op: 'delete', kind: 'targetAllocation' }],
+  ])('refuses %s', async (_, operation) => {
+    await bridge.apply([set([{ category: 'Cash', targetPercent: 5 }])]);
+
+    expect((await bridge.apply([operation])).ok).toBe(false);
+    expect((await db.settings.get(1))?.targetAllocation).toEqual([
+      { category: 'Cash', targetPercent: 5 },
+    ]);
+  });
+});

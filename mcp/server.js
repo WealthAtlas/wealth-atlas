@@ -40,6 +40,7 @@ const kind = z.enum([
   'payment',
   'goal',
   'plan',
+  'targetAllocation',
 ]);
 
 const operations = z
@@ -65,6 +66,7 @@ emi: loanId, name, amount, startDate, endDate, frequency
 payment: loanId, amount, date, description
 goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency, allocations [{assetId, percentage}]
 plan (create only; each create saves a new version and the newest is the plan): text (the whole plan, markdown), note (what changed and why)
+targetAllocation (update only, no id): targets [{category (an assetClass value), targetPercent 0-100, bandPercent (optional, default 5)}]; replaces the whole list, total at most 100, [] clears it
 Values: type buy | sell | received (gifted or inherited, amount = its value that day; kept out of invested). frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
 Editing a schedule (sip or emi) removes the rows it generated; they are regenerated right after apply.`;
 
