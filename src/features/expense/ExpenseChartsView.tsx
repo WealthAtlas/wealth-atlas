@@ -26,7 +26,7 @@ export function ExpenseChartsView({ monthlyExpenses, converter }: ExpenseChartsV
       monthlyExpenses
         .map(month => ({
           date: month.month,
-          display: month.month.toLocaleDateString('en-US', {
+          display: month.month.toLocaleDateString(undefined, {
             year: 'numeric',
             month: 'long',
             timeZone: 'UTC',

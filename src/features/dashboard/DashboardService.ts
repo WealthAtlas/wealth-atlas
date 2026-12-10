@@ -184,7 +184,7 @@ export function computeMonthlyInvestmentData(
   const first = [...monthlyMap.keys()].sort()[0];
   if (!first) return months;
   for (let date = new Date(`${first}-01T00:00:00Z`); date <= today; date = addUtcMonths(date, 1)) {
-    const month = date.toLocaleDateString('en-US', {
+    const month = date.toLocaleDateString(undefined, {
       year: 'numeric',
       month: 'short',
       timeZone: 'UTC',

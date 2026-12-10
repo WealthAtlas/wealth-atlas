@@ -138,7 +138,7 @@ function monthLabel(month: Date): string {
 }
 
 function formatMonthLabel(month: string): string {
-  return new Date(month + '-01').toLocaleDateString('en-US', {
+  return new Date(month + '-01').toLocaleDateString(undefined, {
     timeZone: 'UTC',
     month: 'short',
     // A full year: "Dec 26" read as the 26th of December.

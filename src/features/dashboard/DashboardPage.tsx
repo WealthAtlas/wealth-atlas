@@ -473,7 +473,7 @@ export function DashboardPage({
                       scaleType: 'time',
                       dataKey: 'date',
                       valueFormatter: (date: Date) =>
-                        date.toLocaleDateString('en-US', {
+                        date.toLocaleDateString(undefined, {
                           month: 'short',
                           year: 'numeric',
                           timeZone: 'UTC',

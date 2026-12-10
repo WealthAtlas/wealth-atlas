@@ -48,7 +48,7 @@ export class UIUtils {
    * stamp) is a real instant and is shown in local time.
    */
   public static formatDate(date: Date): string {
-    return date.toLocaleDateString('en-IN', {
+    return date.toLocaleDateString(undefined, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

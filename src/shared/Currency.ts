@@ -24,13 +24,6 @@ export const Currency = {
 
 export const DEFAULT_CURRENCIES: Currency[] = Object.values(Currency);
 
-/** Legacy symbol -> code, used by the v4 migration and by backup/snapshot upgrades. */
-const SYMBOL_TO_CODE: Record<string, Currency> = {
-  '₹': Currency.INR,
-  $: Currency.USD,
-  '£': Currency.GBP,
-};
-
 const ISO_CODE = /^[A-Z]{3}$/;
 
 /** Intl.NumberFormat construction is not cheap, and these render per table row. */
@@ -64,18 +57,6 @@ function readSymbol(code: string): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/**
- * Coerces any historical representation (symbol or code, any case) to a code.
- * Unrecognised values fall back to INR.
- */
-export function toCurrencyCode(value: string | undefined): Currency {
-  if (!value) return Currency.INR;
-  const symbolMatch = SYMBOL_TO_CODE[value];
-  if (symbolMatch) return symbolMatch;
-  const upper = value.toUpperCase();
-  return isCurrencyCode(upper) ? upper : Currency.INR;
 }
 
 /**

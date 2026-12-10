@@ -1,8 +1,8 @@
 import { Currency, getCurrencySymbol } from './Currency';
 
-/** Rupees read naturally in the Indian grouping; everything else does not. */
-export function localeForCurrency(currency: Currency): string {
-  return currency === Currency.INR ? 'en-IN' : 'en-US';
+/** Rupees keep the Indian grouping (lakh, crore); everything else reads in the device's locale. */
+export function localeForCurrency(currency: Currency): string | undefined {
+  return currency === Currency.INR ? 'en-IN' : undefined;
 }
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
