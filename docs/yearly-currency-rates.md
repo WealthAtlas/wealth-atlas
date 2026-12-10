@@ -139,13 +139,15 @@ Year-end value per asset for a real timeline: issue #54.
 
 Locale formatting (dates, non-INR money, the INR fallback): issue #55.
 
-## Status and how to resume (2026-12-10)
+## Status and how to resume
 
-- Design agreed with the user; this doc is the whole spec. Not committed yet: commit it with step 1.
-- Next: step 1 (display currency) in its own git worktree, test-first (`superpowers:test-driven-development`),
+- Step 1 (primary currency) done: e9be947, on main (2026-12-10). The converter takes
+  `(rateCurrency, rates, primaryCurrency)`; `getBaseCurrency()`/`toBase()` mean the primary
+  currency, `getRateCurrency()` the rate currency. `CurrencyService.setPrimaryCurrency` moves the
+  rate currency only while the `currencyRates` table is empty.
+- Next: step 2 (yearly rates) in its own git worktree, test-first (`superpowers:test-driven-development`),
   `pnpm test:run src/platform src/shared` plus the TZ loop, then the `invariant-reviewer` agent
-  before committing (it changes a synced settings field and `src/platform`).
-- Write a step-by-step plan (`superpowers:writing-plans`) before step 1 if the steps above are not enough.
+  before committing (row shape change: bump the three versions again).
 - Learning mode: in step 2, set up the missing-year interpolation function and its tests, then ask
   the user to write its body (about 8 lines).
 - Unchecked: frankfurter v2's ECB-only filter; the bridge (`mcp/`) formatting of IRR fields.
