@@ -4,13 +4,9 @@ import {
   Alert,
   AlertTitle,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Divider,
   FormControl,
+  FormHelperText,
   InputLabel,
   MenuItem,
   Paper,
@@ -19,17 +15,18 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
 
 export interface CurrencySettingsViewProps {
-  baseCurrency: Currency;
+  primaryCurrency: Currency;
+  /** What every rate is quoted in; fixed once a rate is stored. */
+  rateCurrency: Currency;
   currencies: Currency[];
   /** The whole configuration as JSON text, which is what the user edits. */
   config: string;
   configIssues: string[];
   isDirty: boolean;
   isSaving: boolean;
-  onBaseCurrencyChange: (currency: Currency) => void;
+  onPrimaryCurrencyChange: (currency: Currency) => void;
   onConfigChange: (config: string) => void;
   onSaveConfig: () => void;
   onRevertConfig: () => void;
@@ -38,25 +35,19 @@ export interface CurrencySettingsViewProps {
 }
 
 export function CurrencySettingsView({
-  baseCurrency,
+  primaryCurrency,
+  rateCurrency,
   currencies,
   config,
   configIssues,
   isDirty,
   isSaving,
-  onBaseCurrencyChange,
+  onPrimaryCurrencyChange,
   onConfigChange,
   onSaveConfig,
   onRevertConfig,
   onUseLiveRates,
 }: CurrencySettingsViewProps) {
-  const [pendingBaseCurrency, setPendingBaseCurrency] = useState<Currency | undefined>();
-
-  const confirmBaseCurrencyChange = () => {
-    if (pendingBaseCurrency) onBaseCurrencyChange(pendingBaseCurrency);
-    setPendingBaseCurrency(undefined);
-  };
-
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
       <Stack spacing={2}>
@@ -67,17 +58,19 @@ export function CurrencySettingsView({
 
         <Typography variant="body2" color="text.secondary">
           Every total that spans more than one holding — your dashboard, assets, loans and goals —
-          is reported in the base currency. Individual assets and loans keep the currency you
-          entered them in. Expenses are never converted: spending is shown in the currency it was
-          paid in.
+          is reported in the primary currency. Change it any time; no stored figure changes.
+          Individual assets and loans keep the currency you entered them in. Expenses are never
+          converted: spending is shown in the currency it was paid in.
         </Typography>
 
         <FormControl fullWidth>
-          <InputLabel>Base currency</InputLabel>
+          <InputLabel>Primary currency</InputLabel>
           <Select
-            value={baseCurrency}
-            label="Base currency"
-            onChange={event => setPendingBaseCurrency(event.target.value as Currency)}
+            value={primaryCurrency}
+            label="Primary currency"
+            // Unsaved rates are read in the rate currency, which may move with the primary.
+            disabled={isSaving || isDirty}
+            onChange={event => onPrimaryCurrencyChange(event.target.value as Currency)}
           >
             {currencies.map(currency => (
               <MenuItem key={currency} value={currency}>
@@ -85,6 +78,7 @@ export function CurrencySettingsView({
               </MenuItem>
             ))}
           </Select>
+          {isDirty && <FormHelperText>Save or revert the rates below first.</FormHelperText>}
         </FormControl>
 
         <Divider />
@@ -92,7 +86,8 @@ export function CurrencySettingsView({
         <Typography variant="subtitle2">Currencies and rates</Typography>
         <Typography variant="body2" color="text.secondary">
           Add a currency by putting its ISO code in <code>currencies</code>, and give it a rate: how
-          many {baseCurrency} one unit is worth. A rate can also be{' '}
+          many {rateCurrency} one unit is worth. Rates stay in {rateCurrency} whatever the primary
+          currency, so the primary currency needs a rate too. A rate can also be{' '}
           <code>{'{ "rate": 88.42, "script": "…" }'}</code>, where the script exports{' '}
           <code>getValue()</code> and is re-run daily.
         </Typography>
@@ -147,23 +142,6 @@ export function CurrencySettingsView({
           so — it is never guessed at 1:1.
         </Alert>
       </Stack>
-
-      <Dialog open={Boolean(pendingBaseCurrency)} onClose={() => setPendingBaseCurrency(undefined)}>
-        <DialogTitle>Change base currency to {pendingBaseCurrency}?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Stored rates are quoted against {baseCurrency}, so they stop meaning anything once{' '}
-            {pendingBaseCurrency} is the base. They will be cleared, along with any rate scripts,
-            and you will need to enter them again. Nothing else about your data changes.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPendingBaseCurrency(undefined)}>Cancel</Button>
-          <Button onClick={confirmBaseCurrencyChange} color="warning" variant="contained">
-            Change and clear rates
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Paper>
   );
 }

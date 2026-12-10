@@ -29,7 +29,7 @@ Date columns land as strings. `readAllTables` drops the retired AI settings fiel
 keys) from every backup and snapshot.
 
 **Settings.** Every preference the Settings page edits lives in the `settings` singleton (`ISettings`):
-base currency, the currency list and rates, target allocation. So it travels through sync and backup.
+primary and rate currency, the currency list and rates, target allocation. So it travels through sync and backup.
 Only the sync identity (key id and passphrase, in `sync/state.ts`) is device-local.
 
 **A replaced database.** A sync pull and a backup restore replace every table at once, and both call

@@ -112,3 +112,45 @@ describe('switching to live rates when a rate cannot be fetched', () => {
     fetch.mockRestore();
   });
 });
+
+describe('changing the primary currency', () => {
+  const usdRow = {
+    code: 'USD',
+    manualPerUnitInBase: 88,
+    manualUpdatedAt: new Date('2026-09-01'),
+    script: undefined,
+    scriptPerUnitInBase: undefined,
+    scriptUpdatedAt: undefined,
+  };
+
+  it('moves the rate currency with it while no rate is stored', async () => {
+    await db.currencyRates.clear();
+    await new SettingsRepository().patch({ baseCurrency: 'INR', displayCurrency: undefined });
+
+    await new CurrencyService().setPrimaryCurrency('EUR');
+
+    expect(await new SettingsRepository().get()).toMatchObject({
+      baseCurrency: 'EUR',
+      displayCurrency: 'EUR',
+    });
+  });
+
+  it('keeps every stored rate and only changes what totals are shown in', async () => {
+    await db.currencyRates.clear();
+    await db.currencyRates.bulkAdd([usdRow, { ...usdRow, code: 'GBP', manualPerUnitInBase: 112 }]);
+    await new SettingsRepository().patch({ baseCurrency: 'INR', displayCurrency: undefined });
+
+    const service = new CurrencyService();
+    await service.setPrimaryCurrency('GBP');
+
+    expect(await new SettingsRepository().get()).toMatchObject({
+      baseCurrency: 'INR',
+      displayCurrency: 'GBP',
+    });
+    expect(await db.currencyRates.count()).toBe(2);
+    const { converter, currencies } = await service.getCurrencyState();
+    expect(converter.getBaseCurrency()).toBe('GBP');
+    expect(converter.toBase(112, 'INR')).toBe(1);
+    expect(currencies.slice(0, 2)).toEqual(['GBP', 'INR']);
+  });
+});

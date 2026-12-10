@@ -33,9 +33,4 @@ export class CurrencyRateRepository {
   public async delete(id: number): Promise<void> {
     await db.currencyRates.delete(id);
   }
-
-  /** Used when the base currency changes and every stored rate loses its meaning. */
-  public async clearAll(): Promise<void> {
-    await db.currencyRates.clear();
-  }
 }

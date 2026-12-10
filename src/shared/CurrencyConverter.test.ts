@@ -78,4 +78,32 @@ describe('CurrencyConverter', () => {
     expect(converter().toBase(Number.NaN, Currency.USD)).toBe(0);
     expect(converter().toBase(Number.POSITIVE_INFINITY, Currency.USD)).toBe(0);
   });
+
+  describe('with a primary currency other than the rate currency', () => {
+    // Rates stored in INR, figures shown in GBP.
+    const inGbp = new CurrencyConverter(
+      Currency.INR,
+      new Map([
+        [Currency.USD, 88],
+        [Currency.GBP, 112],
+      ]),
+      Currency.GBP
+    );
+
+    it('reports totals in the primary currency', () => {
+      expect(inGbp.getBaseCurrency()).toBe(Currency.GBP);
+      expect(inGbp.toBase(112000, Currency.INR)).toBe(1000);
+      expect(inGbp.toBase(1000, Currency.USD)).toBe(785.71);
+      expect(inGbp.toBase(50, Currency.GBP)).toBe(50);
+    });
+
+    it('names the primary currency, not the amount, when the primary has no rate', () => {
+      const noEurRate = new CurrencyConverter(Currency.INR, new Map([[Currency.USD, 88]]), 'EUR');
+
+      expect(noEurRate.hasRate(Currency.INR)).toBe(false);
+      expect(noEurRate.hasRate('EUR')).toBe(true);
+      expect(noEurRate.toBase(1000, Currency.USD)).toBe(0);
+      expect(noEurRate.getUnratedCurrencies([Currency.INR, Currency.USD, 'EUR'])).toEqual(['EUR']);
+    });
+  });
 });

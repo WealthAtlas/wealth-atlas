@@ -23,7 +23,7 @@ export class BackupService {
    * removed since is one nothing reads. Only the other direction is refused —
    * see `upgradeBackupData`.
    */
-  private static readonly BACKUP_VERSION = '7.0.0';
+  private static readonly BACKUP_VERSION = '8.0.0';
 
   /**
    * Export all data from the database as a JSON string

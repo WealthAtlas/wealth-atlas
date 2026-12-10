@@ -44,8 +44,16 @@ export interface ICategoryTarget {
  */
 export interface ISettings {
   id: number;
-  /** The currency every cross-entity total is reported in. */
+  /**
+   * The rate currency: every stored rate is units of it per unit of another currency. It follows
+   * the primary currency until a rate is stored, then stays fixed so no rate needs rewriting.
+   */
   baseCurrency: Currency;
+  /**
+   * The primary currency every cross-entity total is reported in. Absent on a row saved before it
+   * existed, which reads as `baseCurrency` (see `primaryCurrency`).
+   */
+  displayCurrency?: Currency;
   /**
    * The ISO codes this user's data may use — what the currency pickers offer.
    * Always contains `baseCurrency`. Codes are not restricted to a built-in list:
@@ -61,6 +69,10 @@ export interface ISettings {
 }
 
 export const SETTINGS_ID = 1;
+
+export function primaryCurrency(settings: ISettings): Currency {
+  return settings.displayCurrency ?? settings.baseCurrency;
+}
 
 export const DEFAULT_BASE_CURRENCY = Currency.INR;
 
@@ -127,14 +139,14 @@ export function normaliseTargetAllocation(value: unknown): ICategoryTarget[] {
 }
 
 /**
- * The configured list with the base currency guaranteed present and no
- * duplicates, in a stable order (base first). Dropping the base currency would
- * leave every total labelled in something the user cannot select.
+ * The configured list with the required currencies (primary, then rate) guaranteed present and no
+ * duplicates, in a stable order (required first). Dropping either would leave totals or rates
+ * labelled in something the user cannot select.
  */
 export function normaliseCurrencies(
   currencies: Currency[] | undefined,
-  baseCurrency: Currency
+  ...required: Currency[]
 ): Currency[] {
   const codes = (currencies ?? []).map(code => code.toUpperCase());
-  return Array.from(new Set([baseCurrency, ...codes]));
+  return Array.from(new Set([...required, ...codes]));
 }

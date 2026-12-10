@@ -5,7 +5,7 @@ import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { CurrencyConfig } from '@/shared/CurrencyConfig';
 import { CurrencyRate, liveRateScript } from '@/shared/CurrencyRate';
-import { ISettings, normaliseCurrencies } from '@/shared/Settings';
+import { ISettings, normaliseCurrencies, primaryCurrency } from '@/shared/Settings';
 import { Logger } from '@/shared/Logger';
 import { executeValueScript, recentlyFailed } from './ScriptExecutor';
 import { AutoSyncService } from './sync/AutoSyncService';
@@ -43,8 +43,8 @@ export class CurrencyService {
       .filter(stamp => stamp !== undefined);
 
     return {
-      converter: this.buildConverter(settings.baseCurrency, rates),
-      currencies: normaliseCurrencies(settings.currencies, settings.baseCurrency),
+      converter: this.buildConverter(settings, rates),
+      currencies: this.currenciesOf(settings),
       ratesAsOf: stamps.length ? new Date(Math.min(...stamps.map(Number))) : undefined,
     };
   }
@@ -57,7 +57,7 @@ export class CurrencyService {
   public async useLiveRates(): Promise<Currency[]> {
     const settings = await this.settingsRepository.get();
     const rates = await this.getRates();
-    const currencies = normaliseCurrencies(settings.currencies, settings.baseCurrency);
+    const currencies = this.currenciesOf(settings);
     await this.saveConfig({
       currencies,
       rates: currencies
@@ -85,7 +85,7 @@ export class CurrencyService {
   public async saveConfig(config: CurrencyConfig): Promise<ISettings> {
     return await withTransaction(async () => {
       const current = await this.settingsRepository.get();
-      const currencies = normaliseCurrencies(config.currencies, current.baseCurrency);
+      const currencies = this.currenciesOf({ ...current, currencies: config.currencies });
       const existing = await this.currencyRateRepository.getAll();
 
       for (const rate of existing) {
@@ -121,27 +121,19 @@ export class CurrencyService {
   }
 
   /**
-   * Changing the base currency invalidates every stored rate: a row saying "88
-   * units of base per USD" means something entirely different once the base is
-   * USD, and a rate script fetching USD->INR would keep re-supplying the old
-   * basis. Rather than rebase numbers that a script would immediately overwrite,
-   * the rates are cleared so the user re-enters them against the new base. Until
-   * they do, unrated currencies contribute 0 and the dashboard says so — the
-   * failure is visible instead of a plausible wrong total.
-   *
-   * Callers must confirm with the user first; this is destructive.
+   * Changes what totals are shown in; no stored figure changes. The rate currency moves with it
+   * only while no rate row exists: a row, even a script with no value yet, is quoted against the
+   * current rate currency.
    */
-  public async setBaseCurrency(baseCurrency: Currency): Promise<ISettings> {
-    const current = await this.settingsRepository.get();
-    if (current.baseCurrency === baseCurrency) return current;
-
+  public async setPrimaryCurrency(currency: Currency): Promise<ISettings> {
     return await withTransaction(async () => {
-      await this.currencyRateRepository.clearAll();
-      const saved = await this.settingsRepository.patch({ baseCurrency });
-      Logger.info(
-        `Base currency changed from ${current.baseCurrency} to ${baseCurrency}; stored rates cleared`
-      );
-      return saved;
+      const current = await this.settingsRepository.get();
+      const noRates = (await this.currencyRateRepository.getAll()).length === 0;
+      return await this.settingsRepository.patch({
+        displayCurrency: currency,
+        baseCurrency: noRates ? currency : current.baseCurrency,
+        currencies: normaliseCurrencies(current.currencies, currency),
+      });
     });
   }
 
@@ -150,14 +142,22 @@ export class CurrencyService {
     return rates.map(rate => new CurrencyRate(rate));
   }
 
-  private buildConverter(baseCurrency: Currency, rates: CurrencyRate[]): CurrencyConverter {
+  private currenciesOf(settings: ISettings): Currency[] {
+    return normaliseCurrencies(
+      settings.currencies,
+      primaryCurrency(settings),
+      settings.baseCurrency
+    );
+  }
+
+  private buildConverter(settings: ISettings, rates: CurrencyRate[]): CurrencyConverter {
     const perUnitInBase = new Map<Currency, number>();
     for (const rate of rates) {
-      if (rate.code === baseCurrency) continue;
+      if (rate.code === settings.baseCurrency) continue;
       const value = rate.getPerUnitInBase();
       if (value !== undefined) perUnitInBase.set(rate.code, value);
     }
-    return new CurrencyConverter(baseCurrency, perUnitInBase);
+    return new CurrencyConverter(settings.baseCurrency, perUnitInBase, primaryCurrency(settings));
   }
 
   /** Runs any rate script that has gone stale. Never throws. */
@@ -182,7 +182,7 @@ export class CurrencyService {
       // Automatic, like an asset's price refresh: it runs beside the startup pull,
       // and claiming it as an edit makes that pull refuse with a conflict. Two
       // columns only, so a pull or an edit made while the script ran survives;
-      // a row deleted meanwhile (base currency changed) stays deleted.
+      // a row deleted meanwhile (currency removed) stays deleted.
       await AutoSyncService.withoutScheduling(() =>
         this.currencyRateRepository.updateScriptRate(rate.code, value, new Date())
       );

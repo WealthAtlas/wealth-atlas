@@ -11,25 +11,45 @@ import { round } from './MoneyFormat';
  * unchanged by the conversion. Historical figures are therefore expressed in
  * today's money, which is the intended reading.
  *
+ * Rates are stored against one rate currency; figures come out in the primary currency
+ * (`getBaseCurrency`, `toBase`), converted through the rate currency. The two differ once the user
+ * changes the primary currency after entering rates, which then never need rewriting.
+ *
  * Pure and synchronous by design, so aggregation reducers can call it inline.
  * `CurrencyService` builds it from stored rates.
  */
 export class CurrencyConverter {
-  private readonly baseCurrency: Currency;
+  private readonly rateCurrency: Currency;
   private readonly perUnitInBase: Map<Currency, number>;
+  private readonly primaryCurrency: Currency;
 
-  /** `perUnitInBase`: units of base currency per one unit of the keyed currency. */
-  constructor(baseCurrency: Currency, perUnitInBase: Map<Currency, number>) {
-    this.baseCurrency = baseCurrency;
+  /** `perUnitInBase`: units of the rate currency per one unit of the keyed currency. */
+  constructor(
+    rateCurrency: Currency,
+    perUnitInBase: Map<Currency, number>,
+    primaryCurrency: Currency = rateCurrency
+  ) {
+    this.rateCurrency = rateCurrency;
     this.perUnitInBase = perUnitInBase;
+    this.primaryCurrency = primaryCurrency;
   }
 
+  /** The primary currency: what every cross-entity total is reported in. */
   public getBaseCurrency(): Currency {
-    return this.baseCurrency;
+    return this.primaryCurrency;
   }
 
+  /** The currency every stored rate is quoted in. */
+  public getRateCurrency(): Currency {
+    return this.rateCurrency;
+  }
+
+  /** Whether an amount in `currency` can be shown in the primary currency. */
   public hasRate(currency: Currency): boolean {
-    return currency === this.baseCurrency || this.rateOf(currency) !== undefined;
+    return (
+      currency === this.primaryCurrency ||
+      (this.rateOf(currency) !== undefined && this.rateOf(this.primaryCurrency) !== undefined)
+    );
   }
 
   /**
@@ -51,20 +71,24 @@ export class CurrencyConverter {
   }
 
   public toBase(amount: number, from: Currency): number {
-    return this.convert(amount, from, this.baseCurrency);
+    return this.convert(amount, from, this.primaryCurrency);
   }
 
-  /** Of the currencies given, those that cannot be converted. */
+  /**
+   * The currencies whose missing rate keeps some of those given out of the primary currency. A
+   * primary currency with no rate is named itself, since it is the one rate that needs adding.
+   */
   public getUnratedCurrencies(currencies: Iterable<Currency>): Currency[] {
     const unrated = new Set<Currency>();
     for (const currency of currencies) {
-      if (!this.hasRate(currency)) unrated.add(currency);
+      if (this.hasRate(currency)) continue;
+      unrated.add(this.rateOf(currency) === undefined ? currency : this.primaryCurrency);
     }
     return Array.from(unrated);
   }
 
   private rateOf(currency: Currency): number | undefined {
-    if (currency === this.baseCurrency) return 1;
+    if (currency === this.rateCurrency) return 1;
     const rate = this.perUnitInBase.get(currency);
     return rate !== undefined && Number.isFinite(rate) && rate > 0 ? rate : undefined;
   }

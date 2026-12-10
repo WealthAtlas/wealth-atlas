@@ -9,7 +9,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSavedDraft } from '@/ui/useSavedDraft';
 
 export function CurrencySettingsContainer() {
-  const { baseCurrency, currencies, reload } = useCurrency();
+  const { baseCurrency, converter, currencies, reload } = useCurrency();
+  const rateCurrency = converter.getRateCurrency();
   const { notify } = useNotification();
   const currencyService = useMemo(() => new CurrencyService(), []);
 
@@ -18,8 +19,8 @@ export function CurrencySettingsContainer() {
   const { draft, setDraft, isDirty, revert } = useSavedDraft(
     useCallback(
       async () =>
-        serializeCurrencyConfig(currencies, await currencyService.getRates(), baseCurrency),
-      [currencyService, currencies, baseCurrency]
+        serializeCurrencyConfig(currencies, await currencyService.getRates(), rateCurrency),
+      [currencyService, currencies, rateCurrency]
     ),
     '',
     'currency settings'
@@ -28,7 +29,7 @@ export function CurrencySettingsContainer() {
 
   // Parsed on every keystroke so problems are visible before saving, rather
   // than only after the user commits.
-  const parsed = useMemo(() => parseCurrencyConfig(draft, baseCurrency), [draft, baseCurrency]);
+  const parsed = useMemo(() => parseCurrencyConfig(draft, rateCurrency), [draft, rateCurrency]);
 
   const handleSaveConfig = useCallback(async () => {
     if (!parsed.config) return;
@@ -65,16 +66,15 @@ export function CurrencySettingsContainer() {
     }
   }, [currencyService, reload, notify]);
 
-  const handleBaseCurrencyChange = useCallback(
+  const handlePrimaryCurrencyChange = useCallback(
     async (currency: Currency) => {
       setIsSaving(true);
       try {
-        await currencyService.setBaseCurrency(currency);
+        await currencyService.setPrimaryCurrency(currency);
         await reload();
-        notify(`Base currency is now ${currency}. Re-enter your rates.`, 'info');
       } catch (error) {
-        Logger.error('Failed to change base currency:', error);
-        notify('Could not change the base currency', 'error');
+        Logger.error('Failed to change primary currency:', error);
+        notify('Could not change the primary currency', 'error');
       } finally {
         setIsSaving(false);
       }
@@ -84,13 +84,14 @@ export function CurrencySettingsContainer() {
 
   return (
     <CurrencySettingsView
-      baseCurrency={baseCurrency}
+      primaryCurrency={baseCurrency}
+      rateCurrency={rateCurrency}
       currencies={currencies}
       config={draft}
       configIssues={isDirty ? parsed.issues : []}
       isDirty={isDirty}
       isSaving={isSaving}
-      onBaseCurrencyChange={handleBaseCurrencyChange}
+      onPrimaryCurrencyChange={handlePrimaryCurrencyChange}
       onConfigChange={setDraft}
       onSaveConfig={handleSaveConfig}
       onRevertConfig={revert}
