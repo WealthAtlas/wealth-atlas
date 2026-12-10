@@ -968,3 +968,164 @@ describe('figures in the primary currency (yearly rates)', () => {
     expect(asset.getPrimaryIRR(converter)).toBeUndefined();
   });
 });
+
+describe('stored year-end values', () => {
+  const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+  const thisYear = new Date().getUTCFullYear();
+  const lastYear = thisYear - 1;
+  const buy = (amount: number, iso: string, quantity = 0) =>
+    new Investment({
+      id: undefined,
+      assetId: 1,
+      type: InvestmentType.BUY,
+      quantity,
+      totalAmount: amount,
+      date: day(iso),
+    });
+  const sell = (amount: number, iso: string, quantity: number) =>
+    new Investment({
+      id: undefined,
+      assetId: 1,
+      type: InvestmentType.SELL,
+      quantity,
+      totalAmount: amount,
+      date: day(iso),
+    });
+  const make = (fields: Partial<IAsset>, investments: Investment[]) =>
+    new Asset({ ...BASE, ...fields, investments, sips: [] });
+  const recorded = {
+    manualValue: 2000,
+    manualValueUpdatedAt: new Date(Date.UTC(thisYear, 0, 15)),
+  };
+  const flows = [buy(1000, '2021-03-01'), buy(500, '2023-06-01')];
+
+  it('leaves every figure as it was with no stored year', () => {
+    const plain = make(recorded, flows);
+    const empty = make({ ...recorded, yearEndValues: {} }, flows);
+    for (const iso of ['2021-12-31', '2022-06-30', '2023-12-31', '2024-12-31'])
+      expect(empty.getValueOn(day(iso))).toBe(plain.getValueOn(day(iso)));
+    expect(empty.getValue()).toBe(plain.getValue());
+  });
+
+  it('passes exactly through each stored year', () => {
+    const asset = make({ ...recorded, yearEndValues: { 2022: 900, 2023: 1700 } }, flows);
+    expect(asset.getValueOn(day('2022-12-31'))).toBeCloseTo(900, 6);
+    expect(asset.getValueOn(day('2023-12-31'))).toBeCloseTo(1700, 6);
+  });
+
+  it('shows a real fall between two stored years', () => {
+    const asset = make({ ...recorded, yearEndValues: { 2022: 900, 2023: 1700 } }, flows);
+    // 1000 in, worth 900 at the end of 2022: the curve dips under the money put in.
+    expect(asset.getValueOn(day('2022-12-31'))).toBeLessThan(1000);
+    const midYear = asset.getValueOn(day('2023-06-01'))!;
+    expect(midYear).toBeGreaterThan(900 + 500);
+    expect(midYear).toBeLessThan(1700);
+  });
+
+  it('starts from nothing before the first stored year', () => {
+    const asset = make({ ...recorded, yearEndValues: { 2022: 900 } }, flows);
+    expect(asset.getValueOn(day('2021-02-28'))).toBe(0);
+    expect(asset.getValueOn(day('2021-03-01'))).toBeCloseTo(1000, 6);
+  });
+
+  it('ignores a stored year before the first transaction', () => {
+    const asset = make({ ...recorded, yearEndValues: { 2019: 5000, 2022: 900 } }, flows);
+    expect(asset.getValueOn(day('2020-12-31'))).toBe(0);
+    expect(asset.getValueOn(day('2021-03-01'))).toBeCloseTo(1000, 6);
+  });
+
+  it('reads 0 after every unit is sold, whatever a later year says', () => {
+    const asset = make({ ...recorded, yearEndValues: { 2022: 900, 2023: 50 } }, [
+      buy(1000, '2021-03-01', 10),
+      sell(950, '2023-03-01', 10),
+    ]);
+    expect(asset.getValueOn(day('2023-06-30'))).toBe(0);
+  });
+
+  it('takes a stored last year as the latest value when it is newer than the manual one', () => {
+    const asset = make(
+      {
+        manualValue: 1000,
+        manualValueUpdatedAt: new Date(Date.UTC(lastYear, 5, 30)),
+        yearEndValues: { [lastYear]: 1800 },
+      },
+      [buy(1000, '2021-03-01'), buy(100, `${thisYear}-01-02`)]
+    );
+    expect(asset.getMarketValueDate()).toEqual(new Date(Date.UTC(lastYear, 11, 31)));
+    expect(asset.getMarketValue()).toBe(1800);
+    // Money added since is counted, never grown.
+    expect(asset.getValue()).toBe(1900);
+    // The older manual value is still a real point the curve passes through.
+    expect(asset.getValueOn(new Date(Date.UTC(lastYear, 5, 30)))).toBeCloseTo(1000, 6);
+  });
+
+  it('keeps a script price as the latest value when it is newer than the stored year', () => {
+    const asset = make(
+      {
+        script: 'x',
+        scriptValue: 30,
+        scriptValueUpdatedAt: new Date(),
+        yearEndValues: { [lastYear]: 1800 },
+      },
+      [buy(1000, '2021-03-01', 50)]
+    );
+    expect(asset.getMarketValue()).toBe(1500);
+    expect(asset.getValueOn(new Date(Date.UTC(lastYear, 11, 31)))).toBeCloseTo(1800, 6);
+  });
+
+  it('stays at the recorded value for an asset with no transactions', () => {
+    const asset = make({ ...recorded, yearEndValues: { 2022: 900 } }, []);
+    expect(asset.getValueOn(day('2022-12-31'))).toBe(2000);
+  });
+
+  describe('on a maturity-based policy', () => {
+    const policy = {
+      valueModel: ValueModel.MATURITY_BASED,
+      maturityAmount: 5000,
+      maturityDate: day('2024-06-30'),
+    };
+    const premiums = [buy(1000, '2020-01-01'), buy(1000, '2021-01-01'), buy(1000, '2022-01-01')];
+
+    it('leaves a matured policy worth its maturity amount', () => {
+      const plain = make(policy, premiums);
+      const stored = make({ ...policy, yearEndValues: { 2022: 3100 } }, premiums);
+      expect(stored.getValue()).toBe(plain.getValue());
+      expect(stored.getValueOn(day('2022-12-31'))).toBeCloseTo(3100, 6);
+      expect(stored.getValueOn(day('2024-06-30'))).toBeCloseTo(5000, 6);
+    });
+  });
+
+  describe('getMissingYearEnds', () => {
+    const today = new Date(Date.UTC(2026, 5, 1));
+
+    it('lists closed years from the first transaction without a stored value', () => {
+      const asset = make({ yearEndValues: { 2022: 900 } }, [buy(1000, '2021-03-01')]);
+      expect(asset.getMissingYearEnds(today)).toEqual([2021, 2023, 2024, 2025]);
+    });
+
+    it('stops the year before a sell that closed the asset', () => {
+      const asset = make({}, [buy(1000, '2021-03-01', 10), sell(1200, '2024-03-01', 10)]);
+      expect(asset.getMissingYearEnds(today)).toEqual([2021, 2022, 2023]);
+    });
+
+    it('stops the year before maturity', () => {
+      const asset = make(
+        {
+          valueModel: ValueModel.MATURITY_BASED,
+          maturityAmount: 5000,
+          maturityDate: day('2024-06-30'),
+        },
+        [buy(1000, '2021-03-01')]
+      );
+      expect(asset.getMissingYearEnds(today)).toEqual([2021, 2022, 2023]);
+    });
+
+    it('lists none for a fixed deposit or an asset with no transactions', () => {
+      const deposit = make({ valueModel: ValueModel.FIXED_INCOME, interestRate: 7 }, [
+        buy(1000, '2021-03-01'),
+      ]);
+      expect(deposit.getMissingYearEnds(today)).toEqual([]);
+      expect(make({}, []).getMissingYearEnds(today)).toEqual([]);
+    });
+  });
+});

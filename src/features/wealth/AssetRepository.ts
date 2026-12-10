@@ -1,4 +1,5 @@
 import { IAsset } from './Asset';
+import type { UpdateSpec } from 'dexie';
 import { db } from '@/platform/database';
 
 export class AssetRepository {
@@ -16,7 +17,8 @@ export class AssetRepository {
   }
 
   async update(updates: IAsset): Promise<IAsset> {
-    await db.assets.update(updates.id, updates);
+    // Dexie types a map field (`yearEndValues`) as dotted key paths a whole row lacks.
+    await db.assets.update(updates.id, updates as unknown as UpdateSpec<IAsset>);
     return { ...updates };
   }
 

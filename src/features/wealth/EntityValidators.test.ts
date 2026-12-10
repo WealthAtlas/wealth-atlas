@@ -55,6 +55,17 @@ describe('validateAsset', () => {
     ).toBe('Unknown asset class');
   });
 
+  it('takes year-end values only for closed years, as a number of 0 or more', () => {
+    const thisYear = new Date().getUTCFullYear();
+    const withYears = (yearEndValues: Record<string, number>) =>
+      issueFor(validateAsset({ ...MARKET_ASSET, yearEndValues }), 'yearEndValues');
+    expect(withYears({ [thisYear - 1]: 0, [thisYear - 2]: 100 })).toBeUndefined();
+    expect(withYears({ [thisYear]: 100 })).toContain('latest value');
+    expect(withYears({ [thisYear + 1]: 100 })).toContain('latest value');
+    expect(withYears({ '20x3': 100 })).toContain('year');
+    for (const bad of [-1, NaN, Infinity]) expect(withYears({ 2020: bad })).toContain('0 or more');
+  });
+
   it('rejects a blank or whitespace-only name', () => {
     const issues = validateAsset({ ...MARKET_ASSET, name: '   ' });
     expect(issueFor(issues, 'name')).toBe('Name is required');

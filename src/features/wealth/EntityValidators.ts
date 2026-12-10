@@ -77,6 +77,17 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
     }
   }
 
+  const thisYear = new Date().getUTCFullYear();
+  for (const [year, value] of Object.entries(asset.yearEndValues ?? {})) {
+    let message: string | undefined;
+    if (!/^\d{4}$/.test(year)) message = `"${year}" is not a year`;
+    else if (Number(year) >= thisYear)
+      message = `${year} is not over yet: the current year uses the latest value`;
+    else if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+      message = `The ${year} year-end value must be 0 or more`;
+    if (message) issues.push({ field: 'yearEndValues', message });
+  }
+
   return issues;
 }
 

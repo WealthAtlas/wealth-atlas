@@ -6,6 +6,7 @@ import { ValueModel } from './ValueModel';
 import { addUtcYears, utcDay } from '@/shared/DateUtils';
 import { AssetClass, assetClassForCategory } from '@/shared/AssetClass';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { segmentValue, ValuePoint } from '@/shared/ModifiedDietz';
 
 export interface IAsset {
   id: number | undefined;
@@ -34,6 +35,8 @@ export interface IAsset {
   script: string | undefined;
   scriptValue: number | undefined; // Value calculated from script execution
   scriptValueUpdatedAt: Date | undefined;
+  /** Worth on 31 Dec of each closed year, own currency, keyed "2024"; entered, never fetched. */
+  yearEndValues?: Record<string, number>;
 }
 
 /** An asset's figures in the primary currency: cost at each payment's year, value at today's rate. */
@@ -71,6 +74,7 @@ export class Asset implements IAsset {
   public readonly script: string | undefined;
   public readonly scriptValue: number | undefined;
   public readonly scriptValueUpdatedAt: Date | undefined;
+  public readonly yearEndValues: Readonly<Record<string, number>>;
   private readonly investments: Investment[];
   private readonly sips: SIP[];
   private irr: { value: number | undefined } | undefined;
@@ -96,6 +100,7 @@ export class Asset implements IAsset {
     script,
     scriptValue,
     scriptValueUpdatedAt,
+    yearEndValues,
     investments: investments = [],
     sips = [],
   }: IAsset & { investments: Investment[]; sips: SIP[] }) {
@@ -118,8 +123,14 @@ export class Asset implements IAsset {
     this.script = script;
     this.scriptValue = scriptValue;
     this.scriptValueUpdatedAt = scriptValueUpdatedAt ? new Date(scriptValueUpdatedAt) : undefined;
+    this.yearEndValues = yearEndValues ?? {};
     this.investments = investments;
     this.sips = sips;
+  }
+
+  /** Whether stored year-ends mean anything: a fixed-income value is already exact. */
+  public tracksYearEnds(): boolean {
+    return this.valueModel !== ValueModel.FIXED_INCOME;
   }
 
   /** True until the user saves a class: this one was read from the category. */
@@ -343,6 +354,9 @@ export class Asset implements IAsset {
           );
         }
 
+        const between = this.valueBetweenKnownPoints(date);
+        if (between !== undefined) return between;
+
         const irr = this.getIRR();
         if (irr === undefined) return undefined;
         return IRRCalculator.getInstance().calculateFutureValueOnIRR(
@@ -367,16 +381,18 @@ export class Asset implements IAsset {
       case ValueModel.MATURITY_BASED: {
         // A recorded surrender value is what the policy pays today; the maturity curve
         // overstates that for years, so from its date the recorded value wins.
-        const recordedOn = this.manualValueUpdatedAt;
-        if (
-          this.manualValue !== undefined &&
-          recordedOn &&
-          date >= recordedOn &&
-          date.getTime() <= Date.now()
-        )
+        // A stored year-end counts as a newer surrender value only before maturity: a matured
+        // policy is worth its payout.
+        const recorded =
+          this.maturityDate && date >= this.maturityDate
+            ? this.manualPoint()
+            : this.recordedPoint();
+        if (recorded && date >= recorded.date && date.getTime() <= Date.now())
           return (
-            this.manualValue + this.amountAddedAfter(recordedOn, date, includeFutureInvestments)
+            recorded.value + this.amountAddedAfter(recorded.date, date, includeFutureInvestments)
           );
+        const between = this.valueBetweenKnownPoints(date);
+        if (between !== undefined) return between;
         // The maturity amount is what *all* the premiums buy, so the rate is fitted
         // to everything paid by today (or by `date`, projecting forward) — never to
         // the few paid by an earlier `date`, which solves to nonsense and read as 0.
@@ -436,12 +452,99 @@ export class Asset implements IAsset {
     }
 
     if (this.isScriptValueCurrent()) return this.scriptValue! * (this.getCurrentHoldings() ?? 1);
-    return this.manualValue;
+    return this.recordedPoint()?.value ?? this.manualValue;
   }
 
   public getMarketValueDate(): Date | undefined {
     if (this.valueModel !== ValueModel.MARKET_BASED) return undefined;
-    return this.isScriptValueCurrent() ? this.scriptValueUpdatedAt : this.manualValueUpdatedAt;
+    return this.isScriptValueCurrent() ? this.scriptValueUpdatedAt : this.recordedPoint()?.date;
+  }
+
+  /**
+   * Closed years from the first transaction's to last year with no stored value, oldest first. A
+   * closed or matured asset stops the year before it closed: that year-end is 0 or the payout.
+   */
+  public getMissingYearEnds(today: Date): number[] {
+    const dates = this.getInvestments(today, false).map(tx => tx.date);
+    if (!this.tracksYearEnds() || dates.length === 0) return [];
+    let last = today.getUTCFullYear() - 1;
+    const status = this.getStatus(today);
+    if (status === 'matured') last = Math.min(last, this.maturityDate!.getUTCFullYear() - 1);
+    if (status === 'closed') last = Math.min(last, dates[dates.length - 1].getUTCFullYear() - 1);
+    const missing: number[] = [];
+    for (let year = dates[0].getUTCFullYear(); year <= last; year++)
+      if (this.yearEndValues[String(year)] === undefined) missing.push(year);
+    return missing;
+  }
+
+  /** Stored year-ends the valuation reads: closed years, held by then, with a usable number. */
+  private yearEndPoints(): ValuePoint[] {
+    if (!this.tracksYearEnds()) return [];
+    const first = this.getInvestments(new Date(), false)[0]?.date;
+    const thisYear = new Date().getUTCFullYear();
+    return Object.entries(this.yearEndValues)
+      .map(([year, value]) => ({ date: new Date(Date.UTC(Number(year), 11, 31)), value }))
+      .filter(
+        ({ date, value }) =>
+          date.getUTCFullYear() < thisYear &&
+          Number.isFinite(value) &&
+          value >= 0 &&
+          (!first || date >= first)
+      )
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
+
+  private manualPoint(): ValuePoint | undefined {
+    if (this.manualValue === undefined || !this.manualValueUpdatedAt) return undefined;
+    return { date: this.manualValueUpdatedAt, value: this.manualValue };
+  }
+
+  /** The manual value, or the latest stored year-end when that is newer: "the latest value". */
+  private recordedPoint(): ValuePoint | undefined {
+    const yearEnd = this.yearEndPoints().at(-1);
+    const manual = this.manualPoint();
+    if (yearEnd && (!manual || yearEnd.date > manual.date)) return yearEnd;
+    return manual;
+  }
+
+  /**
+   * A past date between two real values (a stored year-end, a recorded manual or script value, a
+   * maturity payout), by Modified Dietz so it lands exactly on both. Undefined with no stored
+   * year, for a future date, or past the last known point: the caller's model answers those.
+   */
+  private valueBetweenKnownPoints(date: Date): number | undefined {
+    const yearEnds = this.yearEndPoints();
+    const flows = this.getTransactions().reverse();
+    if (yearEnds.length === 0 || flows.length === 0 || date.getTime() > Date.now())
+      return undefined;
+
+    const points = [...yearEnds];
+    const manual = this.manualPoint();
+    if (manual) points.push(manual);
+    if (this.scriptValue !== undefined && this.scriptValueUpdatedAt) {
+      const on = this.scriptValueUpdatedAt;
+      const units = this.tracksQuantity() ? soldOutToZero(this.getTotalQty(on, false)) : 1;
+      points.push({ date: on, value: this.scriptValue * units });
+    }
+    if (this.valueModel === ValueModel.MATURITY_BASED && this.maturityDate && this.maturityAmount)
+      points.push({ date: this.maturityDate, value: this.maturityAmount });
+    const known = points
+      .filter(point => point.date >= flows[0].date)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    const next = known.find(point => point.date > date);
+    if (!next) return undefined;
+    // Before the first known point the asset was worth nothing until its first money went in.
+    const previous = known.filter(point => point.date <= date).at(-1) ?? {
+      date: new Date(flows[0].date.getTime() - 1),
+      value: 0,
+    };
+    return segmentValue(
+      previous,
+      next,
+      flows.map(tx => ({ date: tx.date, amount: tx.getSignedAmount() })),
+      date
+    );
   }
 
   /** A recorded value more than STALE_VALUE_DAYS old: today's figure may be far off. */
@@ -490,6 +593,8 @@ export class Asset implements IAsset {
   /** A script value exists and is at least as new as the manual one. */
   private isScriptValueCurrent(): boolean {
     if (!this.scriptValue || !this.scriptValueUpdatedAt) return false;
+    const yearEnd = this.yearEndPoints().at(-1);
+    if (yearEnd && yearEnd.date > this.scriptValueUpdatedAt) return false;
     return !this.manualValueUpdatedAt || this.scriptValueUpdatedAt >= this.manualValueUpdatedAt;
   }
 
