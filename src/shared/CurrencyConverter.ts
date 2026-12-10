@@ -1,6 +1,16 @@
 import { Currency } from './Currency';
 import { round } from './MoneyFormat';
-import { RatePoint, rateForYear } from './YearlyRate';
+import { RATE_WINDOW_YEARS, RatePoint, rateForYear } from './YearlyRate';
+
+/** How one currency has moved against another: a yearly rate over two stored years. */
+export interface CurrencyDrift {
+  from: Currency;
+  to: Currency;
+  /** Percent a year that one `from` buys more `to` (negative: fewer). */
+  percent: number;
+  firstYear: number;
+  lastYear: number;
+}
 
 /**
  * Translates amounts between currencies for the length of one render.
@@ -65,12 +75,36 @@ export class CurrencyConverter {
     return this.rateCurrency;
   }
 
-  /** Whether an amount in `currency` can be shown in the primary currency. */
-  public hasRate(currency: Currency): boolean {
+  /** Whether an amount in `currency` can be shown in `to`, the primary currency unless given. */
+  public hasRate(currency: Currency, to: Currency = this.primaryCurrency): boolean {
     return (
-      currency === this.primaryCurrency ||
-      (this.rateOf(currency) !== undefined && this.rateOf(this.primaryCurrency) !== undefined)
+      currency === to || (this.rateOf(currency) !== undefined && this.rateOf(to) !== undefined)
     );
+  }
+
+  /**
+   * The yearly rate at which `from` has gained on `to`, between the oldest and newest closed years
+   * of the last `RATE_WINDOW_YEARS` with a stored average for both (the rate currency has every
+   * year). Undefined for one currency or fewer than two such years. Projections assume it goes on.
+   */
+  public drift(from: Currency, to: Currency): CurrencyDrift | undefined {
+    if (from === to) return undefined;
+    const years = (currency: Currency) =>
+      currency === this.rateCurrency
+        ? undefined
+        : new Set((this.points.get(currency) ?? []).map(([year]) => year));
+    const fromYears = years(from);
+    const toYears = years(to);
+    const shared: number[] = [];
+    for (let year = this.currentYear - RATE_WINDOW_YEARS; year < this.currentYear; year++)
+      if ((fromYears?.has(year) ?? true) && (toYears?.has(year) ?? true)) shared.push(year);
+    if (shared.length < 2) return undefined;
+    const firstYear = shared[0];
+    const lastYear = shared[shared.length - 1];
+    const cross = (year: number) => this.rateOf(from, year)! / this.rateOf(to, year)!;
+    const percent =
+      (Math.pow(cross(lastYear) / cross(firstYear), 1 / (lastYear - firstYear)) - 1) * 100;
+    return { from, to, percent, firstYear, lastYear };
   }
 
   /**
@@ -98,14 +132,17 @@ export class CurrencyConverter {
   }
 
   /**
-   * The currencies whose missing rate keeps some of those given out of the primary currency. A
-   * primary currency with no rate is named itself, since it is the one rate that needs adding.
+   * The currencies whose missing rate keeps some of those given out of `to` (the primary currency
+   * unless given). A `to` with no rate is named itself, since it is the one rate that needs adding.
    */
-  public getUnratedCurrencies(currencies: Iterable<Currency>): Currency[] {
+  public getUnratedCurrencies(
+    currencies: Iterable<Currency>,
+    to: Currency = this.primaryCurrency
+  ): Currency[] {
     const unrated = new Set<Currency>();
     for (const currency of currencies) {
-      if (this.hasRate(currency)) continue;
-      unrated.add(this.rateOf(currency) === undefined ? currency : this.primaryCurrency);
+      if (this.hasRate(currency, to)) continue;
+      unrated.add(this.rateOf(currency) === undefined ? currency : to);
     }
     return Array.from(unrated);
   }

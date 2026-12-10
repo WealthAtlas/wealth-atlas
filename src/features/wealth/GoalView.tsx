@@ -1,6 +1,6 @@
 import { UIUtils } from '@/ui/UIUtils';
 import { Goal } from './Goal';
-import { GoalProgress, GoalStatus } from './GoalService';
+import { GoalProgress, GoalStatus, describeDrift } from './GoalService';
 import { Delete, Edit } from '@mui/icons-material';
 import {
   Box,
@@ -30,7 +30,7 @@ export function GoalStatusChip({ status }: { status: GoalStatus }) {
 
 export interface GoalViewProps {
   goal: Goal;
-  /** Every amount in it is in the base currency: the assets funding a goal may each be in their own. */
+  /** Every amount in it is in the goal's currency; the assets funding it are converted. */
   progress: GoalProgress;
   onEdit: () => void;
   onDelete: () => void;
@@ -105,6 +105,13 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
             {progress.assumedReturn > 0
               ? `, growing at ${progress.assumedReturn.toFixed(1)}% a year as these assets have.`
               : ', with no growth assumed.'}
+          </Typography>
+        )}
+
+        {progress.drifts.length > 0 && (
+          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+            Assumes exchange rates keep moving as they have:{' '}
+            {progress.drifts.map(describeDrift).join('; ')}.
           </Typography>
         )}
 

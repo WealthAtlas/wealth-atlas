@@ -55,11 +55,13 @@ old. `AssetService.updateValue` runs the script outside `withoutScheduling` and 
 
 ## Goals
 
-Progress is in the **base currency**: each allocation adds `asset value × allocationPercentage / 100`.
-`projectedValue` (valued on `maturityDate`) is compared to `getInflationAdjustedTarget()`;
-`currentValue` (today) feeds the totals. `computeGoalProgress` is the one place goal maths happens;
+Progress is in the **goal's currency**: each allocation adds `asset value × allocationPercentage / 100`,
+converted at today's rate; `projectedValue` (valued on `maturityDate`) also grows by each funding
+currency's drift into the goal's (`CurrencyConverter.drift`, listed in `drifts` and shown on the
+card), and is compared to `getInflationAdjustedTarget()`. Totals across goals are in the primary
+currency at today's rate. `computeGoalProgress` is the one place goal maths happens;
 the form previews through it. `monthlyNeeded` closes the shortfall at `assumedReturn`: the allocated
-assets' own IRR, weighted by allocated value and floored at 0, always shown beside the figure. A
+assets' own IRR compounded with their drift, weighted by allocated value and floored at 0, always shown beside the figure. A
 market-priced asset under a year old at its valuation date (`Asset.getReturnSince`) counts at 0, never
 at its IRR: that IRR is a plain return, not a yearly rate.
 

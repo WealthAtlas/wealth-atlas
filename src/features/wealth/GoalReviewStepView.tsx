@@ -3,6 +3,8 @@ import { AccountBalance } from '@mui/icons-material';
 import { Alert, Box, Card, CardContent, Grid, LinearProgress, Typography } from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
+import { describeDrift } from './GoalService';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 
 export interface GoalReviewStepViewProps {
   draft: GoalDraft;
@@ -22,6 +24,7 @@ export function GoalReviewStepView({
 
   return (
     <Box>
+      <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Assets" />
       <Typography variant="h6" gutterBottom>
         Goal Summary
       </Typography>
@@ -130,6 +133,13 @@ export function GoalReviewStepView({
                   : 'with no growth assumed, since these assets have no return to go on yet.'}
               </Typography>
             </Alert>
+          )}
+
+          {metrics.drifts.length > 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+              Assumes exchange rates keep moving as they have:{' '}
+              {metrics.drifts.map(describeDrift).join('; ')}.
+            </Typography>
           )}
         </CardContent>
       </Card>

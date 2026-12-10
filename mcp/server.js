@@ -90,7 +90,7 @@ server.registerTool(
   'list_records',
   {
     description:
-      "Records of one kind, with computed figures for assets, loans and goals. parentId is the asset or loan id. An asset's value, invested, profitLoss and irr are in its own currency; primary holds them in the primary currency, cost at each payment's year rate, so currency movement is included (absent with no rate).",
+      "Records of one kind, with computed figures for assets, loans and goals. parentId is the asset or loan id. An asset's value, invested, profitLoss and irr are in its own currency; primary holds them in the primary currency, cost at each payment's year rate, so currency movement is included (absent with no rate). A goal's progress is in the goal's currency; its projection assumes each funding currency's drift (listed in drifts) goes on.",
     inputSchema: z.object({
       kind,
       from: z.string().optional().describe('YYYY-MM-DD, inclusive'),

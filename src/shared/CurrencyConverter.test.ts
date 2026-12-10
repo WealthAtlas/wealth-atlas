@@ -164,3 +164,48 @@ describe('CurrencyConverter', () => {
     });
   });
 });
+
+describe('currency drift', () => {
+  // INR per unit; current year 2026, window 2016–2025.
+  const converter = new CurrencyConverter(
+    Currency.INR,
+    new Map([
+      [Currency.GBP, 112],
+      [Currency.USD, 88],
+    ]),
+    Currency.INR,
+    new Map<Currency, Record<string, number>>([
+      [Currency.GBP, { '2010': 50, '2016': 100, '2021': 105, '2025': 121 }],
+      [Currency.USD, { '2016': 50, '2025': 60.5 }],
+    ]),
+    2026
+  );
+
+  it('annualises the oldest to newest stored year in the window', () => {
+    // 100 → 121 over 9 years; 2010 is outside the window.
+    const drift = converter.drift(Currency.GBP, Currency.INR)!;
+    expect(drift.percent).toBeCloseTo((Math.pow(1.21, 1 / 9) - 1) * 100);
+    expect([drift.firstYear, drift.lastYear]).toEqual([2016, 2025]);
+  });
+
+  it('runs the other way as the inverse', () => {
+    expect(converter.drift(Currency.INR, Currency.GBP)!.percent).toBeCloseTo(
+      (Math.pow(1 / 1.21, 1 / 9) - 1) * 100
+    );
+  });
+
+  it('crosses two foreign currencies through the rate currency', () => {
+    // GBP in USD: 2 in 2016, 2 in 2025.
+    expect(converter.drift(Currency.GBP, Currency.USD)!.percent).toBeCloseTo(0);
+  });
+
+  it('is undefined for one currency or fewer than two stored years', () => {
+    expect(converter.drift(Currency.GBP, Currency.GBP)).toBeUndefined();
+    expect(converter.drift('EUR', Currency.INR)).toBeUndefined();
+  });
+
+  it('checks a rate towards any currency', () => {
+    expect(converter.hasRate(Currency.GBP, Currency.USD)).toBe(true);
+    expect(converter.getUnratedCurrencies([Currency.GBP, 'EUR'], Currency.USD)).toEqual(['EUR']);
+  });
+});

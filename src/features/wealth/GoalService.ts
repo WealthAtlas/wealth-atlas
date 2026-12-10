@@ -3,17 +3,18 @@ import { withTransaction } from '@/platform/database';
 import { AllocationRepository } from './AllocationRepository';
 import { GoalRepository } from './GoalRepository';
 import { Currency } from '@/shared/Currency';
-import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { CurrencyConverter, CurrencyDrift } from '@/shared/CurrencyConverter';
 import { Allocation } from './Allocation';
 import { Goal, IGoal } from './Goal';
 import { AssetService } from './AssetService';
 import { validateGoalAllocations } from './EntityValidators';
 
 /**
- * Progress for one goal, every figure in the base currency.
+ * Progress for one goal, every figure in the goal's own currency.
  *
- * A goal's target is authored in its own currency while the assets funding it
- * each carry theirs, so both sides convert before they are compared.
+ * The assets funding it each carry theirs: today's value converts at today's
+ * rate, the projection at today's rate moved on by each currency's drift
+ * (`CurrencyConverter.drift`), which is listed so the assumption is never hidden.
  *
  * `projectedValue` and `currentValue` answer different questions and are both
  * in use: the goal card measures the value the allocations are expected to
@@ -34,7 +35,8 @@ export interface GoalProgress {
   yearsToMaturity: number;
   /**
    * Percent a year the shortfall is assumed to grow at: the allocated assets'
-   * own IRR, weighted by what each contributes today, floored at 0. Their own
+   * own IRR compounded with their currency's drift into the goal's, weighted by
+   * what each contributes today, floored at 0. Their own
    * record rather than a house figure, and shown beside `monthlyNeeded` so the
    * assumption is never hidden. A market-priced asset younger than a year counts
    * at 0: one hot first year is not a record.
@@ -43,7 +45,10 @@ export interface GoalProgress {
   /** Monthly saving that closes `shortfall` by the maturity date at `assumedReturn`. */
   monthlyNeeded: number;
   status: GoalStatus;
+  /** The goal's currency: every amount above is in it. */
   currency: Currency;
+  /** How each funding currency has moved against the goal's; the projection assumes it goes on. */
+  drifts: CurrencyDrift[];
   /** Currencies with no rate, whose holdings contributed 0 to the figures above. */
   unratedCurrencies: Currency[];
 }
@@ -96,10 +101,11 @@ function allocatedReturn(goal: Goal, converter: CurrencyConverter): number {
   for (const allocation of goal.allocations) {
     const irr = expectedReturn(allocation.asset);
     const share = ((allocation.asset.getValue() || 0) * allocation.allocationPercentage) / 100;
-    const value = converter.toBase(share, allocation.asset.currency);
+    const value = converter.convert(share, allocation.asset.currency, goal.currency);
     if (irr === undefined || !Number.isFinite(irr) || value <= 0) continue;
+    const drift = converter.drift(allocation.asset.currency, goal.currency)?.percent ?? 0;
     weight += value;
-    weighted += value * irr;
+    weighted += value * ((1 + irr / 100) * (1 + drift / 100) - 1) * 100;
   }
   return weight > 0 ? Math.max(0, weighted / weight) : 0;
 }
@@ -114,16 +120,53 @@ export interface GoalPortfolioTotals {
   unratedCurrencies: Currency[];
 }
 
-/** Sum of each allocation's share of its asset's value, converted to base. */
-function allocatedValue(goal: Goal, converter: CurrencyConverter, on?: Date): number {
+/** Sum of each allocation's share of its asset's value today, in `currency` at today's rate. */
+function allocatedValue(goal: Goal, converter: CurrencyConverter, currency: Currency): number {
   return goal.allocations.reduce((sum, allocation) => {
-    // A projection counts the SIP instalments still to come before `on`: a goal
-    // funded mostly by future contributions otherwise reads as badly short.
-    const assetValue =
-      (on ? allocation.asset.getValueOn(on, true) : allocation.asset.getValue()) || 0;
-    const share = (assetValue * allocation.allocationPercentage) / 100;
-    return sum + converter.toBase(share, allocation.asset.currency);
+    const share = ((allocation.asset.getValue() || 0) * allocation.allocationPercentage) / 100;
+    return sum + converter.convert(share, allocation.asset.currency, currency);
   }, 0);
+}
+
+/**
+ * The allocations' value on the maturity date in the goal's currency: each asset grown at its own
+ * IRR, converted at today's rate moved on by its currency's drift for the years to go.
+ */
+function projectedValue(goal: Goal, converter: CurrencyConverter): number {
+  return goal.allocations.reduce(
+    (sum, allocation) =>
+      sum +
+      (projectedAssetValue(allocation.asset, goal, converter) * allocation.allocationPercentage) /
+        100,
+    0
+  );
+}
+
+/** All of one asset's value on the goal's maturity date, in the goal's currency, drift included. */
+export function projectedAssetValue(
+  asset: Asset,
+  goal: Goal,
+  converter: CurrencyConverter
+): number {
+  // Counts the SIP instalments still to come: a goal funded mostly by future
+  // contributions otherwise reads as badly short.
+  const value = asset.getValueOn(goal.maturityDate, true) || 0;
+  const drift = converter.drift(asset.currency, goal.currency)?.percent ?? 0;
+  return (
+    converter.convert(value, asset.currency, goal.currency) *
+    Math.pow(1 + drift / 100, goal.getYearsToMaturity())
+  );
+}
+
+/** "GBP→INR +2.9% a year (2016–2025 averages)": the assumption a projection rests on. */
+export function describeDrift(drift: CurrencyDrift): string {
+  const sign = drift.percent >= 0 ? '+' : '';
+  return `${drift.from}→${drift.to} ${sign}${drift.percent.toFixed(1)}% a year (${drift.firstYear}–${drift.lastYear} averages)`;
+}
+
+function driftsOf(goal: Goal, converter: CurrencyConverter): CurrencyDrift[] {
+  const currencies = new Set(goal.allocations.map(allocation => allocation.asset.currency));
+  return [...currencies].flatMap(currency => converter.drift(currency, goal.currency) ?? []);
 }
 
 function currenciesInUse(goals: Goal[]): Currency[] {
@@ -134,32 +177,35 @@ function currenciesInUse(goals: Goal[]): Currency[] {
 }
 
 export function computeGoalProgress(goal: Goal, converter: CurrencyConverter): GoalProgress {
-  const projectedValue = allocatedValue(goal, converter, goal.maturityDate);
-  const targetAmount = converter.toBase(goal.targetAmount, goal.currency);
-  const inflationAdjustedTarget = converter.toBase(
-    goal.getInflationAdjustedTarget(),
-    goal.currency
-  );
+  const projected = projectedValue(goal, converter);
+  const targetAmount = goal.targetAmount;
+  const inflationAdjustedTarget = goal.getInflationAdjustedTarget();
 
-  const currentValue = allocatedValue(goal, converter);
-  const shortfall = Math.max(0, inflationAdjustedTarget - projectedValue);
+  const currentValue = allocatedValue(goal, converter, goal.currency);
+  const shortfall = Math.max(0, inflationAdjustedTarget - projected);
   const yearsToMaturity = goal.getYearsToMaturity();
   const assumedReturn = allocatedReturn(goal, converter);
 
   return {
-    projectedValue,
+    projectedValue: projected,
     currentValue,
     targetAmount,
     inflationAdjustedTarget,
     progressPercentage:
-      inflationAdjustedTarget > 0 ? (projectedValue / inflationAdjustedTarget) * 100 : 0,
+      inflationAdjustedTarget > 0 ? (projected / inflationAdjustedTarget) * 100 : 0,
     shortfall,
     yearsToMaturity,
     assumedReturn,
     monthlyNeeded: monthlySavingFor(shortfall, yearsToMaturity, assumedReturn),
-    status: goalStatus({ currentValue, projectedValue, inflationAdjustedTarget, yearsToMaturity }),
-    currency: converter.getBaseCurrency(),
-    unratedCurrencies: converter.getUnratedCurrencies(currenciesInUse([goal])),
+    status: goalStatus({
+      currentValue,
+      projectedValue: projected,
+      inflationAdjustedTarget,
+      yearsToMaturity,
+    }),
+    currency: goal.currency,
+    drifts: driftsOf(goal, converter),
+    unratedCurrencies: converter.getUnratedCurrencies(currenciesInUse([goal]), goal.currency),
   };
 }
 
@@ -175,7 +221,10 @@ export function computeGoalPortfolioTotals(
     (sum, goal) => sum + converter.toBase(goal.getInflationAdjustedTarget(), goal.currency),
     0
   );
-  const totalCurrentValue = goals.reduce((sum, goal) => sum + allocatedValue(goal, converter), 0);
+  const totalCurrentValue = goals.reduce(
+    (sum, goal) => sum + allocatedValue(goal, converter, converter.getBaseCurrency()),
+    0
+  );
 
   return {
     totalTargetAmount,

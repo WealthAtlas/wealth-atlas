@@ -6,7 +6,7 @@ import { useDraft } from '@/ui/useDraft';
 import { Asset } from './Asset';
 import { Allocation } from './Allocation';
 import { Goal, IGoal } from './Goal';
-import { computeGoalProgress } from './GoalService';
+import { computeGoalProgress, projectedAssetValue } from './GoalService';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { parseUtcDay, utcDay } from '@/shared/DateUtils';
@@ -91,61 +91,59 @@ export function GoalFormDialog({
     if (open) setActiveStep(0);
   }, [open]);
 
-  /** An asset's value, translated into the goal's currency. */
-  const inGoalCurrency = (asset: Asset, value: number | undefined) =>
-    converter.convert(value || 0, asset.currency, currency);
-  const valueAtMaturity = (asset: Asset) =>
-    inGoalCurrency(asset, asset.getValueOn(parseUtcDay(maturityDate) ?? new Date(), true));
-
-  // The same figures the goal card shows, computed by the same function on a
-  // goal built from the draft — then put back into the goal's currency, which
-  // is what the user is typing the target in.
-  const progressMetrics = useMemo((): GoalMetrics => {
-    const preview = new Goal({
-      id: goal?.id,
-      name: name || 'Draft',
-      targetAmount,
-      maturityDate: parseUtcDay(maturityDate) ?? new Date(),
-      inflationRate: inflationRate / 100,
-      currency,
-      createdAt: goal?.createdAt ?? new Date(),
-      assetAllocations: assetAllocations.flatMap(allocation => {
-        const asset = availableAssets.find(candidate => candidate.id === allocation.assetId);
-        return asset
-          ? [
-              new Allocation({
-                id: undefined,
-                assetId: allocation.assetId,
-                goalId: goal?.id ?? 0,
-                allocationPercentage: allocation.percentage,
-                asset,
-              }),
-            ]
-          : [];
+  // The same figures the goal card shows, computed by the same functions on a
+  // goal built from the draft, in the goal's currency.
+  const preview = useMemo(
+    () =>
+      new Goal({
+        id: goal?.id,
+        name: name || 'Draft',
+        targetAmount,
+        maturityDate: parseUtcDay(maturityDate) ?? new Date(),
+        inflationRate: inflationRate / 100,
+        currency,
+        createdAt: goal?.createdAt ?? new Date(),
+        assetAllocations: assetAllocations.flatMap(allocation => {
+          const asset = availableAssets.find(candidate => candidate.id === allocation.assetId);
+          return asset
+            ? [
+                new Allocation({
+                  id: undefined,
+                  assetId: allocation.assetId,
+                  goalId: goal?.id ?? 0,
+                  allocationPercentage: allocation.percentage,
+                  asset,
+                }),
+              ]
+            : [];
+        }),
       }),
-    });
+    [
+      goal,
+      name,
+      targetAmount,
+      maturityDate,
+      inflationRate,
+      currency,
+      assetAllocations,
+      availableAssets,
+    ]
+  );
+  const valueAtMaturity = (asset: Asset) => projectedAssetValue(asset, preview, converter);
+
+  const progressMetrics = useMemo((): GoalMetrics => {
     const progress = computeGoalProgress(preview, converter);
-    const inGoalCurrency = (amount: number) => converter.convert(amount, baseCurrency, currency);
     return {
-      totalAllocatedValue: inGoalCurrency(progress.projectedValue),
-      inflatedTargetAmount: inGoalCurrency(progress.inflationAdjustedTarget),
+      totalAllocatedValue: progress.projectedValue,
+      inflatedTargetAmount: progress.inflationAdjustedTarget,
       progressPercentage: Math.min(progress.progressPercentage, 100),
       yearsToGoal: progress.yearsToMaturity,
-      monthlyRequiredSIP: inGoalCurrency(progress.monthlyNeeded),
+      monthlyRequiredSIP: progress.monthlyNeeded,
       assumedReturn: progress.assumedReturn,
+      drifts: progress.drifts,
+      unratedCurrencies: progress.unratedCurrencies,
     };
-  }, [
-    goal,
-    name,
-    targetAmount,
-    maturityDate,
-    inflationRate,
-    currency,
-    assetAllocations,
-    availableAssets,
-    converter,
-    baseCurrency,
-  ]);
+  }, [preview, converter]);
 
   const handleNext = () => {
     setActiveStep(prev => prev + 1);

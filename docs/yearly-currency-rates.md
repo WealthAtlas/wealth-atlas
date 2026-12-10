@@ -156,7 +156,10 @@ Locale formatting (dates, non-INR money, the INR fallback): issue #55.
   `getPrimaryIRR`, `getPrimaryFigures`; the asset list (invested, gain, IRR in the primary
   currency), the detail page (both IRRs, value in both currencies), dashboard totals, portfolio
   IRR, monthly bars and timeline at year rates; the bridge's `primary` object per asset.
-- Next: step 4 (goals) in its own worktree, test-first, then the TZ loop and the
+- Step 4 (goals): `CurrencyConverter.drift` and target-currency `hasRate`/`getUnratedCurrencies`;
+  `computeGoalProgress` in the goal's currency with `drifts`; drift shown on the card and the
+  form's review step (`describeDrift`).
+- Next: step 5 (loans) in its own worktree, test-first, then the TZ loop and the
   `invariant-reviewer` agent. The user writes no code; Claude makes the implementation choices.
 - Known, accepted: unsaved JSON edits saved after Claude fills years over the bridge overwrite
   those years (as with rates and a sync pull mid-edit).

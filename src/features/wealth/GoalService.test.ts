@@ -153,24 +153,26 @@ describe('computeGoalProgress', () => {
     expect(progress.currentValue).toBeLessThan(progress.projectedValue);
   });
 
-  it('converts a target authored in another currency', () => {
+  it('reports a goal in its own currency, converting the assets that fund it', () => {
     const progress = computeGoalProgress(
       goal({ targetAmount: 1000, currency: Currency.USD }),
       converter({ [Currency.USD]: USD_RATE })
     );
 
-    expect(progress.targetAmount).toBe(1000 * USD_RATE);
-    expect(progress.currency).toBe(Currency.INR);
+    expect(progress.targetAmount).toBe(1000);
+    expect(progress.currency).toBe(Currency.USD);
+    expect(progress.currentValue).toBeCloseTo(asset().getValue()! / USD_RATE, 1);
     expect(progress.unratedCurrencies).toEqual([]);
   });
 
-  it('names an unrated currency rather than reporting a silently wrong target', () => {
+  it('names an unrated currency rather than reporting a silently wrong value', () => {
     const progress = computeGoalProgress(
       goal({ targetAmount: 1000, currency: Currency.USD }),
       converter()
     );
 
-    expect(progress.targetAmount).toBe(0);
+    expect(progress.targetAmount).toBe(1000);
+    expect(progress.projectedValue).toBe(0);
     expect(progress.unratedCurrencies).toEqual([Currency.USD]);
   });
 
@@ -351,5 +353,44 @@ describe('computeGoalProgress planning figures', () => {
     expect(assumed(24)).toBeGreaterThan(0);
     // Bought 13 months ago but last valued 10 months in: still a plain return, not a yearly rate.
     expect(assumed(13, 3)).toBe(0);
+  });
+});
+
+describe('a goal funded in another currency', () => {
+  const year = new Date().getUTCFullYear();
+  // INR per GBP: 100 ten years ago, 121 last year, 100 today. Drift: 1.21^(1/9) − 1.
+  const rates = new CurrencyConverter(
+    Currency.INR,
+    new Map([[Currency.GBP, 100]]),
+    Currency.INR,
+    new Map([[Currency.GBP, { [String(year - 10)]: 100, [String(year - 1)]: 121 }]])
+  );
+  const drift = Math.pow(1.21, 1 / 9) - 1;
+  const gbpAsset = asset({ currency: Currency.GBP });
+
+  it('projects at today’s rate moved on by the drift', () => {
+    const subject = goal({ allocations: [{ asset: gbpAsset, percentage: 100 }] });
+    const progress = computeGoalProgress(subject, rates);
+    const years = subject.getYearsToMaturity();
+
+    expect(progress.currentValue).toBeCloseTo(gbpAsset.getValue()! * 100, 0);
+    expect(progress.projectedValue / (200000 * 100)).toBeCloseTo(Math.pow(1 + drift, years), 4);
+    expect(progress.drifts).toEqual([
+      expect.objectContaining({ from: Currency.GBP, to: Currency.INR, lastYear: year - 1 }),
+    ]);
+  });
+
+  it('assumes the asset’s return compounded with the drift', () => {
+    const progress = computeGoalProgress(
+      goal({ targetAmount: 10_000_000, allocations: [{ asset: gbpAsset, percentage: 100 }] }),
+      rates
+    );
+    const irr = gbpAsset.getIRR()!;
+    expect(progress.assumedReturn).toBeCloseTo(((1 + irr / 100) * (1 + drift) - 1) * 100, 6);
+  });
+
+  it('assumes no drift for an asset in the goal’s currency', () => {
+    const progress = computeGoalProgress(goal(), rates);
+    expect(progress.drifts).toEqual([]);
   });
 });
