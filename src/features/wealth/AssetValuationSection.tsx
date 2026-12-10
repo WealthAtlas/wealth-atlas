@@ -171,6 +171,22 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
                 helperText="Expected amount to be received at maturity"
               />
             </Box>
+            <TextField
+              label="Surrender value today (Optional)"
+              value={asset.manualValue ?? ''}
+              onChange={e =>
+                onAssetChange({
+                  ...asset,
+                  manualValue: e.target.value === '' ? undefined : Number(e.target.value),
+                  manualValueUpdatedAt: new Date(),
+                })
+              }
+              type="number"
+              fullWidth
+              margin="normal"
+              inputProps={{ min: 0, step: 0.01 }}
+              helperText="What the insurer would pay if you surrendered it now. Once entered, it is the policy's value from today, plus premiums paid after."
+            />
           </Box>
         )}
 

@@ -176,6 +176,7 @@ Deposit maps to Fixed income; no policy category exists), 17, 18 (`findPossibleD
     where to sell and for tax, but it doesn't change what you're worth, so it moved down from P1.
 20. **Endowment policies:** maturity-based value overstates what an LIC policy would pay if
     surrendered today. Allow an optional manual "current value" that wins when it is newer.
+    Done 2026-12-10: the form's "Surrender value today" reuses `manualValue`, so no row change.
 
 ## P3: polish
 
@@ -232,7 +233,7 @@ empty, and 0 is a real value (written off).
 | 5, 13 | ✓ Asset class + allocation on it; free-text category | M | ⚠ |
 | 8 | ✓ Invested after sells | S | – |
 | 9, 10 | ✓ Form labels, fixed-income maturity date | XS | – |
-| 11–20 | P2: ✓ 11–18; open 19, 20 | S each | 19 ⚠ |
+| 11–20 | P2: ✓ 11–18, 20; open 19 | S each | 19 ⚠ |
 | 21–26, deletes | ✓ P3 and deletes (the `AssetCategory` enum stays, as category suggestions) | XS each | – |
 
 1–4 together remove the ≈ ₹10L overstatement and the stale rates without any schema change.

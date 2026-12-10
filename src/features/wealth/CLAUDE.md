@@ -40,7 +40,8 @@ of drift and the dashboard allocation chart, never out of net worth.
   transactions → the recorded value; a date before the first → `0`.
 - **FIXED_INCOME** — cash flows compounded at `interestRate`, growth capped at `maturityDate`; money
   added after maturity counts at face value.
-- **MATURITY_BASED** — the IRR implied by `maturityAmount` on `maturityDate`, same cap.
+- **MATURITY_BASED** — the IRR implied by `maturityAmount` on `maturityDate`, same cap. An optional
+  `manualValue` is the surrender value: from its date to today it is the value, plus premiums since.
 
 Value scripts are the user's own JavaScript, run by `src/platform/ScriptExecutor.ts` (`new Function`
 in the page with `fetch`; **not** a security sandbox). One exports `getValue(): Promise<number>`;

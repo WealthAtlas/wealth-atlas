@@ -320,6 +320,18 @@ export class Asset implements IAsset {
         );
       }
       case ValueModel.MATURITY_BASED: {
+        // A recorded surrender value is what the policy pays today; the maturity curve
+        // overstates that for years, so from its date the recorded value wins.
+        const recordedOn = this.manualValueUpdatedAt;
+        if (
+          this.manualValue !== undefined &&
+          recordedOn &&
+          date >= recordedOn &&
+          date.getTime() <= Date.now()
+        )
+          return (
+            this.manualValue + this.amountAddedAfter(recordedOn, date, includeFutureInvestments)
+          );
         // The maturity amount is what *all* the premiums buy, so the rate is fitted
         // to everything paid by today (or by `date`, projecting forward) — never to
         // the few paid by an earlier `date`, which solves to nonsense and read as 0.

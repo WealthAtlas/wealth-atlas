@@ -505,6 +505,33 @@ describe('a maturity-based policy valued on an earlier date', () => {
   });
 });
 
+describe('a maturity-based policy with a recorded surrender value', () => {
+  const policy = (manualValue?: number, valuedOn?: Date) =>
+    new Asset({
+      ...BASE,
+      valueModel: ValueModel.MATURITY_BASED,
+      maturityDate: daysAgo(-3650),
+      maturityAmount: 1500000,
+      manualValue,
+      manualValueUpdatedAt: valuedOn,
+      investments: [
+        tx(InvestmentType.BUY, 0, 50000, daysAgo(700)),
+        tx(InvestmentType.BUY, 0, 50000, daysAgo(335)),
+        tx(InvestmentType.BUY, 0, 50000, daysAgo(10)),
+      ],
+      sips: [],
+    });
+
+  it('is worth the recorded value, plus premiums paid since, not the maturity curve', () => {
+    expect(policy(120000, daysAgo(30)).getValue()).toBeCloseTo(170000, 6);
+  });
+
+  it('follows the maturity curve before the value was recorded', () => {
+    const on = daysAgo(60);
+    expect(policy(120000, daysAgo(30)).getValueOn(on)).toBeCloseTo(policy().getValueOn(on)!, 6);
+  });
+});
+
 /**
  * Today's worth is what was recorded, plus money added since — never a figure
  * re-derived through the IRR. Growing a value through the IRR moved every
