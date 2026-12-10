@@ -97,7 +97,7 @@ export function computePortfolioIRR(
   const transactions = assets.flatMap(asset =>
     asset.getInvestments(today, false).map(investment => ({
       date: investment.date,
-      amount: converter.toBase(investment.getSignedAmount(), asset.currency),
+      amount: converter.toBase(investment.getSignedAmount(), asset.currency, investment.date),
     }))
   );
   const value = assets.reduce(
@@ -118,7 +118,7 @@ export function computeDashboardMetrics(
   );
 
   const totalInvestedAmount = assets.reduce(
-    (total, asset) => total + converter.toBase(asset.getTotalInvestedAmount(), asset.currency),
+    (total, asset) => total + asset.getTotalInvestedAmount(undefined, false, converter),
     0
   );
 
@@ -128,7 +128,7 @@ export function computeDashboardMetrics(
   );
 
   const totalReceivedAmount = assets.reduce(
-    (total, asset) => total + converter.toBase(asset.getTotalReceivedAmount(), asset.currency),
+    (total, asset) => total + asset.getTotalReceivedAmount(undefined, false, converter),
     0
   );
 
@@ -171,7 +171,11 @@ export function computeMonthlyInvestmentData(
       if (investment.isReceived()) return;
       const key = monthKey(investment.date);
       // Net flow: a sell takes money out of the month, as in the timeline.
-      const amount = converter.toBase(investment.getSignedAmount(), asset.currency);
+      const amount = converter.toBase(
+        investment.getSignedAmount(),
+        asset.currency,
+        investment.date
+      );
       monthlyMap.set(key, (monthlyMap.get(key) || 0) + amount);
     });
   });
@@ -215,7 +219,11 @@ export function computeTimelineData(
   assets.forEach(asset => {
     asset.getInvestments(today, false).forEach(investment => {
       const key = monthKey(investment.date);
-      const amount = converter.toBase(investment.getSignedAmount(), asset.currency);
+      const amount = converter.toBase(
+        investment.getSignedAmount(),
+        asset.currency,
+        investment.date
+      );
       monthlyInvested.set(key, (monthlyInvested.get(key) || 0) + amount);
     });
   });
@@ -238,10 +246,8 @@ export function computeTimelineData(
     const cumulativeInvested = assets.reduce(
       (total, asset) =>
         total +
-        converter.toBase(
-          asset.getTotalInvestedAmount(date) + asset.getTotalReceivedAmount(date),
-          asset.currency
-        ),
+        asset.getTotalInvestedAmount(date, false, converter) +
+        asset.getTotalReceivedAmount(date, false, converter),
       0
     );
     const assetValue = calculateAssetValueAtDate(assets, date, converter);
@@ -275,8 +281,9 @@ function calculateAssetValueAtDate(
 ): number {
   return assets.reduce((total, asset) => {
     try {
+      // At the rate of `date`'s year: the value is the own-currency back-projection.
       const value = asset.getValueOn(date);
-      return total + converter.toBase(value || 0, asset.currency);
+      return total + converter.toBase(value || 0, asset.currency, date);
     } catch (error) {
       Logger.error(`Failed to calculate asset value for ${asset.name} at ${date}: ${error}`);
       // If calculation fails, return 0 for this asset at this date

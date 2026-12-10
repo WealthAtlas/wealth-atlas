@@ -5,6 +5,7 @@ import { SIP } from './SIP';
 import { ValueModel } from './ValueModel';
 import { addUtcYears, utcDay } from '@/shared/DateUtils';
 import { AssetClass, assetClassForCategory } from '@/shared/AssetClass';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 
 export interface IAsset {
   id: number | undefined;
@@ -35,6 +36,17 @@ export interface IAsset {
   scriptValueUpdatedAt: Date | undefined;
 }
 
+/** An asset's figures in the primary currency: cost at each payment's year, value at today's rate. */
+export interface PrimaryFigures {
+  value: number | undefined;
+  invested: number;
+  received: number;
+  realised: number | undefined;
+  profitLoss: number | undefined;
+  returnPercent: number | undefined;
+  irr: number | undefined;
+}
+
 /** A transaction as the IRR solver reads it: a sell is a negative amount. */
 function toCashFlow(tx: Investment) {
   return { date: tx.date, amount: tx.getSignedAmount() };
@@ -62,6 +74,7 @@ export class Asset implements IAsset {
   private readonly investments: Investment[];
   private readonly sips: SIP[];
   private irr: { value: number | undefined } | undefined;
+  private primaryIrr: { converter: CurrencyConverter; value: number | undefined } | undefined;
   private readonly assetClassGuessed: boolean;
 
   constructor({
@@ -119,26 +132,42 @@ export class Asset implements IAsset {
   // of the units it sold, not its proceeds (see heldCost). Received (gifted,
   // inherited) is not the user's money, so it is kept out of Invested; it still
   // counts as money in for the IRR, value and timeline.
-  public getTotalInvestedAmount(till?: Date, includeFuture: boolean = false): number {
-    if (this.tracksQuantity()) return this.heldCost(till, includeFuture).invested;
+  //
+  // With a `converter`, each transaction converts to the primary currency at its year's rate before
+  // it is summed, so the cost is what the money cost in the primary currency when it was paid.
+  public getTotalInvestedAmount(
+    till?: Date,
+    includeFuture: boolean = false,
+    converter?: CurrencyConverter
+  ): number {
+    if (this.tracksQuantity()) return this.heldCost(till, includeFuture, converter).invested;
     // shortcut: no unit count to apportion a sale by, so a sell subtracts its proceeds (floored at 0); exact once the transactions record units.
     const net = this.getInvestments(till ?? new Date(), includeFuture)
       .filter(tx => !tx.isReceived())
-      .reduce((total, tx) => total + tx.getSignedAmount(), 0);
+      .reduce((total, tx) => total + this.paid(tx.getSignedAmount(), tx.date, converter), 0);
     return Math.max(0, net);
   }
 
   /** What was gifted or inherited into this holding and is still held, at its value on the day it came. */
-  public getTotalReceivedAmount(till?: Date, includeFuture: boolean = false): number {
-    if (this.tracksQuantity()) return this.heldCost(till, includeFuture).received;
+  public getTotalReceivedAmount(
+    till?: Date,
+    includeFuture: boolean = false,
+    converter?: CurrencyConverter
+  ): number {
+    if (this.tracksQuantity()) return this.heldCost(till, includeFuture, converter).received;
     return this.getInvestments(till ?? new Date(), includeFuture)
       .filter(tx => tx.isReceived())
-      .reduce((total, tx) => total + tx.totalAmount, 0);
+      .reduce((total, tx) => total + this.paid(tx.totalAmount, tx.date, converter), 0);
   }
 
   /** Sell proceeds less the average cost of the units sold; undefined when units are not recorded. */
-  public getRealisedGain(): number | undefined {
-    return this.tracksQuantity() ? this.heldCost().realised : undefined;
+  public getRealisedGain(converter?: CurrencyConverter): number | undefined {
+    return this.tracksQuantity() ? this.heldCost(undefined, false, converter).realised : undefined;
+  }
+
+  /** An amount paid on `date`: in the primary currency at that year's rate, or as is without a converter. */
+  private paid(amount: number, date: Date, converter: CurrencyConverter | undefined): number {
+    return converter ? converter.toBase(amount, this.currency, date) : amount;
   }
 
   /** Invested plus received per unit held; undefined without units held. */
@@ -153,16 +182,21 @@ export class Asset implements IAsset {
    * held from both the invested and the received cost, and realises its
    * proceeds less that cost.
    */
-  private heldCost(till: Date = new Date(), includeFuture: boolean = false) {
+  private heldCost(
+    till: Date = new Date(),
+    includeFuture: boolean = false,
+    converter?: CurrencyConverter
+  ) {
     let units = 0;
     let invested = 0;
     let received = 0;
     let realised = 0;
     for (const tx of this.getInvestments(till, includeFuture)) {
       const quantity = tx.quantity ?? 0;
+      const amount = this.paid(tx.totalAmount, tx.date, converter);
       if (!tx.isSell()) {
-        if (tx.isReceived()) received += tx.totalAmount;
-        else invested += tx.totalAmount;
+        if (tx.isReceived()) received += amount;
+        else invested += amount;
         units += quantity;
         continue;
       }
@@ -170,14 +204,14 @@ export class Asset implements IAsset {
         // No units on this sell (older amount-only history, or left blank): the cost of what
         // it sold is unknown, so it lowers the cost by its proceeds and realises nothing.
         const cost = invested + received;
-        const share = cost > 0 ? Math.min(1, tx.totalAmount / cost) : 0;
+        const share = cost > 0 ? Math.min(1, amount / cost) : 0;
         invested -= invested * share;
         received -= received * share;
         continue;
       }
       const left = soldOutToZero(units - quantity);
       const share = left <= 0 ? 1 : quantity / units;
-      realised += tx.totalAmount - (invested + received) * share;
+      realised += amount - (invested + received) * share;
       invested -= invested * share;
       received -= received * share;
       units = Math.max(0, left);
@@ -186,8 +220,11 @@ export class Asset implements IAsset {
   }
 
   /** Invested plus received: what the holding's gain is measured from. */
-  private getCostBasis(): number {
-    return this.getTotalInvestedAmount() + this.getTotalReceivedAmount();
+  private getCostBasis(converter?: CurrencyConverter): number {
+    return (
+      this.getTotalInvestedAmount(undefined, false, converter) +
+      this.getTotalReceivedAmount(undefined, false, converter)
+    );
   }
 
   public getTotalQty(till?: Date, includeFuture: boolean = false): number {
@@ -234,9 +271,12 @@ export class Asset implements IAsset {
     return this.investments.some(transaction => (transaction.quantity ?? 0) !== 0);
   }
 
-  public getProfitLoss(): number | undefined {
+  /** With a `converter`, in the primary currency: today's value at today's rate, less the cost at each year's. */
+  public getProfitLoss(converter?: CurrencyConverter): number | undefined {
     const value = this.getValue();
-    return value === undefined ? undefined : value - this.getCostBasis();
+    if (value === undefined) return undefined;
+    const now = converter ? converter.toBase(value, this.currency) : value;
+    return now - this.getCostBasis(converter);
   }
 
   public getValue(): number | undefined {
@@ -244,9 +284,9 @@ export class Asset implements IAsset {
   }
 
   /** The gain as a percent of invested plus received; undefined with no value or nothing in. */
-  public getReturnPercent(): number | undefined {
-    const invested = this.getCostBasis();
-    const profitLoss = this.getProfitLoss();
+  public getReturnPercent(converter?: CurrencyConverter): number | undefined {
+    const invested = this.getCostBasis(converter);
+    const profitLoss = this.getProfitLoss(converter);
     if (profitLoss === undefined || invested <= 0) return undefined;
     return (profitLoss / invested) * 100;
   }
@@ -461,6 +501,61 @@ export class Asset implements IAsset {
   public getIRR(): number | undefined {
     if (!this.irr) this.irr = { value: this.solveIRR() };
     return this.irr.value;
+  }
+
+  /**
+   * What the money cost and earned in the primary currency (`docs/yearly-currency-rates.md`), or
+   * undefined when this currency has no rate: a zero there would read as a real figure.
+   */
+  public getPrimaryFigures(converter: CurrencyConverter): PrimaryFigures | undefined {
+    if (!converter.hasRate(this.currency)) return undefined;
+    return {
+      value:
+        this.getValue() === undefined
+          ? undefined
+          : converter.toBase(this.getValue()!, this.currency),
+      invested: this.getTotalInvestedAmount(undefined, false, converter),
+      received: this.getTotalReceivedAmount(undefined, false, converter),
+      realised: this.getRealisedGain(converter),
+      profitLoss: this.getProfitLoss(converter),
+      returnPercent: this.getReturnPercent(converter),
+      irr: this.getPrimaryIRR(converter),
+    };
+  }
+
+  /**
+   * The IRR in the primary currency: each cash flow at its year's rate against today's value at
+   * today's, so it includes currency movement. One formula for every value model, since `getValue`
+   * already embodies each. The own-currency `getIRR` stays what back-projection and goals grow by.
+   * Undefined without a rate for this asset's currency.
+   */
+  public getPrimaryIRR(converter: CurrencyConverter): number | undefined {
+    if (this.currency === converter.getBaseCurrency()) return this.getIRR();
+    if (!converter.hasRate(this.currency)) return undefined;
+    if (this.primaryIrr?.converter !== converter)
+      this.primaryIrr = { converter, value: this.solvePrimaryIRR(converter) };
+    return this.primaryIrr.value;
+  }
+
+  private solvePrimaryIRR(converter: CurrencyConverter): number | undefined {
+    // A market price is measured to its valuation date, as `solveIRR` does, so a stale price
+    // ranks the same in either currency; other models to today.
+    const market = this.valueModel === ValueModel.MARKET_BASED;
+    const horizon = (market ? this.getMarketValueDate() : undefined) ?? new Date();
+    const value = market ? this.getMarketValue() : this.getValue();
+    // No value, or worth nothing: the own IRR already says what that means (0, or a total loss).
+    if (value === undefined || value === 0) return this.getIRR();
+    const flows = this.getInvestments(horizon, false);
+    // Under a year the solver gives the plain return, not a yearly rate: keep the own one.
+    if (flows.length === 0 || addUtcYears(flows[0].date, 1) > horizon) return this.getIRR();
+    return IRRCalculator.getInstance().calculateIRR({
+      transactions: flows.map(tx => ({
+        date: tx.date,
+        amount: converter.toBase(tx.getSignedAmount(), this.currency, tx.date),
+      })),
+      value: converter.toBase(value, this.currency, horizon),
+      valueUpdatedOn: horizon,
+    });
   }
 
   private solveIRR(): number | undefined {

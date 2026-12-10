@@ -21,9 +21,10 @@ every item below is judged by:
    context, never the source of the value.
 2. **A figure the user recorded is shown as recorded,** with its date. No silent extrapolation.
    When a value is old, say so; don't grow it.
-3. **Returns are measured in the holding's own currency.** Money earned and invested in the UK (a
-   UK pension, a GBP ETF) never had a rupee cost, so a rupee-denominated return for it is not
-   meaningful. Convert *value* to INR at **today's** rate only. No historical rates stored.
+3. **Returns are shown in the primary currency, currency movement included** (superseded
+   2026-12-10 by `docs/yearly-currency-rates.md`). Cost converts at each payment's yearly average
+   rate, value at today's; the own-currency IRR is kept beside it and is what back-projection and
+   goals grow by. This replaced "own currency only, value at today's rate, no history".
 4. **Income paid out is out of scope.** A dividend or interest payment that lands in a bank account
    gets spent unless reinvested. Reinvested income is a BUY; accumulating funds carry it in the
    price. So no income transaction type.
@@ -207,9 +208,8 @@ empty, and 0 is a real value (written off).
 - **Income transaction type** (was P1): income paid out is spent; reinvested income is a BUY
   (principle 4). Distributing funds such as HUKX will show a slightly lower return than their
   total return, which is acceptable for a "what is it worth" app.
-- **FX-aware returns / `baseAmount` per transaction** (was P1): needs historical rates, and a
-  rupee return is meaningless for money earned abroad (principle 3). Replaced by 4 (fresh rates)
-  and 7 (rupee value per row).
+- **FX-aware returns / `baseAmount` per transaction** (was P1): done another way, with yearly
+  average rates converted on read rather than a stored amount per transaction (principle 3).
 
 ## Your data to tidy (no code)
 

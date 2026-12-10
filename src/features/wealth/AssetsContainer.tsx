@@ -3,29 +3,32 @@ import { AssetGrouping, AssetsPage } from './AssetsPage';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetGroup, AssetSort, AssetSortKey } from './AssetTableView';
 import { useLoaded } from '@/ui/useLoaded';
-import { Asset } from './Asset';
+import { Asset, PrimaryFigures } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
 import { findPossibleDuplicates } from './AssetDuplicates';
-import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 /** Money columns compare in the base currency, so a large INR holding does not outrank a USD one by its digits. */
-function sortKey(asset: Asset, key: AssetSortKey, converter: CurrencyConverter): number | string {
+function sortKey(
+  asset: Asset,
+  key: AssetSortKey,
+  figures: PrimaryFigures | undefined
+): number | string {
   switch (key) {
     case 'name':
       return asset.name.toLocaleLowerCase();
     case 'value':
-      return converter.toBase(asset.getValue() ?? 0, asset.currency);
+      return figures?.value ?? 0;
     case 'invested':
-      return converter.toBase(asset.getTotalInvestedAmount(), asset.currency);
+      return figures?.invested ?? 0;
     case 'gain':
-      return converter.toBase(asset.getProfitLoss() ?? 0, asset.currency);
+      return figures?.profitLoss ?? 0;
     case 'irr':
       // A holding under a year has no yearly rate to rank by.
       return asset.getReturnSince()
         ? Number.NEGATIVE_INFINITY
-        : (asset.getIRR() ?? Number.NEGATIVE_INFINITY);
+        : (figures?.irr ?? Number.NEGATIVE_INFINITY);
   }
 }
 
@@ -73,6 +76,13 @@ export function AssetsContainer() {
     [converter]
   );
 
+  // Once per asset per load: each walks the transactions and may solve an IRR.
+  const figures = useMemo(
+    () => new Map(assets.map(asset => [asset, asset.getPrimaryFigures(converter)])),
+    [assets, converter]
+  );
+  const primary = useCallback((asset: Asset) => figures.get(asset), [figures]);
+
   const categories = useMemo(
     () => [...new Set(assets.map(asset => asset.category))].sort(),
     [assets]
@@ -95,7 +105,7 @@ export function AssetsContainer() {
           (asset.description ?? '').toLocaleLowerCase().includes(needle)
       )
       // Keyed once per asset: IRR is an iterative solve, too slow to redo per comparison.
-      .map(asset => ({ asset, key: sortKey(asset, sort.key, converter) }))
+      .map(asset => ({ asset, key: sortKey(asset, sort.key, figures.get(asset)) }))
       .sort((a, b) => (a.key < b.key ? -sign : a.key > b.key ? sign : 0))
       .map(({ asset }) => asset);
 
@@ -111,7 +121,7 @@ export function AssetsContainer() {
         totalValue: computeAssetPortfolioTotals(members, converter).totalValue,
       }))
       .sort((a, b) => b.totalValue - a.totalValue);
-  }, [assets, closed, showClosed, category, search, sort, converter, grouping]);
+  }, [assets, closed, showClosed, category, search, sort, converter, figures, grouping]);
 
   const onSort = useCallback(
     (key: AssetSortKey) =>
@@ -129,6 +139,7 @@ export function AssetsContainer() {
         isLoading={isLoading}
         hasAssets={assets.length > 0}
         groups={groups}
+        primary={primary}
         portfolioMetrics={portfolioMetrics}
         categories={categories}
         category={category}

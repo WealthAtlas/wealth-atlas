@@ -45,11 +45,11 @@ export function computeAssetPortfolioTotals(
     0
   );
   const totalInvested = assets.reduce(
-    (sum, asset) => sum + converter.toBase(asset.getTotalInvestedAmount(), asset.currency),
+    (sum, asset) => sum + asset.getTotalInvestedAmount(undefined, false, converter),
     0
   );
   const totalReceived = assets.reduce(
-    (sum, asset) => sum + converter.toBase(asset.getTotalReceivedAmount(), asset.currency),
+    (sum, asset) => sum + asset.getTotalReceivedAmount(undefined, false, converter),
     0
   );
   const costBasis = totalInvested + totalReceived;

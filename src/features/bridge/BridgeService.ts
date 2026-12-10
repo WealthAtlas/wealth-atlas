@@ -666,20 +666,27 @@ export class BridgeService {
 
   private async computedFields(kind: RecordKind): Promise<Map<number, Row>> {
     if (kind === 'asset') {
+      const { converter } = await this.currencyService.getCurrencyState();
       return new Map(
-        (await this.assetService.getAssets()).map(asset => [
-          asset.id!,
-          {
-            value: asset.getValue(),
-            invested: asset.getTotalInvestedAmount(),
-            received: asset.getTotalReceivedAmount(),
-            profitLoss: asset.getProfitLoss(),
-            irr: asset.getIRR(),
-            holdings: asset.getCurrentHoldings(),
-            // Read as computed: a row saved before classes holds none.
-            assetClass: asset.assetClass,
-          },
-        ])
+        (await this.assetService.getAssets()).map(asset => {
+          const primary = asset.getPrimaryFigures(converter);
+          return [
+            asset.id!,
+            {
+              // In the asset's own currency: how the holding did in its market.
+              value: asset.getValue(),
+              invested: asset.getTotalInvestedAmount(),
+              received: asset.getTotalReceivedAmount(),
+              profitLoss: asset.getProfitLoss(),
+              irr: asset.getIRR(),
+              // In the primary currency, cost at each payment's year rate: currency movement included.
+              primary: primary && { currency: converter.getBaseCurrency(), ...primary },
+              holdings: asset.getCurrentHoldings(),
+              // Read as computed: a row saved before classes holds none.
+              assetClass: asset.assetClass,
+            },
+          ];
+        })
       );
     }
     if (kind === 'loan') {

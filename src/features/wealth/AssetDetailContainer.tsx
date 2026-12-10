@@ -2,6 +2,7 @@ import { AssetDetailPage, AssetDetailTab } from './AssetDetailPage';
 import { useNotification } from '@/ui/NotificationContext';
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useLoaded } from '@/ui/useLoaded';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { AssetService } from './AssetService';
@@ -47,11 +48,15 @@ export function AssetDetailContainer() {
   );
 
   const backToList = useCallback(() => navigate('/assets'), [navigate]);
+  const { converter } = useCurrency();
+  const primary = useMemo(() => asset?.getPrimaryFigures(converter), [asset, converter]);
 
   return (
     <>
       <AssetDetailPage
         asset={asset}
+        primary={primary}
+        primaryCurrency={converter.getBaseCurrency()}
         isLoading={isLoading}
         tab={tab}
         onTabChange={setTab}

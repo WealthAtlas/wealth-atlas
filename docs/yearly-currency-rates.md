@@ -79,7 +79,8 @@ lookup uses `getUTCFullYear` (dates are UTC calendar days).
 
 - `heldCost` takes the converter and converts each transaction at its date before accumulating.
   The share a sell removes is a ratio of units, so the walk is unchanged. Invested, received,
-  realised, average cost and profit come out in the primary currency. The amount-only path
+  realised and profit come out in the primary currency. Average cost and price per unit stay in
+  the own currency, so they compare with the price (`Asset.getPrimaryFigures`). The amount-only path
   (no units) converts each signed amount the same way.
 - Two IRRs:
   - own currency: unchanged, used by `getValueOn` (back-projection) and goal projections;
@@ -151,7 +152,11 @@ Locale formatting (dates, non-INR money, the INR fallback): issue #55.
   dashboard's rate-gaps warning, the `currencyRates` bridge kind and the skill note. First-use years
   come from `DashboardService.getFirstUseYears` (platform does not read feature tables). No call
   site passes a date yet.
-- Next: step 3 (assets and dashboard) in its own worktree, test-first, then the TZ loop and the
+- Step 3 (assets and dashboard): `Asset` cost methods take an optional converter,
+  `getPrimaryIRR`, `getPrimaryFigures`; the asset list (invested, gain, IRR in the primary
+  currency), the detail page (both IRRs, value in both currencies), dashboard totals, portfolio
+  IRR, monthly bars and timeline at year rates; the bridge's `primary` object per asset.
+- Next: step 4 (goals) in its own worktree, test-first, then the TZ loop and the
   `invariant-reviewer` agent. The user writes no code; Claude makes the implementation choices.
 - Known, accepted: unsaved JSON edits saved after Claude fills years over the bridge overwrite
   those years (as with rates and a sync pull mid-edit).

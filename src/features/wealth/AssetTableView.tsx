@@ -1,5 +1,5 @@
 import { UIUtils } from '@/ui/UIUtils';
-import { Asset } from './Asset';
+import { Asset, PrimaryFigures } from './Asset';
 import { VALUE_MODEL_LABELS } from './ValueModel';
 import { Currency } from '@/shared/Currency';
 import {
@@ -44,6 +44,8 @@ export interface AssetTableViewProps {
   totalValue: number;
   /** A row's value in the base currency; undefined with no value or no rate. */
   toBase: (asset: Asset) => number | undefined;
+  /** A row's cost, gain and IRR in the base currency; undefined with no rate. */
+  primary: (asset: Asset) => PrimaryFigures | undefined;
   sort: AssetSort;
   onSort: (key: AssetSortKey) => void;
   onOpen: (id: number) => void;
@@ -68,13 +70,13 @@ function money(amount: number | undefined, currency: Currency) {
   return amount === undefined ? '—' : UIUtils.formatValue(amount, currency);
 }
 
-function Gain({ asset }: { asset: Asset }) {
-  const gain = asset.getProfitLoss();
-  const percent = asset.getReturnPercent();
+function Gain({ figures, currency }: { figures: PrimaryFigures | undefined; currency: Currency }) {
+  const gain = figures?.profitLoss;
+  const percent = figures?.returnPercent;
   return (
     <>
       <Typography variant="body2" color={gainColor(gain)}>
-        {money(gain, asset.currency)}
+        {money(gain, currency)}
       </Typography>
       {percent !== undefined && (
         <Typography variant="caption" color="text.secondary">
@@ -137,15 +139,17 @@ function ValueAge({ asset, inline = false }: { asset: Asset; inline?: boolean })
 }
 
 /**
- * Holdings grouped by category. Each figure is in the asset's own currency, gain and IRR
- * included; a foreign row also shows its value in the base currency, and the share and group
- * totals are in the base currency. A row with no rate shows no base figure rather than 0.
+ * Holdings grouped by category. Value is in the asset's own currency, with a foreign row's value
+ * in the base currency under it. Invested, gain and IRR are in the base currency, the cost at each
+ * payment's year rate, so they include currency movement; so are the share and group totals. A
+ * row with no rate shows no base figure rather than 0.
  */
 export function AssetTableView({
   groups,
   baseCurrency,
   totalValue,
   toBase,
+  primary,
   sort,
   onSort,
   onOpen,
@@ -195,8 +199,8 @@ export function AssetTableView({
                       {money(asset.getValue(), asset.currency)}
                     </Typography>
                     <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
-                    <Typography variant="caption" color={gainColor(asset.getProfitLoss())}>
-                      {UIUtils.formatPercentage(asset.getReturnPercent())}
+                    <Typography variant="caption" color={gainColor(primary(asset)?.profitLoss)}>
+                      {UIUtils.formatPercentage(primary(asset)?.returnPercent)}
                     </Typography>
                   </Box>
                 </CardActionArea>
@@ -281,10 +285,10 @@ export function AssetTableView({
                     </TableCell>
                     <TableCell align="right">{shareText(toBase(asset), totalValue)}</TableCell>
                     <TableCell align="right">
-                      {money(asset.getTotalInvestedAmount(), asset.currency)}
+                      {money(primary(asset)?.invested, baseCurrency)}
                     </TableCell>
                     <TableCell align="right">
-                      <Gain asset={asset} />
+                      <Gain figures={primary(asset)} currency={baseCurrency} />
                     </TableCell>
                     <TableCell align="right">
                       {asset.getReturnSince() ? (
@@ -293,10 +297,10 @@ export function AssetTableView({
                           under a year
                         </Typography>
                       ) : (
-                        <Typography variant="body2" color={gainColor(asset.getIRR())}>
-                          {asset.getIRR() === undefined
+                        <Typography variant="body2" color={gainColor(primary(asset)?.irr)}>
+                          {primary(asset)?.irr === undefined
                             ? '—'
-                            : UIUtils.formatPercentage(asset.getIRR())}
+                            : UIUtils.formatPercentage(primary(asset)?.irr)}
                         </Typography>
                       )}
                     </TableCell>

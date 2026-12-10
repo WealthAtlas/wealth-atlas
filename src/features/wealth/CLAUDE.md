@@ -8,6 +8,10 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 ## Units — easy to get wrong
 
 - `Asset.interestRate` and every IRR (`IRRCalculator`, `getIRR()`): **percent** (`7.5` = 7.5%).
+- Two IRRs: `getIRR()` in the asset's own currency (back-projection, goals) and `getPrimaryIRR()`
+  in the primary currency (shown, sorted, sent over the bridge). Cost methods take an optional
+  converter: with it each transaction converts at its year's rate (`getPrimaryFigures`). Average
+  cost and price per unit stay in the own currency, so they compare with the price.
 - `Goal.inflationRate`: a **fraction** (`0.06`); `GoalFormDialog` converts at the edge.
 - `Allocation.allocationPercentage`: percent of that asset's value.
 - `Investment.totalAmount`, `quantity`: never negative; the direction is `type` (BUY/SELL). A zero

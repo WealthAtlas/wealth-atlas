@@ -5,7 +5,8 @@ import { RecordTable } from '@/ui/RecordTable';
 import { InvestmentView } from './InvestmentView';
 import { ScheduleRowView } from '@/ui/ScheduleRowView';
 import { UIUtils } from '@/ui/UIUtils';
-import { Asset } from './Asset';
+import { Asset, PrimaryFigures } from './Asset';
+import { Currency } from '@/shared/Currency';
 import { Investment, summariseTransactions } from './Investment';
 import { SIP } from './SIP';
 import { VALUE_MODEL_LABELS } from './ValueModel';
@@ -32,6 +33,9 @@ export type AssetDetailTab = 'transactions' | 'sips';
 
 export interface AssetDetailPageProps {
   asset: Asset | undefined;
+  /** The asset's cost, gain and IRR in the primary currency; undefined with no rate. */
+  primary: PrimaryFigures | undefined;
+  primaryCurrency: Currency;
   isLoading: boolean;
   tab: AssetDetailTab;
   onTabChange: (tab: AssetDetailTab) => void;
@@ -90,9 +94,14 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
   const showUnits = transactions.some(investment => (investment.quantity ?? 0) > 0);
   const sips = asset.getSIPs();
   const summary = summariseTransactions(transactions);
-  const gain = asset.getProfitLoss();
-  const returnPercent = asset.getReturnPercent();
-  const irr = asset.getIRR();
+  // Cost, gain and IRR are in the primary currency, at each payment's year rate. With no rate
+  // they stay in the asset's own currency rather than read as 0.
+  const primary = props.primary;
+  const figureCurrency = primary ? props.primaryCurrency : currency;
+  const foreign = primary !== undefined && currency !== props.primaryCurrency;
+  const gain = primary ? primary.profitLoss : asset.getProfitLoss();
+  const returnPercent = primary ? primary.returnPercent : asset.getReturnPercent();
+  const irr = primary ? primary.irr : asset.getIRR();
   const holdings = asset.getCurrentHoldings();
   const maturityProgress = asset.getMaturityProgress(new Date());
   const priceDate = asset.getMarketValueDate();
@@ -101,7 +110,21 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
 
   const stats: Stat[] = [
     { label: 'Value', value: UIUtils.formatValue(value, currency) },
-    { label: 'Invested', value: UIUtils.formatValue(asset.getTotalInvestedAmount(), currency) },
+    ...(foreign
+      ? [
+          {
+            label: `Value in ${props.primaryCurrency}`,
+            value: UIUtils.formatValue(primary.value, props.primaryCurrency),
+          },
+        ]
+      : []),
+    {
+      label: 'Invested',
+      value: UIUtils.formatValue(
+        primary ? primary.invested : asset.getTotalInvestedAmount(),
+        figureCurrency
+      ),
+    },
     {
       // Under a year old, the IRR is this same plain return, so it isn't shown as a yearly rate.
       label: returnSince ? `Gain since ${UIUtils.formatDate(returnSince)}` : 'Gain',
@@ -109,23 +132,35 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       value:
         gain === undefined
           ? '—'
-          : `${UIUtils.formatValue(gain, currency)}${returnPercent === undefined ? '' : ` (${UIUtils.formatPercentage(returnPercent)})`}`,
+          : `${UIUtils.formatValue(gain, figureCurrency)}${returnPercent === undefined ? '' : ` (${UIUtils.formatPercentage(returnPercent)})`}`,
     },
   ];
-  if (!returnSince)
+  if (!returnSince) {
     stats.push({
       label: 'IRR',
       value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year`,
     });
-  const received = asset.getTotalReceivedAmount();
+    // How the holding did in its own market, before currency movement.
+    if (foreign) {
+      const own = asset.getIRR();
+      stats.push({
+        label: `IRR in ${currency}`,
+        value: own === undefined ? '—' : `${UIUtils.formatPercentage(own)} a year`,
+      });
+    }
+  }
+  const received = primary ? primary.received : asset.getTotalReceivedAmount();
   if (received > 0)
-    stats.splice(2, 0, { label: 'Received', value: UIUtils.formatValue(received, currency) });
-  const realised = asset.getRealisedGain();
+    stats.splice(stats.findIndex(stat => stat.label === 'Invested') + 1, 0, {
+      label: 'Received',
+      value: UIUtils.formatValue(received, figureCurrency),
+    });
+  const realised = primary ? primary.realised : asset.getRealisedGain();
   if (realised && Math.round(realised) !== 0)
     stats.push({
       label: 'Realised gain',
       color: realised > 0 ? 'success.main' : 'error.main',
-      value: UIUtils.formatValue(realised, currency),
+      value: UIUtils.formatValue(realised, figureCurrency),
     });
   if (holdings !== undefined) stats.push({ label: 'Units held', value: holdings.toLocaleString() });
   const averageCost = asset.getAverageCost();

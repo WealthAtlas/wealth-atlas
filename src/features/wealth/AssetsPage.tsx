@@ -4,7 +4,7 @@ import { StatRow } from '@/ui/StatRow';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { AssetGroup, AssetSort, AssetSortKey, AssetTableView } from './AssetTableView';
 import { AssetPortfolioTotals } from './AssetService';
-import { Asset } from './Asset';
+import { Asset, PrimaryFigures } from './Asset';
 import { PossibleDuplicate } from './AssetDuplicates';
 import { Search } from '@mui/icons-material';
 import {
@@ -48,6 +48,7 @@ export interface AssetsPageProps {
   onShowClosedChange: (show: boolean) => void;
   duplicates: PossibleDuplicate<Asset>[];
   toBase: (asset: Asset) => number | undefined;
+  primary: (asset: Asset) => PrimaryFigures | undefined;
   onOpen: (id: number) => void;
   onAdd: () => void;
 }
@@ -171,6 +172,7 @@ export function AssetsPage(props: AssetsPageProps) {
               baseCurrency={metrics.currency}
               totalValue={metrics.totalValue}
               toBase={props.toBase}
+              primary={props.primary}
               sort={props.sort}
               onSort={props.onSort}
               onOpen={props.onOpen}

@@ -5,6 +5,7 @@ import { Asset, IAsset, needsScriptExecution } from './Asset';
 import { Investment, InvestmentType, summariseTransactions } from './Investment';
 import { ValueModel } from './ValueModel';
 import { AssetClass } from '@/shared/AssetClass';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 
 const BASE: IAsset = {
   id: 1,
@@ -852,5 +853,118 @@ describe('account', () => {
   it('is absent when never set or left blank', () => {
     expect(withAccount().account).toBeUndefined();
     expect(withAccount('   ').account).toBeUndefined();
+  });
+});
+
+describe('figures in the primary currency (yearly rates)', () => {
+  // Rates in INR per GBP: 100 in 2020, 110 in 2023, 112 today.
+  const converter = new CurrencyConverter(
+    Currency.INR,
+    new Map([[Currency.GBP, 112]]),
+    Currency.INR,
+    new Map([[Currency.GBP, { '2020': 100, '2023': 110 }]])
+  );
+  const on = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+  function gbpAsset(investments: Investment[], manualValue?: number): Asset {
+    return new Asset({
+      ...BASE,
+      currency: Currency.GBP,
+      manualValue,
+      manualValueUpdatedAt: manualValue === undefined ? undefined : new Date(),
+      investments,
+      sips: [],
+    });
+  }
+
+  it('converts a buy in 2020 and a partial sell in 2023 at their own years', () => {
+    const asset = gbpAsset(
+      [
+        tx(InvestmentType.BUY, 10, 1000, on('2020-06-01')),
+        tx(InvestmentType.SELL, 4, 600, on('2023-06-01')),
+      ],
+      900
+    );
+
+    // Own currency, unchanged: 600 left at cost, 200 realised.
+    expect(asset.getTotalInvestedAmount()).toBe(600);
+    expect(asset.getRealisedGain()).toBe(200);
+    // ₹100,000 bought; the sell takes 40% of it and realises 600 × 110 − 40,000.
+    expect(asset.getTotalInvestedAmount(undefined, false, converter)).toBeCloseTo(60_000);
+    expect(asset.getRealisedGain(converter)).toBeCloseTo(26_000);
+    // Value at today's 112: 900 × 112 − 60,000.
+    expect(asset.getProfitLoss(converter)).toBeCloseTo(40_800);
+    expect(asset.getReturnPercent(converter)).toBeCloseTo(68);
+  });
+
+  it('converts an amount-only history the same way', () => {
+    const asset = gbpAsset([
+      tx(InvestmentType.BUY, 0, 1000, on('2020-06-01')),
+      tx(InvestmentType.SELL, 0, 500, on('2023-06-01')),
+    ]);
+    expect(asset.getTotalInvestedAmount(undefined, false, converter)).toBeCloseTo(45_000);
+  });
+
+  it('measures the IRR in the primary currency, currency movement included', () => {
+    const flat = new CurrencyConverter(
+      Currency.INR,
+      new Map([[Currency.GBP, 121]]),
+      Currency.INR,
+      new Map([[Currency.GBP, { '2000': 100, [String(new Date().getUTCFullYear() - 1)]: 100 }]])
+    );
+    const twoYearsAgo = new Date(Date.now() - 2 * 365.25 * 24 * 60 * 60 * 1000);
+    // Worth what it cost in pounds; the pound rose 100 → 121 over two years: 10% a year in rupees.
+    const asset = gbpAsset([tx(InvestmentType.BUY, 0, 1000, twoYearsAgo)], 1000);
+    expect(asset.getIRR()).toBeCloseTo(0, 0);
+    expect(asset.getPrimaryIRR(flat)).toBeCloseTo(10, 0);
+  });
+
+  it('keeps the own IRR for an asset already in the primary currency', () => {
+    const asset = new Asset({
+      ...BASE,
+      manualValue: 1500,
+      manualValueUpdatedAt: new Date(),
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(800))],
+      sips: [],
+    });
+    expect(asset.getPrimaryIRR(converter)).toBe(asset.getIRR());
+  });
+
+  it('measures a stale market price to its valuation date, as the own IRR does', () => {
+    const flat = new CurrencyConverter(Currency.INR, new Map([[Currency.GBP, 100]]));
+    const valued = daysAgo(400);
+    const asset = new Asset({
+      ...BASE,
+      currency: Currency.GBP,
+      manualValue: 1500,
+      manualValueUpdatedAt: valued,
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(1200))],
+      sips: [],
+    });
+    expect(asset.getPrimaryIRR(flat)).toBeCloseTo(asset.getIRR()!, 1);
+  });
+
+  it('keeps a young deposit at its yearly rate rather than the plain return', () => {
+    const asset = new Asset({
+      ...BASE,
+      currency: Currency.GBP,
+      valueModel: ValueModel.FIXED_INCOME,
+      interestRate: 7,
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(90))],
+      sips: [],
+    });
+    expect(asset.getPrimaryIRR(converter)).toBe(7);
+  });
+
+  it('has no primary IRR for a currency with no rate', () => {
+    const asset = new Asset({
+      ...BASE,
+      currency: Currency.USD,
+      manualValue: 1500,
+      manualValueUpdatedAt: new Date(),
+      investments: [tx(InvestmentType.BUY, 0, 1000, daysAgo(800))],
+      sips: [],
+    });
+    expect(asset.getPrimaryIRR(converter)).toBeUndefined();
   });
 });

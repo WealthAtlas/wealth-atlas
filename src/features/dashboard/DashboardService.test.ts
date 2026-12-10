@@ -597,3 +597,57 @@ describe('computePortfolioIRR', () => {
     expect(computePortfolioIRR([], converter({}), today)).toBe(0);
   });
 });
+
+describe('dashboard figures at each year rate', () => {
+  // INR per GBP: 100 in 2020, 110 in 2023, 112 today.
+  const yearly = new CurrencyConverter(
+    Currency.INR,
+    new Map([[Currency.GBP, GBP_RATE]]),
+    Currency.INR,
+    new Map([[Currency.GBP, { '2020': 100, '2023': 110 }]])
+  );
+  const on = (iso: string) => new Date(`${iso}T00:00:00Z`);
+  const gbp = new Asset({
+    ...ASSET,
+    currency: Currency.GBP,
+    manualValue: 900,
+    manualValueUpdatedAt: new Date(),
+    investments: [
+      new Investment({
+        id: undefined,
+        assetId: 1,
+        type: InvestmentType.BUY,
+        quantity: 0,
+        totalAmount: 1000,
+        date: on('2020-06-15'),
+      }),
+      new Investment({
+        id: undefined,
+        assetId: 1,
+        type: InvestmentType.BUY,
+        quantity: 0,
+        totalAmount: 100,
+        date: on('2023-06-15'),
+      }),
+    ],
+    sips: [],
+  });
+
+  it('puts each month at its own year rate', () => {
+    const months = computeMonthlyInvestmentData([gbp], yearly, on('2023-06-30'));
+    expect(months[0].amount).toBe(100_000);
+    expect(months[months.length - 1].amount).toBe(11_000);
+  });
+
+  it('totals invested at the rate of each payment and value at today', () => {
+    const metrics = computeDashboardMetrics([gbp], [], yearly);
+    expect(metrics.totalInvestedAmount).toBe(111_000);
+    expect(metrics.totalAssetValue).toBe(900 * GBP_RATE);
+  });
+
+  it('draws the timeline cost line at the year rates', () => {
+    const points = computeTimelineData([gbp], yearly, on('2023-06-30'));
+    expect(points[0].cumulativeInvested).toBe(100_000);
+    expect(points[points.length - 1].cumulativeInvested).toBe(111_000);
+  });
+});
