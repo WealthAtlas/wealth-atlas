@@ -29,6 +29,13 @@ symbols = the rate currency), drop the first row when it falls in the previous y
 the rest. For any other currency use another source and name it. Preview, show the numbers and
 their source, then apply.
 
+Year-end values: `update` kind `asset` with `yearEndValues`, such as `{"2024": 590000}`: what the
+asset was worth on 31 Dec of each closed year, in its own currency (merged; `null` removes a year).
+Past values never change, so never re-fetch one already stored. `get_overview`'s `yearEndGaps`
+lists the missing years per asset. Take values from the user's statements; for a fund with units
+recorded, a 31 Dec NAV × units held then is fine if you say so. Preview, show each figure and its
+source, then apply.
+
 Ask for a missing amount, date or currency; never invent one. Asset value scripts cannot be read or
 changed from here.
 

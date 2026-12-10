@@ -425,3 +425,48 @@ describe('yearly currency rates', () => {
     });
   });
 });
+
+describe('asset year-end values', () => {
+  const thisYear = new Date().getUTCFullYear();
+  const update = (yearEndValues: Record<string, number | null>): Operation => ({
+    op: 'update',
+    kind: 'asset',
+    id: 1,
+    data: { yearEndValues },
+  });
+
+  beforeEach(async () => {
+    await db.assets.add({ ...asset, id: 1, yearEndValues: { '2023': 900 } });
+    await db.investments.add({ ...transaction, date: new Date('2022-03-01'), id: undefined });
+  });
+
+  it('merges a year into the stored ones', async () => {
+    expect((await bridge.apply([update({ '2024': 1000 })])).ok).toBe(true);
+    expect((await db.assets.get(1))?.yearEndValues).toEqual({ '2023': 900, '2024': 1000 });
+  });
+
+  it('removes a year set to null', async () => {
+    await bridge.apply([update({ '2023': null })]);
+    expect((await db.assets.get(1))?.yearEndValues).toEqual({});
+  });
+
+  it('refuses the current year', async () => {
+    const plan = await bridge.apply([update({ [thisYear]: 1000 })]);
+    expect(plan.ok).toBe(false);
+    expect((await db.assets.get(1))?.yearEndValues).toEqual({ '2023': 900 });
+  });
+
+  it('refuses something other than a map of years', async () => {
+    const op: Operation = { op: 'update', kind: 'asset', id: 1, data: { yearEndValues: 5 } };
+    expect((await bridge.apply([op])).ok).toBe(false);
+  });
+
+  it('lists the missing years per asset and across them', async () => {
+    const [row] = (await bridge.list({ kind: 'asset' })).rows;
+    const missing = [2022, ...Array.from({ length: thisYear - 2024 }, (_, i) => 2024 + i)];
+    expect(row.missingYearEnds).toEqual(missing);
+    expect((await bridge.overview()).yearEndGaps).toEqual([
+      { assetId: 1, name: 'Fund', years: missing },
+    ]);
+  });
+});

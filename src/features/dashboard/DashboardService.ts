@@ -270,9 +270,10 @@ export function computeTimelineData(
  * discounted it a second time, crushing every point except the last toward zero
  * and drawing invested above value for years. See `computeTimelineData`'s test.
  *
- * The curve is a back-projection from a single IRR fitted to today's value, not
- * recorded price history — nothing in `IAsset` stores one — so it is smooth and,
- * for an asset with a positive IRR, never dips below the invested line.
+ * Without stored year-end values the curve is a back-projection from a single IRR
+ * fitted to today's value, so it is smooth and, for an asset with a positive IRR,
+ * never dips below the invested line. With them it passes through each stored
+ * year (`Asset.getValueOn`), and a real fall shows.
  */
 function calculateAssetValueAtDate(
   assets: Asset[],

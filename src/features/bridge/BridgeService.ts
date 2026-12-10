@@ -82,7 +82,8 @@ export interface ListQuery {
 }
 
 type Row = Record<string, unknown>;
-type FieldType = 'string' | 'number' | 'boolean' | 'day';
+/** `yearMap`: years to numbers, merged into the stored map; a year set to null is removed. */
+type FieldType = 'string' | 'number' | 'boolean' | 'day' | 'yearMap';
 
 interface KindSpec {
   table: string;
@@ -116,6 +117,7 @@ const KINDS: Record<RecordKind, KindSpec> = {
       maturityDate: 'day',
       maturityAmount: 'number',
       manualValue: 'number',
+      yearEndValues: 'yearMap',
     },
     defaults: { description: '' },
     validate: validator(validateAsset),
@@ -344,6 +346,15 @@ export class BridgeService {
       rateGaps,
     } = await this.dashboardService.getDashboard(converter);
     const plan = await this.planService.current();
+    const today = new Date();
+    const yearEndGaps = (await this.assetService.getAssets())
+      .filter(asset => asset.getStatus(today) === 'active')
+      .map(asset => ({
+        assetId: asset.id,
+        name: asset.name,
+        years: asset.getMissingYearEnds(today),
+      }))
+      .filter(gap => gap.years.length > 0);
     return {
       plan: plan && { text: plan.text, savedAt: plan.createdAt, note: plan.note },
       baseCurrency: metrics.currency,
@@ -351,6 +362,7 @@ export class BridgeService {
       rateCurrency: converter.getRateCurrency(),
       missingRateYears,
       rateGaps,
+      yearEndGaps,
       metrics,
       categories,
       upcoming,
@@ -497,6 +509,17 @@ export class BridgeService {
       const value = field.endsWith('Id') ? resolve(raw) : raw;
       if (value === null) {
         values[field] = spec.defaults?.[field];
+      } else if (type === 'yearMap') {
+        if (typeof value !== 'object' || Array.isArray(value)) {
+          issues.push({ field, message: 'Expected years to values, such as {"2024": 590000}' });
+          continue;
+        }
+        const merged = { ...(current?.[field] as Record<string, unknown> | undefined) };
+        for (const [year, amount] of Object.entries(value)) {
+          if (amount === null) delete merged[year];
+          else merged[year] = amount;
+        }
+        values[field] = merged;
       } else if (type === 'day') {
         const day = typeof value === 'string' ? parseIsoDay(value) : undefined;
         if (!day) issues.push({ field, message: `"${String(value)}" is not a YYYY-MM-DD date` });
@@ -682,6 +705,8 @@ export class BridgeService {
               // In the primary currency, cost at each payment's year rate: currency movement included.
               primary: primary && { currency: converter.getBaseCurrency(), ...primary },
               holdings: asset.getCurrentHoldings(),
+              // Closed years with no stored year-end value, for Claude to offer to fill.
+              missingYearEnds: asset.getMissingYearEnds(new Date()),
               // Read as computed: a row saved before classes holds none.
               assetClass: asset.assetClass,
             },
