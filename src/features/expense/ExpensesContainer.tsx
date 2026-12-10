@@ -3,12 +3,8 @@ import { useNotification } from '@/ui/NotificationContext';
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useLoaded } from '@/ui/useLoaded';
 import { Expense } from './Expense';
-import {
-  computeExpenseBreakdown,
-  expenseCurrencies,
-  ExpenseService,
-  groupByMonth,
-} from './ExpenseService';
+import { computeExpenseBreakdown, ExpenseService, groupByMonth } from './ExpenseService';
+import { useCurrency } from '@/ui/CurrencyContext';
 import { addUtcMonths, utcMonthStart, utcToday } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
@@ -16,6 +12,7 @@ import { ExpenseFormContainer } from './ExpenseFormContainer';
 
 export function ExpensesContainer() {
   const { notify } = useNotification();
+  const { converter } = useCurrency();
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [expenseToEdit, setExpenseToEdit] = useState<Expense>();
   const [search, setSearch] = useState('');
@@ -46,9 +43,10 @@ export function ExpensesContainer() {
     [monthlyExpenses]
   );
 
-  // Expenses are reported in the currency they were paid in, so the page needs
-  // the list of currencies rather than a base currency and a converter.
-  const currencies = useMemo(() => expenseCurrencies(monthlyExpenses), [monthlyExpenses]);
+  const unratedCurrencies = useMemo(
+    () => converter.getUnratedCurrencies(allExpenses.map(expense => expense.currency)),
+    [allExpenses, converter]
+  );
 
   const categories = useMemo(
     () => [...new Set(allExpenses.map(expense => expense.category))].sort(),
@@ -70,19 +68,21 @@ export function ExpensesContainer() {
   }, [monthlyExpenses, allExpenses, search, category]);
 
   // Calendar months: this one so far, and it plus the eleven before it.
-  const summary = useMemo((): ExpenseSummary[] => {
+  const summary = useMemo((): ExpenseSummary | undefined => {
     const thisMonthStart = utcMonthStart(utcToday());
-    const thisMonth = computeExpenseBreakdown(monthlyExpenses, { from: thisMonthStart });
-    return computeExpenseBreakdown(monthlyExpenses, {
+    const year = computeExpenseBreakdown(monthlyExpenses, converter, {
       from: addUtcMonths(thisMonthStart, -11),
-    }).map(year => ({
+    });
+    if (year.expenseCount === 0) return undefined;
+    return {
       currency: year.currency,
-      thisMonth: thisMonth.find(month => month.currency === year.currency)?.total ?? 0,
+      thisMonth: computeExpenseBreakdown(monthlyExpenses, converter, { from: thisMonthStart })
+        .total,
       lastTwelveMonths: year.total,
       averageMonth: year.averageMonthlyTotal,
       essentialPercent: year.total > 0 ? (year.essentialTotal / year.total) * 100 : 0,
-    }));
-  }, [monthlyExpenses]);
+    };
+  }, [monthlyExpenses, converter]);
 
   return (
     <>
@@ -90,7 +90,8 @@ export function ExpensesContainer() {
         isLoading={isLoading}
         hasExpenses={allExpenses.length > 0}
         monthlyExpenses={filteredMonths}
-        currencies={currencies}
+        converter={converter}
+        unratedCurrencies={unratedCurrencies}
         summary={summary}
         categories={categories}
         category={category}

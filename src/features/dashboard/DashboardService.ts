@@ -370,10 +370,27 @@ export interface Dashboard {
   drift: AllocationDrift | undefined;
   /** Soonest first. */
   goals: { id: number; name: string; status: GoalStatus; progressPercentage: number }[];
-  /** Calendar month to date, one total per currency spent in — never converted. */
-  spendingThisMonth: { currency: Currency; total: number }[];
+  /**
+   * Calendar month to date, in the primary currency; undefined when nothing is recorded.
+   * `unratedCurrencies` counted as zero.
+   */
+  spendingThisMonth:
+    { currency: Currency; total: number; unratedCurrencies: Currency[] } | undefined;
   /** Currencies in use missing last closed year's average or today's rate (`CurrencyService`). */
   rateGaps: { year: number; lastYear: Currency[]; today: Currency[] };
+}
+
+function spendingSince(
+  monthlyExpenses: MonthlyExpense[],
+  converter: CurrencyConverter,
+  from: Date
+): Dashboard['spendingThisMonth'] {
+  const { currency, total, unratedCurrencies, expenseCount } = computeExpenseBreakdown(
+    monthlyExpenses,
+    converter,
+    { from }
+  );
+  return expenseCount > 0 ? { currency, total, unratedCurrencies } : undefined;
 }
 
 /** Every dashboard figure from one set of loaded entities. */
@@ -412,9 +429,7 @@ export function computeDashboard(
           progressPercentage: progress.progressPercentage,
         };
       }),
-    spendingThisMonth: computeExpenseBreakdown(monthlyExpenses, {
-      from: utcMonthStart(today),
-    }).map(breakdown => ({ currency: breakdown.currency, total: breakdown.total })),
+    spendingThisMonth: spendingSince(monthlyExpenses, converter, utcMonthStart(today)),
   };
 }
 

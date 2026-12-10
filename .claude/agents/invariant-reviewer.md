@@ -26,7 +26,7 @@ You review one change to Wealth Atlas for broken invariants. You change nothing.
   instants. Watch for `Date.now()`/`new Date()` stored into a calendar-day column.
 - **Layers.** One container per screen or dialog; pages, dialogs and views take props only.
   Containers call services, never repositories. Validation sits beside its entity and every write
-  path uses it. Figures are computed, never stored. Expenses are never converted.
+  path uses it. Figures are computed, never stored.
 - **Failures** reach the user through `useNotification()`; nothing that can lose data is swallowed.
 
 Report only real violations, most severe first, each as: `file:line` — the rule — what breaks for

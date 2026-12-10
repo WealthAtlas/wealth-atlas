@@ -1,19 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Expense, IExpense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
+
+// A dollar is ₹80 in 2025 and ₹88 today; GBP has no rate.
+const converter = new CurrencyConverter(
+  Currency.INR,
+  new Map([[Currency.USD, 88]]),
+  Currency.INR,
+  new Map([[Currency.USD, { '2025': 80 }]])
+);
 
 function expense(
   amount: number,
   currency: Currency,
   isEssential = true,
-  category = 'Groceries'
+  category = 'Groceries',
+  date = new Date('2025-06-15')
 ): Expense {
   const row: IExpense = {
     id: undefined,
     amount,
     currency,
-    date: new Date('2026-06-15'),
+    date,
     category,
     isEssential,
     description: 'x',
@@ -22,91 +32,54 @@ function expense(
 }
 
 function month(expenses: Expense[]): MonthlyExpense {
-  return new MonthlyExpense(new Date(Date.UTC(2026, 5)), expenses);
+  return new MonthlyExpense(new Date(Date.UTC(2025, 5)), expenses);
 }
 
 describe('MonthlyExpense', () => {
-  // The whole point of the per-currency shape: nothing is converted, so a
-  // foreign expense never lands in another currency's total.
-  it('totals each currency on its own, never across them', () => {
+  it('totals every currency in the primary currency at the expense year rate', () => {
     const monthly = month([expense(1000, Currency.INR), expense(50, Currency.USD)]);
 
-    expect(monthly.getTotalAmount(Currency.INR)).toBe(1000);
-    expect(monthly.getTotalAmount(Currency.USD)).toBe(50);
+    // 1000 + 50 × 80 (the 2025 rate, not today's 88)
+    expect(monthly.getTotalAmount(converter)).toBe(5000);
   });
 
-  it('reports the currencies spent in, largest total first', () => {
-    const monthly = month([
-      expense(50, Currency.USD),
-      expense(1000, Currency.INR),
-      expense(20, Currency.GBP),
-    ]);
-
-    expect(monthly.getCurrencies()).toEqual([Currency.INR, Currency.USD, Currency.GBP]);
-  });
-
-  it('orders currencies with equal totals by code, so the order is stable', () => {
-    const monthly = month([expense(100, Currency.USD), expense(100, Currency.GBP)]);
-
-    expect(monthly.getCurrencies()).toEqual([Currency.GBP, Currency.USD]);
-  });
-
-  it('splits essential from non-essential within a currency', () => {
+  it('splits essential from non-essential, adding back to the total', () => {
     const monthly = month([
       expense(1000, Currency.INR, true),
       expense(400, Currency.INR, false),
-      expense(50, Currency.USD, false),
+      expense(5, Currency.USD, false),
     ]);
 
-    expect(monthly.getEssentialAmount(Currency.INR)).toBe(1000);
-    expect(monthly.getNonEssentialAmount(Currency.INR)).toBe(400);
-    expect(monthly.getEssentialAmount(Currency.USD)).toBe(0);
-    expect(monthly.getNonEssentialAmount(Currency.USD)).toBe(50);
+    expect(monthly.getEssentialAmount(converter)).toBe(1000);
+    expect(monthly.getNonEssentialAmount(converter)).toBe(800);
+    expect(monthly.getEssentialAmount(converter) + monthly.getNonEssentialAmount(converter)).toBe(
+      monthly.getTotalAmount(converter)
+    );
   });
 
-  it('adds essential and non-essential back to the currency total', () => {
-    const monthly = month([expense(1000, Currency.INR, true), expense(400, Currency.INR, false)]);
-
-    expect(
-      monthly.getEssentialAmount(Currency.INR) + monthly.getNonEssentialAmount(Currency.INR)
-    ).toBe(monthly.getTotalAmount(Currency.INR));
-  });
-
-  it('totals a category within one currency only', () => {
+  it('totals a category across currencies', () => {
     const monthly = month([
       expense(1000, Currency.INR, true, 'Rent'),
-      expense(50, Currency.USD, true, 'Rent'),
+      expense(10, Currency.USD, true, 'Rent'),
       expense(300, Currency.INR, true, 'Groceries'),
     ]);
 
-    expect(monthly.getCategoryTotal(Currency.INR, 'Rent')).toBe(1000);
-    expect(monthly.getCategoryTotal(Currency.USD, 'Rent')).toBe(50);
-    expect(monthly.getCategoryTotal(Currency.INR, 'Groceries')).toBe(300);
+    expect(monthly.getCategoryTotal(converter, 'Rent')).toBe(1800);
+    expect(monthly.getCategoryTotal(converter, 'Groceries')).toBe(300);
+    expect(monthly.getCategories().sort()).toEqual(['Groceries', 'Rent']);
   });
 
-  it('lists only the categories spent in, per currency', () => {
-    const monthly = month([
-      expense(100, Currency.INR, true, 'Rent'),
-      expense(200, Currency.INR, true, 'Rent'),
-      expense(300, Currency.INR, true, 'Groceries'),
-      expense(40, Currency.USD, true, 'Travel'),
-    ]);
+  it('counts a currency with no rate as zero and names it', () => {
+    const monthly = month([expense(1000, Currency.INR), expense(20, Currency.GBP)]);
 
-    expect(monthly.getCategories(Currency.INR).sort()).toEqual(['Groceries', 'Rent']);
-    expect(monthly.getCategories(Currency.USD)).toEqual(['Travel']);
-  });
-
-  it('reports zero for a currency that was not spent in', () => {
-    const monthly = month([expense(1000, Currency.INR)]);
-
-    expect(monthly.getCurrencies()).toEqual([Currency.INR]);
-    expect(monthly.getTotalAmount(Currency.USD)).toBe(0);
+    expect(monthly.getTotalAmount(converter)).toBe(1000);
+    expect(monthly.getUnratedCurrencies(converter)).toEqual([Currency.GBP]);
   });
 
   it('handles a month with no expenses', () => {
     const monthly = month([]);
 
-    expect(monthly.getCurrencies()).toEqual([]);
-    expect(monthly.getTotalAmount(Currency.INR)).toBe(0);
+    expect(monthly.getTotalAmount(converter)).toBe(0);
+    expect(monthly.getUnratedCurrencies(converter)).toEqual([]);
   });
 });

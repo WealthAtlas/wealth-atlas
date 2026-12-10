@@ -161,8 +161,11 @@ Locale formatting (dates, non-INR money, the INR fallback): issue #55.
   form's review step (`describeDrift`).
 - Step 5 (loans): `Loan.getPaidAmount`/`getInterestAmount` take an optional converter; the loans
   page totals use them. Per-loan rows and the detail page stay in the loan's own currency.
-- Next: step 6 (expenses) in its own worktree, test-first, then the TZ loop and the
-  `invariant-reviewer` agent. The user writes no code; Claude makes the implementation choices.
+- Step 6 (expenses): `MonthlyExpense` and `computeExpenseBreakdown` take the converter and give
+  one total in the primary currency with `unratedCurrencies`; the currency picker, per-currency
+  rows and the expense lint ban are gone. The dashboard's `spendingThisMonth` is one figure or
+  undefined.
+- All six steps are done. Later: #54 (year-end value per asset), #55 (locale formatting).
 - Known, accepted: unsaved JSON edits saved after Claude fills years over the bridge overwrite
   those years (as with rates and a sync pull mid-edit).
 - Unchecked: frankfurter v2's ECB-only filter; the bridge (`mcp/`) formatting of IRR fields.

@@ -1,4 +1,4 @@
-import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { EmptyState } from '@/ui/EmptyState';
 import { chartColors } from '@/ui/chartColors';
 import { alpha, Box, useTheme } from '@mui/material';
@@ -19,23 +19,17 @@ import { UIUtils } from '@/ui/UIUtils';
 
 export interface ExpenseChartProps {
   monthlyExpenses: MonthlyExpense[];
-  /**
-   * The one currency this chart covers. Expenses are never converted, so the
-   * caller renders a chart per currency rather than stacking them together —
-   * a stack per currency in one chart made a month impossible to read.
-   *
-   * A month with no spending in this currency is a real zero, not a gap, so
-   * every month on record still gets a bar.
-   */
-  currency: Currency;
+  /** Totals every month in the primary currency, each expense at its year's rate. */
+  converter: CurrencyConverter;
 }
 
 const ESSENTIAL_KEY = 'essential';
 const NON_ESSENTIAL_KEY = 'nonEssential';
 const AVERAGE_KEY = 'average';
 
-export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
+export function ExpenseChart({ monthlyExpenses, converter }: ExpenseChartProps) {
   const theme = useTheme();
+  const currency = converter.getBaseCurrency();
 
   const chartData = React.useMemo(() => {
     const months = Array.from(new Set(monthlyExpenses.map(expense => monthLabel(expense.month))))
@@ -43,7 +37,7 @@ export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
       .slice(-12);
 
     // The average spans every month on record, not just the twelve shown.
-    const monthlyTotals = monthlyExpenses.map(monthData => monthData.getTotalAmount(currency));
+    const monthlyTotals = monthlyExpenses.map(monthData => monthData.getTotalAmount(converter));
     const average = monthlyTotals.length
       ? monthlyTotals.reduce((sum, amount) => sum + amount, 0) / monthlyTotals.length
       : 0;
@@ -52,12 +46,12 @@ export function ExpenseChart({ monthlyExpenses, currency }: ExpenseChartProps) {
       const monthData = monthlyExpenses.find(expense => monthLabel(expense.month) === month);
       return {
         month,
-        [ESSENTIAL_KEY]: monthData?.getEssentialAmount(currency) ?? 0,
-        [NON_ESSENTIAL_KEY]: monthData?.getNonEssentialAmount(currency) ?? 0,
+        [ESSENTIAL_KEY]: monthData?.getEssentialAmount(converter) ?? 0,
+        [NON_ESSENTIAL_KEY]: monthData?.getNonEssentialAmount(converter) ?? 0,
         [AVERAGE_KEY]: average,
       };
     });
-  }, [monthlyExpenses, currency]);
+  }, [monthlyExpenses, converter]);
 
   if (chartData.length === 0) {
     return (

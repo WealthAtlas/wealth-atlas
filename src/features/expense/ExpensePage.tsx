@@ -13,15 +13,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { ReactNode } from 'react';
 import { Expense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
 import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { UIUtils } from '@/ui/UIUtils';
 import { ExpenseChartsView } from './ExpenseChartsView';
 import { MonthlyExpenseView } from './MonthlyExpenseView';
 
-/** One currency's recent spending. Never converted, so each currency gets its own line. */
+/** Recent spending in the primary currency, each expense at its year's rate. */
 export interface ExpenseSummary {
   currency: Currency;
   thisMonth: number;
@@ -36,12 +37,11 @@ export interface ExpensesPageProps {
   hasExpenses: boolean;
   /** The filtered expenses, by month, most recent first. */
   monthlyExpenses: MonthlyExpense[];
-  /**
-   * Every currency spent in, largest first. Expenses are never converted, so the
-   * charts cover one currency at a time and the user picks which.
-   */
-  currencies: Currency[];
-  summary: ExpenseSummary[];
+  converter: CurrencyConverter;
+  /** Currencies of any expense on record with no rate: they count as zero everywhere. */
+  unratedCurrencies: Currency[];
+  /** Undefined when nothing was spent in the last twelve months. */
+  summary: ExpenseSummary | undefined;
   categories: string[];
   /** Empty for every category. */
   category: string;
@@ -53,37 +53,32 @@ export interface ExpensesPageProps {
   onDelete: (id: number) => void;
 }
 
-/** One line per currency, so two currencies are never read as one sum. */
-function perCurrency(summary: ExpenseSummary[], read: (row: ExpenseSummary) => string): ReactNode {
-  return summary.map(row => <div key={row.currency}>{read(row)}</div>);
-}
-
 export function ExpensesPage(props: ExpensesPageProps) {
-  const money = (amount: number, currency: Currency) => UIUtils.formatCurrency(amount, currency);
+  const { summary } = props;
 
   return (
     <PageShell title="Expenses" primaryAction={{ label: 'Add expense', onClick: props.onAdd }}>
-      {props.summary.length > 0 && (
-        <StatRow
-          stats={[
-            {
-              label: 'This month',
-              value: perCurrency(props.summary, row => money(row.thisMonth, row.currency)),
-            },
-            {
-              label: 'Last 12 months',
-              value: perCurrency(props.summary, row => money(row.lastTwelveMonths, row.currency)),
-            },
-            {
-              label: 'Average month',
-              value: perCurrency(props.summary, row => money(row.averageMonth, row.currency)),
-            },
-            {
-              label: 'Essential',
-              value: perCurrency(props.summary, row => `${Math.round(row.essentialPercent)}%`),
-            },
-          ]}
-        />
+      <UnratedCurrencyAlert currencies={props.unratedCurrencies} subject="Expenses" />
+      {summary && (
+        <>
+          <StatRow
+            stats={[
+              {
+                label: 'This month',
+                value: UIUtils.formatCurrency(summary.thisMonth, summary.currency),
+              },
+              {
+                label: 'Last 12 months',
+                value: UIUtils.formatCurrency(summary.lastTwelveMonths, summary.currency),
+              },
+              {
+                label: 'Average month',
+                value: UIUtils.formatCurrency(summary.averageMonth, summary.currency),
+              },
+              { label: 'Essential', value: `${Math.round(summary.essentialPercent)}%` },
+            ]}
+          />
+        </>
       )}
 
       {props.isLoading ? (
@@ -139,7 +134,7 @@ export function ExpensesPage(props: ExpensesPageProps) {
                 <CardContent>
                   <ExpenseChartsView
                     monthlyExpenses={props.monthlyExpenses}
-                    currencies={props.currencies}
+                    converter={props.converter}
                   />
                 </CardContent>
               </Card>
@@ -151,6 +146,7 @@ export function ExpensesPage(props: ExpensesPageProps) {
                 <MonthlyExpenseView
                   key={monthlyExpense.month.toISOString()}
                   monthlyExpense={monthlyExpense}
+                  converter={props.converter}
                   defaultExpanded={index === 0}
                   onEdit={props.onEdit}
                   onDelete={props.onDelete}

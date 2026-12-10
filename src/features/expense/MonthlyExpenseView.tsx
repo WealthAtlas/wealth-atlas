@@ -13,22 +13,24 @@ import { useState } from 'react';
 import { Expense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
 import { UIUtils } from '@/ui/UIUtils';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { ExpenseCardView } from './ExpenseCardView';
 
 export interface MonthlyExpenseViewProps {
   monthlyExpense: MonthlyExpense;
+  converter: CurrencyConverter;
   defaultExpanded: boolean;
   onEdit: (expense: Expense) => void;
   onDelete: (id: number) => void;
 }
 
 /**
- * A month's spending: one total per currency it was paid in, side by side
- * rather than blended — a rate would restate what was actually spent — and the
- * expenses themselves on demand.
+ * A month's spending: one total in the primary currency, each expense at its year's
+ * rate, and the expenses themselves (in what they were paid in) on demand.
  */
 export function MonthlyExpenseView({
   monthlyExpense,
+  converter,
   defaultExpanded,
   onEdit,
   onDelete,
@@ -53,13 +55,12 @@ export function MonthlyExpenseView({
               {count} {count === 1 ? 'expense' : 'expenses'}
             </Typography>
           </Box>
-          <Stack spacing={0.25} sx={{ textAlign: 'right' }}>
-            {monthlyExpense.getCurrencies().map(currency => (
-              <Typography key={currency} variant="subtitle1" fontWeight={600}>
-                {UIUtils.formatCurrency(monthlyExpense.getTotalAmount(currency), currency)}
-              </Typography>
-            ))}
-          </Stack>
+          <Typography variant="subtitle1" fontWeight={600}>
+            {UIUtils.formatCurrency(
+              monthlyExpense.getTotalAmount(converter),
+              converter.getBaseCurrency()
+            )}
+          </Typography>
           <ExpandMore
             sx={{
               color: 'text.secondary',

@@ -80,7 +80,7 @@ server.registerTool(
   'get_overview',
   {
     description:
-      'The investment plan (markdown), net worth, allocation and drift, upcoming instalments, overdue loans, goals, this month’s spending and currencies without a rate. Expenses are reported per currency and never converted.',
+      'The investment plan (markdown), net worth, allocation and drift, upcoming instalments, overdue loans, goals, this month’s spending and currencies without a rate. This month’s spending is one total in the primary currency, each expense at its year’s rate.',
     annotations: readOnly,
   },
   async () => text(await relay.call('overview'))

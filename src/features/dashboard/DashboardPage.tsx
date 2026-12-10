@@ -393,14 +393,21 @@ export function DashboardPage({
                 </Link>
               }
             >
-              {dashboard.spendingThisMonth.length > 0 ? (
-                <Stack spacing={1}>
-                  {dashboard.spendingThisMonth.map(row => (
-                    <Typography key={row.currency} variant="h5" component="p">
-                      {UIUtils.formatCurrency(row.total, row.currency)}
+              {dashboard.spendingThisMonth ? (
+                <>
+                  <Typography variant="h5" component="p">
+                    {UIUtils.formatCurrency(
+                      dashboard.spendingThisMonth.total,
+                      dashboard.spendingThisMonth.currency
+                    )}
+                  </Typography>
+                  {dashboard.spendingThisMonth.unratedCurrencies.length > 0 && (
+                    <Typography variant="caption" color="warning.main">
+                      Leaves out {dashboard.spendingThisMonth.unratedCurrencies.join(', ')}: no
+                      exchange rate.
                     </Typography>
-                  ))}
-                </Stack>
+                  )}
+                </>
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   Nothing recorded this month.

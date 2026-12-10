@@ -60,10 +60,10 @@ export function CurrencySettingsView({
         </Stack>
 
         <Typography variant="body2" color="text.secondary">
-          Every total that spans more than one holding — your dashboard, assets, loans and goals —
-          is reported in the primary currency. Change it any time; no stored figure changes.
-          Individual assets and loans keep the currency you entered them in. Expenses are never
-          converted: spending is shown in the currency it was paid in.
+          Every total — your dashboard, assets, loans, goals and spending — is reported in the
+          primary currency, past amounts at their year&apos;s rate. Change it any time; no stored
+          figure changes. Individual assets, loans and expenses keep the currency you entered them
+          in.
         </Typography>
 
         <FormControl fullWidth>

@@ -1,17 +1,16 @@
 import { ExpenseRepository } from './ExpenseRepository';
-import { currenciesByTotal, Expense, IExpense } from './Expense';
+import { Expense, IExpense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
 import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { monthKey, utcMonthStart } from '@/shared/DateUtils';
 
 /**
- * Spending over a date range, reported once per currency spent in.
+ * Spending over a date range, in the primary currency, each expense at its year's rate.
  *
- * Nothing converts here — see `MonthlyExpense` for why an expense is left in
- * the currency it was paid in. `MonthlyExpense` already knows how to total one
- * month in one currency; this groups a filtered set of expenses back into
- * months and reuses those methods, so there is one definition of what a
- * category total means.
+ * `MonthlyExpense` already knows how to total one month; this groups a filtered set
+ * of expenses back into months and reuses those methods, so there is one definition
+ * of what a category total means.
  */
 export interface ExpenseCategoryTotal {
   category: string;
@@ -30,9 +29,11 @@ export interface ExpenseMonthTotal {
   nonEssential: number;
 }
 
-/** Every figure below is in `currency`, and only counts expenses paid in it. */
+/** Every figure below is in `currency`, the primary currency. */
 export interface ExpenseBreakdown {
   currency: Currency;
+  /** Currencies with no rate, whose expenses counted as zero above. */
+  unratedCurrencies: Currency[];
   total: number;
   essentialTotal: number;
   nonEssentialTotal: number;
@@ -73,76 +74,60 @@ export function groupByMonth(expenses: Expense[]): MonthlyExpense[] {
   return Array.from(byMonth.values()).sort((a, b) => b.month.getTime() - a.month.getTime());
 }
 
-/** The currencies spent in across every month given, largest total first. */
-export function expenseCurrencies(monthlyExpenses: MonthlyExpense[]): Currency[] {
-  return currenciesByTotal(monthlyExpenses.flatMap(month => month.expenses));
-}
-
-function breakdownFor(expenses: Expense[], currency: Currency): ExpenseBreakdown {
-  const ofCurrency = expenses.filter(expense => expense.currency === currency);
-  const buckets = groupByMonth(ofCurrency);
+/**
+ * The range's spending as one breakdown. A month a range cuts in half is re-bucketed,
+ * because the incoming `MonthlyExpense` would still total all of it.
+ */
+export function computeExpenseBreakdown(
+  monthlyExpenses: MonthlyExpense[],
+  converter: CurrencyConverter,
+  range: { from?: Date; to?: Date } = {}
+): ExpenseBreakdown {
+  const expenses = monthlyExpenses
+    .flatMap(month => month.expenses)
+    .filter(expense => inRange(expense, range.from, range.to));
+  const buckets = groupByMonth(expenses);
   const sumOver = (read: (bucket: MonthlyExpense) => number): number =>
     buckets.reduce((sum, bucket) => sum + read(bucket), 0);
 
-  const total = sumOver(bucket => bucket.getTotalAmount(currency));
+  const total = sumOver(bucket => bucket.getTotalAmount(converter));
 
-  const allCategories = Array.from(new Set(ofCurrency.map(expense => expense.category)));
-  const categories: ExpenseCategoryTotal[] = allCategories
+  const categories: ExpenseCategoryTotal[] = Array.from(
+    new Set(expenses.map(expense => expense.category))
+  )
     .map(category => {
       const categoryBuckets = groupByMonth(
-        ofCurrency.filter(expense => expense.category === category)
+        expenses.filter(expense => expense.category === category)
       );
-      const amount = categoryBuckets.reduce(
-        (sum, bucket) => sum + bucket.getTotalAmount(currency),
-        0
-      );
+      const sumCategory = (read: (bucket: MonthlyExpense) => number): number =>
+        categoryBuckets.reduce((sum, bucket) => sum + read(bucket), 0);
+      const amount = sumCategory(bucket => bucket.getTotalAmount(converter));
       return {
         category,
         amount,
         percentage: total > 0 ? (amount / total) * 100 : 0,
-        essentialAmount: categoryBuckets.reduce(
-          (sum, bucket) => sum + bucket.getEssentialAmount(currency),
-          0
-        ),
-        nonEssentialAmount: categoryBuckets.reduce(
-          (sum, bucket) => sum + bucket.getNonEssentialAmount(currency),
-          0
-        ),
+        essentialAmount: sumCategory(bucket => bucket.getEssentialAmount(converter)),
+        nonEssentialAmount: sumCategory(bucket => bucket.getNonEssentialAmount(converter)),
       };
     })
     .sort((a, b) => b.amount - a.amount);
 
   return {
-    currency,
+    currency: converter.getBaseCurrency(),
+    unratedCurrencies: converter.getUnratedCurrencies(expenses.map(expense => expense.currency)),
     total,
-    essentialTotal: sumOver(bucket => bucket.getEssentialAmount(currency)),
-    nonEssentialTotal: sumOver(bucket => bucket.getNonEssentialAmount(currency)),
+    essentialTotal: sumOver(bucket => bucket.getEssentialAmount(converter)),
+    nonEssentialTotal: sumOver(bucket => bucket.getNonEssentialAmount(converter)),
     averageMonthlyTotal: buckets.length > 0 ? total / buckets.length : 0,
-    expenseCount: ofCurrency.length,
+    expenseCount: expenses.length,
     categories,
     monthly: buckets.map(bucket => ({
       month: monthKey(bucket.month),
-      total: bucket.getTotalAmount(currency),
-      essential: bucket.getEssentialAmount(currency),
-      nonEssential: bucket.getNonEssentialAmount(currency),
+      total: bucket.getTotalAmount(converter),
+      essential: bucket.getEssentialAmount(converter),
+      nonEssential: bucket.getNonEssentialAmount(converter),
     })),
   };
-}
-
-/**
- * One breakdown per currency spent in over the range, largest total first. An
- * empty range yields an empty list rather than a zeroed report in some assumed
- * currency: there is no currency to name.
- */
-export function computeExpenseBreakdown(
-  monthlyExpenses: MonthlyExpense[],
-  range: { from?: Date; to?: Date } = {}
-): ExpenseBreakdown[] {
-  const expenses = monthlyExpenses
-    .flatMap(month => month.expenses)
-    .filter(expense => inRange(expense, range.from, range.to));
-
-  return currenciesByTotal(expenses).map(currency => breakdownFor(expenses, currency));
 }
 
 export class ExpenseService {
@@ -168,12 +153,6 @@ export class ExpenseService {
   public async getMonthlyExpenses(): Promise<MonthlyExpense[]> {
     const expenses = await this.expenseRepository.getAll();
     return groupByMonth(await Promise.all(expenses.map(expense => this.toExpense(expense))));
-  }
-
-  public async getExpenseBreakdown(
-    range: { from?: Date; to?: Date } = {}
-  ): Promise<ExpenseBreakdown[]> {
-    return computeExpenseBreakdown(await this.getMonthlyExpenses(), range);
   }
 
   public async updateExpense(expense: IExpense): Promise<Expense> {

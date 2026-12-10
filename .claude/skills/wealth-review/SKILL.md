@@ -11,8 +11,8 @@ Uses the `wealth-atlas` MCP tools.
    rules and open questions. Respect it, and say when part of it looks outdated. `list_records`
    kind `plan` holds the older versions with a note on each change, for "why did I…" questions.
 2. Fetch the detail the question needs. Quote the app's computed figures rather than recomputing.
-3. Expenses are reported per currency and **never converted**. A currency listed as unrated counted
-   as zero in totals; say so.
+3. Totals, spending included, are in the primary currency; past amounts convert at their year's
+   average rate. A currency listed as unrated counted as zero in totals; say so.
 4. There is no income record, so surplus cannot be computed: ask what is available to invest.
 5. Identify a holding by its `isin` when it has one, never by name alone. For an Indian mutual fund,
    held or proposed, call `search_funds` with its name, pick the plan whose ISIN matches (or, with

@@ -98,30 +98,8 @@ export default tseslint.config(
   boundary('src/features/**', ['@/app/*', '@/features/*/*', '../*']),
   // The core features never import one another; only the aggregators (dashboard,
   // settings, bridge) and app combine them.
-  boundary('src/features/{loan,wealth,plan}/**', ['@/app/*', '@/features/*', '../*']),
+  boundary('src/features/{loan,wealth,plan,expense}/**', ['@/app/*', '@/features/*', '../*']),
   boundary('src/app/**', ['@/features/*/*']),
-  {
-    // Expenses are never converted: a settled outflow restated at today's rate is a
-    // figure the user never paid. Spending is reported once per currency instead.
-    // Repeats the features boundary, because a later entry replaces a rule's options.
-    files: ['src/features/expense/*.{ts,tsx}'],
-    ignores: ['**/*.test.{ts,tsx}'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['@/app/*', '@/features/*', '../*'], message: 'Crosses a module boundary.' },
-            { group: ['@/shared/CurrencyConverter'], message: 'Expenses are never converted.' },
-          ],
-        },
-      ],
-      'no-restricted-properties': [
-        'error',
-        { property: 'converter', message: 'Expenses are never converted.' },
-      ],
-    },
-  },
   {
     // A date the user enters is a UTC calendar day (src/shared/CLAUDE.md). These read or
     // build it in the browser's zone and drift the day; use DateUtils/UIUtils.

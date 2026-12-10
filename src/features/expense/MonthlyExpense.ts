@@ -1,18 +1,11 @@
 import { Currency } from '@/shared/Currency';
-import { currenciesByTotal, Expense } from './Expense';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
+import { Expense } from './Expense';
 
 /**
- * A month's expenses, reported once per currency.
- *
- * Nothing here converts, deliberately. An expense is a settled outflow rather
- * than a holding: it does not grow, and no ratio spans two of them, so there is
- * nothing that only reads correctly on a common basis. Restating last year's
- * rupees at today's dollar rate would invent a figure the user never spent.
- * Conversion belongs to assets, loans and goals, where both sides of a ratio
- * move at the same rate and a single total is the point.
- *
- * A month spent in two currencies therefore has two totals, and the caller
- * shows both rather than adding them.
+ * A month's expenses, totalled in the primary currency: each expense converts at the
+ * rate of its own year, so a past month keeps the figure it had then. A currency with
+ * no rate counts as zero, and `getUnratedCurrencies` names it so the page can say so.
  */
 export class MonthlyExpense {
   constructor(
@@ -20,36 +13,29 @@ export class MonthlyExpense {
     public expenses: Expense[]
   ) {}
 
-  /** Currencies spent this month, largest total first so the dominant one leads. */
-  public getCurrencies(): Currency[] {
-    return currenciesByTotal(this.expenses);
+  public getTotalAmount(converter: CurrencyConverter): number {
+    return this.sum(converter, () => true);
   }
 
-  public getTotalAmount(currency: Currency): number {
-    return this.sum(currency, () => true);
+  public getEssentialAmount(converter: CurrencyConverter): number {
+    return this.sum(converter, expense => expense.isEssential);
   }
 
-  public getEssentialAmount(currency: Currency): number {
-    return this.sum(currency, expense => expense.isEssential);
+  public getNonEssentialAmount(converter: CurrencyConverter): number {
+    return this.sum(converter, expense => !expense.isEssential);
   }
 
-  public getNonEssentialAmount(currency: Currency): number {
-    return this.sum(currency, expense => !expense.isEssential);
+  public getCategoryTotal(converter: CurrencyConverter, category: string): number {
+    return this.sum(converter, expense => expense.category === category);
   }
 
-  public getCategoryTotal(currency: Currency, category: string): number {
-    return this.sum(currency, expense => expense.category === category);
+  /** Categories spent in this month. */
+  public getCategories(): string[] {
+    return Array.from(new Set(this.expenses.map(expense => expense.category)));
   }
 
-  /** Categories spent in, in the given currency. */
-  public getCategories(currency: Currency): string[] {
-    return Array.from(
-      new Set(
-        this.expenses
-          .filter(expense => expense.currency === currency)
-          .map(expense => expense.category)
-      )
-    );
+  public getUnratedCurrencies(converter: CurrencyConverter): Currency[] {
+    return converter.getUnratedCurrencies(this.expenses.map(expense => expense.currency));
   }
 
   /** Newest first, as a copy: sorting `expenses` in place reordered the month for every other reader. */
@@ -57,9 +43,13 @@ export class MonthlyExpense {
     return [...this.expenses].sort((a, b) => b.date.getTime() - a.date.getTime());
   }
 
-  private sum(currency: Currency, keep: (expense: Expense) => boolean): number {
+  private sum(converter: CurrencyConverter, keep: (expense: Expense) => boolean): number {
     return this.expenses
-      .filter(expense => expense.currency === currency && keep(expense))
-      .reduce((total, expense) => total + expense.amount, 0);
+      .filter(keep)
+      .reduce(
+        (total, expense) =>
+          total + converter.toBase(expense.amount, expense.currency, expense.date),
+        0
+      );
   }
 }

@@ -41,7 +41,7 @@ flows Container → Service → Repository → entity; never skip a layer.
 - `Currency` is stored as an ISO code (`INR`). `IInvestment.totalAmount` is never negative (0 only on
   a buy that adds units: a split or bonus); the direction is `type`.
 - A date the user enters is a UTC calendar day (`src/shared/CLAUDE.md`). Lint bans the local-time
-  date methods; expenses are never converted (`src/features/expense/CLAUDE.md`, also lint).
+  date methods. A dated amount converts at its year's rate (`docs/yearly-currency-rates.md`).
 - Changing a persisted row shape bumps three versions; a new table is one `TABLES` entry
   (`src/platform/CLAUDE.md`). Every Settings preference lives in the synced `settings` singleton.
 - Sync replaces the whole database and every push is a compare-and-swap. `withoutScheduling` wraps

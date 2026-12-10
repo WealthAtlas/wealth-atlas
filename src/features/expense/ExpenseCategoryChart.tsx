@@ -2,20 +2,15 @@ import { EmptyState } from '@/ui/EmptyState';
 import { chartColors } from '@/ui/chartColors';
 import { Box, Typography, useTheme } from '@mui/material';
 import { PieChart } from '@mui/x-charts';
-import React from 'react';
 import { MonthlyExpense } from './MonthlyExpense';
-import { Currency } from '@/shared/Currency';
+import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { UIUtils } from '@/ui/UIUtils';
 
 export interface ExpenseCategoryChartProps {
   /** The month to break down, or undefined when nothing is selected. */
   monthlyExpense: MonthlyExpense | undefined;
-  /**
-   * The one currency to slice. A pie needs its slices to share a unit, and
-   * expenses are never converted, so the currency is chosen by the caller rather
-   * than blended from several.
-   */
-  currency: Currency;
+  /** Slices in the primary currency, each expense at its year's rate. */
+  converter: CurrencyConverter;
 }
 
 interface CategoryData {
@@ -24,27 +19,27 @@ interface CategoryData {
   label: string;
 }
 
-export function ExpenseCategoryChart({ monthlyExpense, currency }: ExpenseCategoryChartProps) {
+export function ExpenseCategoryChart({ monthlyExpense, converter }: ExpenseCategoryChartProps) {
   const theme = useTheme();
+  const currency = converter.getBaseCurrency();
 
-  const categoryData = React.useMemo((): CategoryData[] => {
-    if (!monthlyExpense) return [];
-
-    return monthlyExpense
-      .getCategories(currency)
-      .map(category => ({
-        id: category,
-        value: monthlyExpense.getCategoryTotal(currency, category),
-        label: category,
-      }))
-      .filter(item => item.value > 0)
-      .sort((a, b) => b.value - a.value); // Sort by amount descending
-  }, [monthlyExpense, currency]);
+  // Unmemoised: the React compiler memoises this component itself.
+  const categoryData: CategoryData[] = monthlyExpense
+    ? monthlyExpense
+        .getCategories()
+        .map(category => ({
+          id: category,
+          value: monthlyExpense.getCategoryTotal(converter, category),
+          label: category,
+        }))
+        .filter(item => item.value > 0)
+        .sort((a, b) => b.value - a.value) // Largest first
+    : [];
 
   if (categoryData.length === 0) {
     return (
-      <EmptyState title={`No ${currency} spending this month`} height={300}>
-        Pick another month, or add an expense in {currency}.
+      <EmptyState title="No spending this month" height={300}>
+        Pick another month.
       </EmptyState>
     );
   }
