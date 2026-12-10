@@ -1,3 +1,4 @@
+import { YearEndValuesView } from './YearEndValuesView';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { Stat, StatRow } from '@/ui/StatRow';
@@ -29,7 +30,7 @@ import {
 } from '@mui/material';
 import { ReactNode } from 'react';
 
-export type AssetDetailTab = 'transactions' | 'sips';
+export type AssetDetailTab = 'transactions' | 'sips' | 'yearEnds';
 
 export interface AssetDetailPageProps {
   asset: Asset | undefined;
@@ -48,6 +49,7 @@ export interface AssetDetailPageProps {
   onAddSIP: () => void;
   onEditSIP: (sip: SIP) => void;
   onDeleteSIP: (id: number) => void;
+  onEditYearEnds: () => void;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -297,6 +299,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
         >
           <Tab value="transactions" label={`Transactions (${transactions.length})`} />
           <Tab value="sips" label={`SIPs (${sips.length})`} />
+          {asset.tracksYearEnds() && <Tab value="yearEnds" label="Year-end values" />}
         </Tabs>
 
         <CardContent>
@@ -384,6 +387,10 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                 ))}
               </RecordTable>
             ))}
+
+          {props.tab === 'yearEnds' && asset.tracksYearEnds() && (
+            <YearEndValuesView asset={asset} onEdit={props.onEditYearEnds} />
+          )}
         </CardContent>
       </Card>
     </PageShell>

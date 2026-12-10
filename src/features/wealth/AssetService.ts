@@ -19,6 +19,8 @@ import { mapWithConcurrency } from '@/shared/Concurrency';
 import { Logger } from '@/shared/Logger';
 import { processSchedules } from '@/platform/ScheduleProcessor';
 import { executeValueScript, recentlyFailed } from '@/platform/ScriptExecutor';
+import { validateAsset } from './EntityValidators';
+import { issueFor } from '@/shared/ValidationIssue';
 
 /**
  * Portfolio totals across assets that may each be in a different currency, so
@@ -135,6 +137,15 @@ export class AssetService {
       .then(a => this.toAsset(a));
     if (refreshValue) this.announceFailure(await this.updateValue(updatedAsset));
     return updatedAsset;
+  }
+
+  /** Replaces the asset's stored year-end values (a year left out is removed). */
+  public async setYearEndValues(id: number, yearEndValues: Record<string, number>): Promise<void> {
+    const stored = await this.assetRepository.getById(id);
+    if (!stored) throw new Error(`Asset ${id} no longer exists`);
+    const issue = issueFor(validateAsset({ ...stored, yearEndValues }), 'yearEndValues');
+    if (issue) throw new Error(issue);
+    await this.assetRepository.updateYearEndValues(id, yearEndValues);
   }
 
   public async deleteAsset(id: number): Promise<void> {

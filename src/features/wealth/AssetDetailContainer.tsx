@@ -12,6 +12,7 @@ import { useNavigate, useParams } from 'react-router';
 import { AssetFormContainer } from './AssetFormContainer';
 import { InvestmentFormContainer } from './InvestmentFormContainer';
 import { SIPFormContainer } from './SIPFormContainer';
+import { YearEndValuesFormContainer } from './YearEndValuesFormContainer';
 
 /** `/assets/:id`: one asset, its transactions and its SIPs, loaded once and passed down. */
 export function AssetDetailContainer() {
@@ -23,6 +24,7 @@ export function AssetDetailContainer() {
   const [editingAsset, setEditingAsset] = useState(false);
   const [investmentForm, setInvestmentForm] = useState<Investment | 'new'>();
   const [sipForm, setSipForm] = useState<SIP | 'new'>();
+  const [editingYearEnds, setEditingYearEnds] = useState(false);
   const [confirmDelete, confirmDialog] = useConfirmDelete();
 
   const [asset, reload, isLoading] = useLoaded(
@@ -86,6 +88,7 @@ export function AssetDetailContainer() {
               }, 'Could not delete the transaction')
           )
         }
+        onEditYearEnds={() => setEditingYearEnds(true)}
         onAddSIP={() => setSipForm('new')}
         onEditSIP={setSipForm}
         onDeleteSIP={sipId =>
@@ -119,6 +122,16 @@ export function AssetDetailContainer() {
               investmentToEdit={investmentForm === 'new' ? undefined : investmentForm}
               onClose={() => {
                 setInvestmentForm(undefined);
+                void reload();
+              }}
+            />
+          )}
+          {editingYearEnds && (
+            <YearEndValuesFormContainer
+              open
+              asset={asset}
+              onClose={() => {
+                setEditingYearEnds(false);
                 void reload();
               }}
             />

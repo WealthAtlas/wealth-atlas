@@ -477,6 +477,12 @@ export class Asset implements IAsset {
     return missing;
   }
 
+  /** The years a year-end can be entered for, newest first: those stored and those missing. */
+  public getYearEndYears(today: Date): number[] {
+    const stored = Object.keys(this.yearEndValues).map(Number);
+    return [...new Set([...stored, ...this.getMissingYearEnds(today)])].sort((a, b) => b - a);
+  }
+
   /** Stored year-ends the valuation reads: closed years, held by then, with a usable number. */
   private yearEndPoints(): ValuePoint[] {
     if (!this.tracksYearEnds()) return [];

@@ -31,6 +31,11 @@ export class AssetRepository {
     await db.assets.update(id, { scriptValue, scriptValueUpdatedAt: updatedAt });
   }
 
+  /** One column, so an edit made meanwhile on another field is kept. */
+  async updateYearEndValues(id: number, yearEndValues: Record<string, number>): Promise<void> {
+    await db.assets.update(id, { yearEndValues });
+  }
+
   async delete(id: number): Promise<void> {
     await db.assets.delete(id);
   }
