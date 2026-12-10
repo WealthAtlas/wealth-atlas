@@ -22,6 +22,8 @@ export interface ICurrencyRate {
   script: string | undefined;
   scriptPerUnitInBase: number | undefined;
   scriptUpdatedAt: Date | undefined;
+  /** Each closed year's average rate, keyed by year ("2023"). Absent on rows saved before. */
+  byYear?: Record<string, number>;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,6 +36,7 @@ export class CurrencyRate implements ICurrencyRate {
   public readonly script: string | undefined;
   public readonly scriptPerUnitInBase: number | undefined;
   public readonly scriptUpdatedAt: Date | undefined;
+  public readonly byYear: Record<string, number> | undefined;
 
   constructor({
     id,
@@ -43,6 +46,7 @@ export class CurrencyRate implements ICurrencyRate {
     script,
     scriptPerUnitInBase,
     scriptUpdatedAt,
+    byYear,
   }: ICurrencyRate) {
     this.id = id;
     this.code = code;
@@ -51,6 +55,7 @@ export class CurrencyRate implements ICurrencyRate {
     this.script = script;
     this.scriptPerUnitInBase = scriptPerUnitInBase;
     this.scriptUpdatedAt = scriptUpdatedAt ? new Date(scriptUpdatedAt) : undefined;
+    this.byYear = byYear;
   }
 
   /** Units of the base currency per one unit of `code`, or undefined if unset. */

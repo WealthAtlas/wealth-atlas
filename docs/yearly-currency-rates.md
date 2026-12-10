@@ -65,7 +65,9 @@ currency with no yearly data uses today's rate, as now. No rate at all: 0 and li
 `unratedCurrencies`, as today.
 
 Figures carry no "estimated" flag. Settings → Currency lists, per currency, the years in the window
-with no stored rate; that is the one place that says the figures lean on an estimate.
+with no stored rate. The dashboard (and `get_overview`'s `rateGaps`) warns about the two gaps that
+move today's figures, for currencies in use that have some rate: last closed year's average, and
+today's rate (without it the latest stored year stands in).
 
 ## Converter
 
@@ -141,13 +143,16 @@ Locale formatting (dates, non-INR money, the INR fallback): issue #55.
 
 ## Status and how to resume
 
-- Step 1 (primary currency) done: e9be947, on main (2026-12-10). The converter takes
-  `(rateCurrency, rates, primaryCurrency)`; `getBaseCurrency()`/`toBase()` mean the primary
-  currency, `getRateCurrency()` the rate currency. `CurrencyService.setPrimaryCurrency` moves the
-  rate currency only while the `currencyRates` table is empty.
-- Next: step 2 (yearly rates) in its own git worktree, test-first (`superpowers:test-driven-development`),
-  `pnpm test:run src/platform src/shared` plus the TZ loop, then the `invariant-reviewer` agent
-  before committing (row shape change: bump the three versions again).
-- Learning mode: in step 2, set up the missing-year interpolation function and its tests, then ask
-  the user to write its body (about 8 lines).
+- Step 1 (primary currency): e9be947. The converter takes `(rateCurrency, rates, primaryCurrency,
+  byYear)`; `getBaseCurrency()`/`toBase()` mean the primary currency, `getRateCurrency()` the rate
+  currency.
+- Step 2 (yearly rates): `byYear` on `currencyRates` (versions 21 / 25 / 9.0.0), the JSON editor,
+  `YearlyRate.rateForYear` and `missingYears`, `toBase(…, date)`, Settings' missing-years list, the
+  dashboard's rate-gaps warning, the `currencyRates` bridge kind and the skill note. First-use years
+  come from `DashboardService.getFirstUseYears` (platform does not read feature tables). No call
+  site passes a date yet.
+- Next: step 3 (assets and dashboard) in its own worktree, test-first, then the TZ loop and the
+  `invariant-reviewer` agent. The user writes no code; Claude makes the implementation choices.
+- Known, accepted: unsaved JSON edits saved after Claude fills years over the bridge overwrite
+  those years (as with rates and a sync pull mid-edit).
 - Unchecked: frankfurter v2's ECB-only filter; the bridge (`mcp/`) formatting of IRR fields.

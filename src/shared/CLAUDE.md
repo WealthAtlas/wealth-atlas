@@ -43,8 +43,10 @@ carry `sipId`/`emiId`, which is how editing or deleting a schedule cascades to i
 
 ## Currency
 
-`CurrencyConverter` is pure and date-agnostic: one rate per currency (units of base per unit),
-applied to every amount regardless of when it happened, so ratios survive conversion. An
-**unknown rate converts to 0**, never 1:1, and aggregates report the offenders as
-`unratedCurrencies`. Rates and the currency list are one JSON document (`CurrencyConfig`), stored
-in `settings`. Expenses never go through it (`src/features/expense/CLAUDE.md`).
+`CurrencyConverter` is pure. Rates are units of the rate currency per unit; figures come out in the
+primary currency. `toBase(amount, currency, date?)`: a date converts at its UTC year's average
+(`byYear`), no date at today's rate; a missing year is interpolated (`YearlyRate.rateForYear`,
+today's rate being the current year's point). What was paid takes its date, what is held does
+not (`docs/yearly-currency-rates.md`). An **unknown rate converts to 0**, never 1:1, and
+aggregates report the offenders as `unratedCurrencies`. Rates and the currency list are one JSON
+document (`CurrencyConfig`), stored in `currencyRates` and `settings`. Expenses never go through it (`src/features/expense/CLAUDE.md`).

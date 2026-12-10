@@ -1,15 +1,15 @@
 import { Currency } from './Currency';
 import { round } from './MoneyFormat';
+import { RatePoint, rateForYear } from './YearlyRate';
 
 /**
  * Translates amounts between currencies for the length of one render.
  *
- * Deliberately date-agnostic: one rate per currency, applied to every amount
- * regardless of when it was transacted. That keeps per-entity returns honest —
- * because both the invested amount and the current value of an asset convert at
- * the same rate, every ratio (profit percentage, IRR, allocation share) is
- * unchanged by the conversion. Historical figures are therefore expressed in
- * today's money, which is the intended reading.
+ * An amount with a date converts at the rate of its UTC year; without one, at today's rate. What was
+ * paid therefore converts at the year it was paid and what is held at today's, so figures in the
+ * primary currency include currency movement (`docs/yearly-currency-rates.md`). A year with no
+ * stored rate is interpolated between its neighbours, today's live rate being the current year's
+ * point (`rateForYear`).
  *
  * Rates are stored against one rate currency; figures come out in the primary currency
  * (`getBaseCurrency`, `toBase`), converted through the rate currency. The two differ once the user
@@ -20,18 +20,39 @@ import { round } from './MoneyFormat';
  */
 export class CurrencyConverter {
   private readonly rateCurrency: Currency;
-  private readonly perUnitInBase: Map<Currency, number>;
   private readonly primaryCurrency: Currency;
+  private readonly currentYear: number;
+  /** Per currency, its usable rates by year, sorted: stored closed years, then today's. */
+  private readonly points = new Map<Currency, RatePoint[]>();
 
-  /** `perUnitInBase`: units of the rate currency per one unit of the keyed currency. */
+  /**
+   * `perUnitInBase`: today's units of the rate currency per one unit of the keyed currency;
+   * `byYear`: the same, as yearly averages keyed by year. A stored current or future year is
+   * ignored: today's rate covers it.
+   */
   constructor(
     rateCurrency: Currency,
     perUnitInBase: Map<Currency, number>,
-    primaryCurrency: Currency = rateCurrency
+    primaryCurrency: Currency = rateCurrency,
+    byYear: Map<Currency, Readonly<Record<string, number>>> = new Map(),
+    currentYear: number = new Date().getUTCFullYear()
   ) {
     this.rateCurrency = rateCurrency;
-    this.perUnitInBase = perUnitInBase;
     this.primaryCurrency = primaryCurrency;
+    this.currentYear = currentYear;
+
+    for (const currency of new Set([...perUnitInBase.keys(), ...byYear.keys()])) {
+      const points: RatePoint[] = Object.entries(byYear.get(currency) ?? {})
+        .map(([year, rate]): RatePoint => [Number(year), rate])
+        .filter(([year, rate]) => year < currentYear && isUsableRate(rate));
+      const today = perUnitInBase.get(currency);
+      if (today !== undefined && isUsableRate(today)) points.push([currentYear, today]);
+      if (points.length > 0)
+        this.points.set(
+          currency,
+          points.sort((a, b) => a[0] - b[0])
+        );
+    }
   }
 
   /** The primary currency: what every cross-entity total is reported in. */
@@ -59,19 +80,21 @@ export class CurrencyConverter {
    * looking total. Callers that aggregate should report the unrated currencies
    * alongside the total — see `getUnratedCurrencies`.
    */
-  public convert(amount: number, from: Currency, to: Currency): number {
+  public convert(amount: number, from: Currency, to: Currency, date?: Date): number {
     if (!Number.isFinite(amount) || amount === 0) return 0;
     if (from === to) return amount;
 
-    const fromRate = this.rateOf(from);
-    const toRate = this.rateOf(to);
+    const year = date ? date.getUTCFullYear() : this.currentYear;
+    const fromRate = this.rateOf(from, year);
+    const toRate = this.rateOf(to, year);
     if (fromRate === undefined || toRate === undefined || toRate === 0) return 0;
 
     return round((amount * fromRate) / toRate);
   }
 
-  public toBase(amount: number, from: Currency): number {
-    return this.convert(amount, from, this.primaryCurrency);
+  /** `date`: when the amount was paid, so it converts at that year's rate; omit for today's. */
+  public toBase(amount: number, from: Currency, date?: Date): number {
+    return this.convert(amount, from, this.primaryCurrency, date);
   }
 
   /**
@@ -87,9 +110,13 @@ export class CurrencyConverter {
     return Array.from(unrated);
   }
 
-  private rateOf(currency: Currency): number | undefined {
+  private rateOf(currency: Currency, year: number = this.currentYear): number | undefined {
     if (currency === this.rateCurrency) return 1;
-    const rate = this.perUnitInBase.get(currency);
-    return rate !== undefined && Number.isFinite(rate) && rate > 0 ? rate : undefined;
+    const points = this.points.get(currency);
+    return points ? rateForYear(points, year) : undefined;
   }
+}
+
+function isUsableRate(rate: number): boolean {
+  return Number.isFinite(rate) && rate > 0;
 }

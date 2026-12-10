@@ -14,6 +14,7 @@ import {
 } from '@/features/wealth';
 import { Loan, LoanService } from '@/features/loan';
 import { Currency } from '@/shared/Currency';
+import { CurrencyService } from '@/platform/CurrencyService';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Logger } from '@/shared/Logger';
 import { IRRCalculator } from '@/shared/IRRCalculator';
@@ -364,6 +365,8 @@ export interface Dashboard {
   goals: { id: number; name: string; status: GoalStatus; progressPercentage: number }[];
   /** Calendar month to date, one total per currency spent in — never converted. */
   spendingThisMonth: { currency: Currency; total: number }[];
+  /** Currencies in use missing last closed year's average or today's rate (`CurrencyService`). */
+  rateGaps: { year: number; lastYear: Currency[]; today: Currency[] };
 }
 
 /** Every dashboard figure from one set of loaded entities. */
@@ -371,7 +374,7 @@ export function computeDashboard(
   input: DashboardInput,
   converter: CurrencyConverter,
   today: Date = utcToday()
-): Dashboard {
+): Omit<Dashboard, 'rateGaps'> {
   const { assets, loans, goals, monthlyExpenses, targets } = input;
   const investment = computeMonthlyInvestmentData(assets, converter, today);
   return {
@@ -419,6 +422,27 @@ export class DashboardService {
   private readonly goalService = new GoalService();
   private readonly expenseService = new ExpenseService();
   private readonly allocationPolicyService = new AllocationPolicyService();
+  private readonly currencyService = new CurrencyService();
+
+  /** Per currency, the year of its oldest transaction, expense or loan: how far back rates matter. */
+  public async getFirstUseYears(): Promise<Partial<Record<Currency, number>>> {
+    const [assets, loans, expenses] = await Promise.all([
+      this.assetService.getAssets(),
+      this.loanService.getLoans(),
+      this.expenseService.getExpenses(),
+    ]);
+    const first: Partial<Record<Currency, number>> = {};
+    const note = (currency: Currency, date: Date) => {
+      const year = date.getUTCFullYear();
+      first[currency] = Math.min(year, first[currency] ?? year);
+    };
+    for (const asset of assets) {
+      for (const tx of asset.getInvestments(utcToday(), false)) note(asset.currency, tx.date);
+    }
+    for (const expense of expenses) note(expense.currency, expense.date);
+    for (const loan of loans) note(loan.currency, loan.startDate);
+    return first;
+  }
 
   public async getDashboard(converter: CurrencyConverter): Promise<Dashboard> {
     const [assets, loans, goals, monthlyExpenses, targets] = await Promise.all([
@@ -428,6 +452,10 @@ export class DashboardService {
       this.expenseService.getMonthlyExpenses(),
       this.allocationPolicyService.getTargetAllocation(),
     ]);
-    return computeDashboard({ assets, loans, goals, monthlyExpenses, targets }, converter);
+    const rateGaps = await this.currencyService.getRecentRateGaps(await this.getFirstUseYears());
+    return {
+      ...computeDashboard({ assets, loans, goals, monthlyExpenses, targets }, converter),
+      rateGaps,
+    };
   }
 }

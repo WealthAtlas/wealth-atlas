@@ -365,3 +365,63 @@ describe('target allocation', () => {
     ]);
   });
 });
+
+describe('yearly currency rates', () => {
+  const set = (data: Record<string, unknown>): Operation => ({
+    op: 'update',
+    kind: 'currencyRates',
+    data,
+  });
+
+  beforeEach(async () => {
+    await db.settings.put({
+      id: 1,
+      baseCurrency: Currency.INR,
+      currencies: [Currency.INR, Currency.GBP],
+      targetAllocation: [],
+    });
+    await db.currencyRates.add({
+      code: Currency.GBP,
+      manualPerUnitInBase: 120,
+      manualUpdatedAt: new Date('2026-01-01'),
+      script: undefined,
+      scriptPerUnitInBase: undefined,
+      scriptUpdatedAt: undefined,
+      byYear: { '2022': 99 },
+    });
+  });
+
+  it('adds years to a currency, keeping the stored ones and its rate', async () => {
+    const plan = await bridge.apply([set({ code: 'GBP', byYear: { '2023': 102.68 } })]);
+
+    expect(plan.ok).toBe(true);
+    expect(plan.changes).toHaveLength(1);
+    const row = await db.currencyRates.where('code').equals('GBP').first();
+    expect(row).toMatchObject({ manualPerUnitInBase: 120, byYear: { '2022': 99, '2023': 102.68 } });
+    expect((await bridge.list({ kind: 'currencyRates' })).rows[0]).toMatchObject({
+      code: 'GBP',
+      byYear: { '2022': 99, '2023': 102.68 },
+    });
+  });
+
+  it('reports the rate currency and the missing years in the overview', async () => {
+    const overview = await bridge.overview();
+
+    expect(overview.rateCurrency).toBe('INR');
+    expect((overview.missingRateYears as Record<string, number[]>).GBP).not.toContain(2022);
+  });
+
+  it.each<[string, Operation]>([
+    ['the rate currency', set({ code: 'INR', byYear: { '2023': 1 } })],
+    ['a currency not configured', set({ code: 'USD', byYear: { '2023': 83 } })],
+    ['a rate that is not positive', set({ code: 'GBP', byYear: { '2023': -1 } })],
+    ['the current year', set({ code: 'GBP', byYear: { [new Date().getUTCFullYear()]: 120 } })],
+    ['another field', set({ code: 'GBP', byYear: { '2023': 102 }, rate: 130 })],
+    ['a delete', { op: 'delete', kind: 'currencyRates' }],
+  ])('refuses %s', async (_, operation) => {
+    expect((await bridge.apply([operation])).ok).toBe(false);
+    expect((await db.currencyRates.where('code').equals('GBP').first())?.byYear).toEqual({
+      '2022': 99,
+    });
+  });
+});

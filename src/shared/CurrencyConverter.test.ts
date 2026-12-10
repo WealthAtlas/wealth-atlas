@@ -106,4 +106,61 @@ describe('CurrencyConverter', () => {
       expect(noEurRate.getUnratedCurrencies([Currency.INR, Currency.USD, 'EUR'])).toEqual(['EUR']);
     });
   });
+
+  describe('with yearly rates', () => {
+    const day = (year: number, month: number, date: number) =>
+      new Date(Date.UTC(year, month - 1, date));
+    // Rates stored in INR; today is 2026, where GBP's live rate is 120.
+    const yearly = (primary: Currency = Currency.INR, live: number | undefined = 120) =>
+      new CurrencyConverter(
+        Currency.INR,
+        new Map(live === undefined ? [] : [[Currency.GBP, live]]),
+        primary,
+        new Map([
+          [Currency.GBP, { '2020': 90, '2022': 100 }],
+          [Currency.USD, { '2020': 75, '2022': 80 }],
+        ]),
+        2026
+      );
+
+    it("converts a dated amount at its year's rate and an undated one at today's", () => {
+      expect(yearly().toBase(10, Currency.GBP, day(2022, 6, 1))).toBe(1000);
+      expect(yearly().toBase(10, Currency.GBP)).toBe(1200);
+      expect(yearly().toBase(10, Currency.GBP, day(2026, 3, 1))).toBe(1200);
+    });
+
+    it('estimates a missing year between stored years and today', () => {
+      expect(yearly().toBase(10, Currency.GBP, day(2021, 1, 1))).toBe(950);
+      expect(yearly().toBase(10, Currency.GBP, day(2024, 1, 1))).toBe(1100);
+      expect(yearly().toBase(10, Currency.GBP, day(2012, 1, 1))).toBe(900);
+    });
+
+    it('takes the year of the UTC calendar day, at either edge of a year', () => {
+      expect(yearly().toBase(10, Currency.GBP, day(2020, 12, 31))).toBe(900);
+      expect(yearly().toBase(10, Currency.GBP, day(2021, 1, 1))).toBe(950);
+    });
+
+    it("lets today's live rate win over a stored current or future year", () => {
+      const stored = new CurrencyConverter(
+        Currency.INR,
+        new Map([[Currency.GBP, 120]]),
+        Currency.INR,
+        new Map([[Currency.GBP, { '2026': 1, '2027': 1 }]]),
+        2026
+      );
+
+      expect(stored.toBase(10, Currency.GBP, day(2026, 6, 1))).toBe(1200);
+      expect(stored.toBase(10, Currency.GBP, day(2027, 6, 1))).toBe(1200);
+    });
+
+    it('uses the latest stored year for today when there is no live rate', () => {
+      expect(yearly().toBase(10, Currency.USD)).toBe(800);
+      expect(yearly().hasRate(Currency.USD)).toBe(true);
+    });
+
+    it('crosses through the rate currency at the same year for both sides', () => {
+      // 2020: 1 GBP = 90 INR = 1.2 USD.
+      expect(yearly(Currency.USD).toBase(10, Currency.GBP, day(2020, 5, 1))).toBe(12);
+    });
+  });
 });

@@ -21,6 +21,8 @@ export interface CurrencySettingsViewProps {
   /** What every rate is quoted in; fixed once a rate is stored. */
   rateCurrency: Currency;
   currencies: Currency[];
+  /** Per currency, the closed years with no stored average rate. */
+  missingRateYears: Partial<Record<Currency, number[]>>;
   /** The whole configuration as JSON text, which is what the user edits. */
   config: string;
   configIssues: string[];
@@ -38,6 +40,7 @@ export function CurrencySettingsView({
   primaryCurrency,
   rateCurrency,
   currencies,
+  missingRateYears,
   config,
   configIssues,
   isDirty,
@@ -89,7 +92,9 @@ export function CurrencySettingsView({
           many {rateCurrency} one unit is worth. Rates stay in {rateCurrency} whatever the primary
           currency, so the primary currency needs a rate too. A rate can also be{' '}
           <code>{'{ "rate": 88.42, "script": "…" }'}</code>, where the script exports{' '}
-          <code>getValue()</code> and is re-run daily.
+          <code>getValue()</code> and is re-run daily. Add each closed year&apos;s average rate as{' '}
+          <code>{'"byYear": { "2023": 102.68 }'}</code>: what you paid converts at the rate of its
+          year, what you hold at today&apos;s.
         </Typography>
 
         <TextField
@@ -137,6 +142,25 @@ export function CurrencySettingsView({
           them). Only today&apos;s rate is kept.
         </Typography>
 
+        {Object.keys(missingRateYears).length > 0 && (
+          <Alert severity="info">
+            <AlertTitle>Yearly rates missing</AlertTitle>
+            <Typography variant="body2">
+              These years use an estimate between the nearest known years (today&apos;s rate counts
+              as this year&apos;s). Add them under <code>byYear</code>, or ask Claude to fill them.
+            </Typography>
+            <Stack component="ul" sx={{ pl: 2, m: 0, mt: 1 }} spacing={0.5}>
+              {Object.entries(missingRateYears).map(([currency, years]) => (
+                <li key={currency}>
+                  <Typography variant="body2">
+                    {currency}: {yearRanges(years ?? [])}
+                  </Typography>
+                </li>
+              ))}
+            </Stack>
+          </Alert>
+        )}
+
         <Alert severity="info" variant="outlined">
           A currency with no rate contributes zero to every total, and the pages that aggregate say
           so — it is never guessed at 1:1.
@@ -144,4 +168,17 @@ export function CurrencySettingsView({
       </Stack>
     </Paper>
   );
+}
+
+/** [2016, 2017, 2018, 2021] reads "2016–2018, 2021". */
+function yearRanges(years: number[]): string {
+  const runs: number[][] = [];
+  for (const year of years) {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1] === year - 1) run.push(year);
+    else runs.push([year]);
+  }
+  return runs
+    .map(run => (run.length > 1 ? `${run[0]}–${run[run.length - 1]}` : `${run[0]}`))
+    .join(', ');
 }

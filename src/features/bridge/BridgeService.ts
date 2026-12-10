@@ -16,6 +16,7 @@ import {
   GoalService,
 } from '@/features/wealth';
 import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
+import { parseYearlyRates } from '@/shared/CurrencyConfig';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
 import { DashboardService } from '@/features/dashboard';
@@ -39,10 +40,11 @@ export type RecordKind =
   | 'payment'
   | 'goal'
   | 'plan'
-  | 'targetAllocation';
+  | 'targetAllocation'
+  | 'currencyRates';
 
-/** Kinds stored one row per record; the target allocation is a field of the settings singleton. */
-type RowKind = Exclude<RecordKind, 'targetAllocation'>;
+/** Kinds written field by field; the other two are written whole by their own methods. */
+type RowKind = Exclude<RecordKind, 'targetAllocation' | 'currencyRates'>;
 
 export interface Operation {
   op: 'create' | 'update' | 'delete';
@@ -196,6 +198,8 @@ const KINDS: Record<RecordKind, KindSpec> = {
   },
   // Written by `setTargetAllocation`, not field by field.
   targetAllocation: { table: 'settings', dateField: '', fields: {}, validate: () => [] },
+  // Written by `setYearlyRates`; only the closed years' averages, never a live rate or script.
+  currencyRates: { table: 'currencyRates', dateField: '', fields: {}, validate: () => [] },
 };
 
 const PARENTS: [field: string, table: string][] = [
@@ -326,12 +330,27 @@ export class BridgeService {
 
   public async overview(): Promise<Record<string, unknown>> {
     const { converter } = await this.currencyService.getCurrencyState();
-    const { metrics, categories, upcoming, overdueLoans, drift, goals, spendingThisMonth } =
-      await this.dashboardService.getDashboard(converter);
+    const missingRateYears = await this.currencyService.getMissingRateYears(
+      await this.dashboardService.getFirstUseYears()
+    );
+    const {
+      metrics,
+      categories,
+      upcoming,
+      overdueLoans,
+      drift,
+      goals,
+      spendingThisMonth,
+      rateGaps,
+    } = await this.dashboardService.getDashboard(converter);
     const plan = await this.planService.current();
     return {
       plan: plan && { text: plan.text, savedAt: plan.createdAt, note: plan.note },
       baseCurrency: metrics.currency,
+      // Every stored rate, today's or a year's, is units of this per one unit of its currency.
+      rateCurrency: converter.getRateCurrency(),
+      missingRateYears,
+      rateGaps,
       metrics,
       categories,
       upcoming,
@@ -444,6 +463,7 @@ export class BridgeService {
     }
 
     if (kind === 'targetAllocation') return this.setTargetAllocation(op, data);
+    if (kind === 'currencyRates') return this.setYearlyRates(op, data);
 
     // Single rows from here on: a batch of hundreds must not read every table each time.
     const current = (await readRow(spec.table, id)) as Row | undefined;
@@ -530,6 +550,29 @@ export class BridgeService {
     const issues = validateTargetAllocation(targets as ICategoryTarget[]);
     if (issues.length === 0) await this.allocationService.saveTargetAllocation(targets);
     return issues;
+  }
+
+  /** Closed years' averages for one currency, merged over the stored ones. */
+  private async setYearlyRates(op: Operation['op'], data: Row): Promise<ValidationIssue[]> {
+    const { code, byYear, ...others } = data;
+    if (op !== 'update' || typeof code !== 'string' || Object.keys(others).length > 0) {
+      const message = 'Only update with data.code and data.byYear, such as {"2023": 102.68}';
+      return [{ field: 'byYear', message }];
+    }
+    const { converter, currencies } = await this.currencyService.getCurrencyState();
+    const currency = code.toUpperCase();
+    if (currency === converter.getRateCurrency() || !currencies.includes(currency)) {
+      const message = `${currency} is not a configured currency other than the rate currency`;
+      return [{ field: 'code', message }];
+    }
+    const issues: string[] = [];
+    const years = parseYearlyRates(currency, byYear, new Date().getUTCFullYear(), issues);
+    if (!years) {
+      if (issues.length === 0) issues.push('Give at least one year');
+      return issues.map(message => ({ field: 'byYear', message }));
+    }
+    await this.currencyService.setYearlyRates(currency, years);
+    return [];
   }
 
   private async create(

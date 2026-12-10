@@ -7,6 +7,7 @@ import { CurrencyConfig } from '@/shared/CurrencyConfig';
 import { CurrencyRate, liveRateScript } from '@/shared/CurrencyRate';
 import { ISettings, normaliseCurrencies, primaryCurrency } from '@/shared/Settings';
 import { Logger } from '@/shared/Logger';
+import { missingYears } from '@/shared/YearlyRate';
 import { executeValueScript, recentlyFailed } from './ScriptExecutor';
 import { AutoSyncService } from './sync/AutoSyncService';
 
@@ -68,6 +69,7 @@ export class CurrencyService {
             code,
             perUnitInBase: rate?.manualPerUnitInBase,
             script: rate?.script ?? liveRateScript(code, settings.baseCurrency),
+            byYear: rate?.byYear,
           };
         }),
     });
@@ -113,6 +115,7 @@ export class CurrencyService {
           scriptPerUnitInBase:
             rate.script === previous?.script ? previous?.scriptPerUnitInBase : undefined,
           scriptUpdatedAt: rate.script === previous?.script ? previous?.scriptUpdatedAt : undefined,
+          byYear: rate.byYear,
         });
       }
 
@@ -137,6 +140,68 @@ export class CurrencyService {
     });
   }
 
+  /** Adds or replaces closed years' average rates for one currency, keeping the rest of its row. */
+  public async setYearlyRates(code: Currency, byYear: Record<string, number>): Promise<void> {
+    await withTransaction(async () => {
+      const previous = await this.currencyRateRepository.getByCode(code);
+      await this.currencyRateRepository.save({
+        manualPerUnitInBase: undefined,
+        manualUpdatedAt: undefined,
+        script: undefined,
+        scriptPerUnitInBase: undefined,
+        scriptUpdatedAt: undefined,
+        ...previous,
+        code,
+        byYear: { ...previous?.byYear, ...byYear },
+      });
+    });
+  }
+
+  /**
+   * Per configured currency other than the rate currency, the closed years with no stored average:
+   * the last ten, reaching back to `firstUsedYears` (its oldest record, which the features know).
+   * Those years' figures lean on an estimate.
+   */
+  public async getMissingRateYears(
+    firstUsedYears: Partial<Record<Currency, number>>
+  ): Promise<Partial<Record<Currency, number[]>>> {
+    const settings = await this.settingsRepository.get();
+    const rates = await this.getRates();
+    const currentYear = new Date().getUTCFullYear();
+    const missing: Partial<Record<Currency, number[]>> = {};
+    for (const code of this.currenciesOf(settings)) {
+      if (code === settings.baseCurrency) continue;
+      const byYear = rates.find(rate => rate.code === code)?.byYear;
+      const years = missingYears(byYear, firstUsedYears[code], currentYear);
+      if (years.length > 0) missing[code] = years;
+    }
+    return missing;
+  }
+
+  /**
+   * The gaps that move today's figures, for currencies in use (`firstUsedYears`) that have some
+   * rate: last year's average missing, or no rate for today (figures then use the latest stored
+   * year). A currency with no rate at all is left to the unrated-currency warning.
+   */
+  public async getRecentRateGaps(
+    firstUsedYears: Partial<Record<Currency, number>>
+  ): Promise<{ year: number; lastYear: Currency[]; today: Currency[] }> {
+    const settings = await this.settingsRepository.get();
+    const rates = await this.getRates();
+    const year = new Date().getUTCFullYear() - 1;
+    const gaps = { year, lastYear: [] as Currency[], today: [] as Currency[] };
+    for (const [code, firstYear] of Object.entries(firstUsedYears)) {
+      const rate = rates.find(candidate => candidate.code === code);
+      const today = rate?.getPerUnitInBase();
+      const hasYears = Object.keys(rate?.byYear ?? {}).length > 0;
+      if (code === settings.baseCurrency || (today === undefined && !hasYears)) continue;
+      if (firstYear! <= year && rate?.byYear?.[String(year)] === undefined)
+        gaps.lastYear.push(code);
+      if (today === undefined) gaps.today.push(code);
+    }
+    return gaps;
+  }
+
   public async getRates(): Promise<CurrencyRate[]> {
     const rates = await this.currencyRateRepository.getAll();
     return rates.map(rate => new CurrencyRate(rate));
@@ -152,12 +217,19 @@ export class CurrencyService {
 
   private buildConverter(settings: ISettings, rates: CurrencyRate[]): CurrencyConverter {
     const perUnitInBase = new Map<Currency, number>();
+    const byYear = new Map<Currency, Record<string, number>>();
     for (const rate of rates) {
       if (rate.code === settings.baseCurrency) continue;
       const value = rate.getPerUnitInBase();
       if (value !== undefined) perUnitInBase.set(rate.code, value);
+      if (rate.byYear) byYear.set(rate.code, rate.byYear);
     }
-    return new CurrencyConverter(settings.baseCurrency, perUnitInBase, primaryCurrency(settings));
+    return new CurrencyConverter(
+      settings.baseCurrency,
+      perUnitInBase,
+      primaryCurrency(settings),
+      byYear
+    );
   }
 
   /** Runs any rate script that has gone stale. Never throws. */

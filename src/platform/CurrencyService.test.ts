@@ -154,3 +154,93 @@ describe('changing the primary currency', () => {
     expect(currencies.slice(0, 2)).toEqual(['GBP', 'INR']);
   });
 });
+
+describe('yearly rates', () => {
+  const year = new Date().getUTCFullYear();
+  const day = (y: number) => new Date(Date.UTC(y, 5, 1));
+
+  it('are saved from the editor, kept by live rates and used for dated amounts', async () => {
+    await db.currencyRates.clear();
+    await new SettingsRepository().patch({ baseCurrency: 'INR', displayCurrency: undefined });
+    const service = new CurrencyService();
+    const byYear = { [String(year - 2)]: 100 };
+
+    await service.saveConfig({
+      currencies: ['INR', 'GBP'],
+      rates: [{ code: 'GBP', perUnitInBase: 120, byYear }],
+    });
+    const fetch = vi
+      .spyOn(window, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ rates: { INR: 120 } })));
+    await service.useLiveRates();
+    fetch.mockRestore();
+
+    expect((await db.currencyRates.where('code').equals('GBP').first())?.byYear).toEqual(byYear);
+    const { converter } = await service.getCurrencyState();
+    expect(converter.toBase(1, 'GBP', day(year - 2))).toBe(100);
+    expect(converter.toBase(1, 'GBP')).toBe(120);
+  });
+
+  it('list the missing closed years, back to the oldest record in each currency', async () => {
+    await db.currencyRates.clear();
+    await new SettingsRepository().patch({
+      baseCurrency: 'INR',
+      displayCurrency: undefined,
+      currencies: ['INR', 'GBP', 'USD', 'EUR'],
+    });
+    await db.currencyRates.add({
+      code: 'GBP',
+      manualPerUnitInBase: 120,
+      manualUpdatedAt: new Date(),
+      script: undefined,
+      scriptPerUnitInBase: undefined,
+      scriptUpdatedAt: undefined,
+      byYear: { [String(year - 3)]: 100 },
+    });
+
+    const missing = await new CurrencyService().getMissingRateYears({
+      GBP: year - 15,
+      USD: year - 12,
+    });
+
+    expect(Object.keys(missing).sort()).toEqual(['EUR', 'GBP', 'USD']);
+    expect(missing.GBP?.[0]).toBe(year - 15);
+    expect(missing.GBP).not.toContain(year - 3);
+    expect(missing.USD?.[0]).toBe(year - 12);
+    expect(missing.EUR).toEqual(Array.from({ length: 10 }, (_, i) => year - 10 + i));
+  });
+});
+
+describe('recent rate gaps', () => {
+  it('name the currencies in use missing last year or today', async () => {
+    const year = new Date().getUTCFullYear();
+    const row = {
+      manualPerUnitInBase: 120,
+      manualUpdatedAt: new Date(),
+      script: undefined,
+      scriptPerUnitInBase: undefined,
+      scriptUpdatedAt: undefined,
+    };
+    await db.currencyRates.clear();
+    await new SettingsRepository().patch({ baseCurrency: 'INR', displayCurrency: undefined });
+    await db.currencyRates.bulkAdd([
+      { ...row, code: 'GBP', byYear: { [String(year - 1)]: 110 } },
+      { ...row, code: 'USD', byYear: { [String(year - 2)]: 80 } },
+      { ...row, code: 'EUR', manualPerUnitInBase: undefined, byYear: { [String(year - 1)]: 90 } },
+      { ...row, code: 'AED' },
+    ]);
+
+    const gaps = await new CurrencyService().getRecentRateGaps({
+      INR: year - 5,
+      GBP: year - 5,
+      USD: year - 5,
+      EUR: year - 5,
+      // First used this year: last year's rate does not matter.
+      AED: year,
+      // In use but no rate at all: the unrated warning covers it.
+      JPY: year - 5,
+    });
+
+    expect(gaps).toEqual({ year: year - 1, lastYear: ['USD'], today: ['EUR'] });
+  });
+});

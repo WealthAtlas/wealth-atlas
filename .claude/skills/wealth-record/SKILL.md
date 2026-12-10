@@ -21,6 +21,14 @@ Uses the `wealth-atlas` MCP tools.
 The target allocation: `update` kind `targetAllocation` with the whole `targets` list (read it with
 `list_records` first). Always preview and ask; never propose shares the user did not give as theirs.
 
+Yearly exchange rates: `update` kind `currencyRates` with `code` and `byYear` (closed years only,
+each the year's average, in units of `get_overview`'s `rateCurrency` per one unit of `code`).
+`get_overview`'s `missingRateYears` lists the gaps. For a currency the ECB covers (about 30), fetch
+`https://api.frankfurter.dev/v1/2023-01-01..2023-12-31?base=GBP&symbols=INR` (base = the currency,
+symbols = the rate currency), drop the first row when it falls in the previous year, and average
+the rest. For any other currency use another source and name it. Preview, show the numbers and
+their source, then apply.
+
 Ask for a missing amount, date or currency; never invent one. Asset value scripts cannot be read or
 changed from here.
 

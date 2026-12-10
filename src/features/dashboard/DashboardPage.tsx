@@ -75,6 +75,32 @@ function Figure({ label, value, color }: { label: string; value: ReactNode; colo
 /** Rates older than this make every converted total suspect. */
 const STALE_RATE_DAYS = 7;
 
+/** Missing yearly or today's rates move headline figures onto an estimate, so ask for them. */
+function RateGapsAlert({
+  gaps,
+  onOpen,
+}: {
+  gaps: Dashboard['rateGaps'];
+  onOpen: (path: string) => void;
+}) {
+  if (gaps.lastYear.length === 0 && gaps.today.length === 0) return null;
+  return (
+    <Alert severity="info" sx={{ mb: 3 }}>
+      {gaps.lastYear.length > 0 && (
+        <>
+          No {gaps.year} average rate for {gaps.lastYear.join(', ')}: that year is estimated.{' '}
+        </>
+      )}
+      {gaps.today.length > 0 && (
+        <>No rate for today for {gaps.today.join(', ')}: the latest yearly average stands in. </>
+      )}
+      <Link component="button" onClick={() => onOpen('/settings/currency')}>
+        Add rates
+      </Link>
+    </Alert>
+  );
+}
+
 function RatesAsOf({ date, onOpen }: { date: Date; onOpen: (path: string) => void }) {
   const stale = daysBetween(date, new Date()) > STALE_RATE_DAYS;
   const when = UIUtils.formatDate(date);
@@ -154,6 +180,8 @@ export function DashboardPage({
   return (
     <PageShell title="Dashboard" actions={header}>
       <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Holdings and loans" />
+
+      <RateGapsAlert gaps={dashboard.rateGaps} onOpen={onOpen} />
 
       {dashboard.overdueLoans.length > 0 && (
         <Alert severity="warning" sx={{ mb: 3 }}>

@@ -15,18 +15,19 @@ import { CurrencyRate } from './CurrencyRate';
  *     "currencies": ["INR", "USD", "GBP"],
  *     "rates": {
  *       "USD": 88.42,
- *       "GBP": { "rate": 112.5, "script": "export async function getValue() {…}" }
+ *       "GBP": { "rate": 112.5, "byYear": { "2023": 102.68 }, "script": "export async function getValue() {…}" }
  *     }
  *   }
  *
  * A rate is how many units of the BASE currency one unit of the keyed currency
- * is worth. The long form exists so a rate script survives a round trip through
- * the editor; the short form is what most entries look like.
+ * is worth. The long form carries a rate script and the closed years' average rates
+ * (`byYear`) through a round trip of the editor; the short form is what most entries look like.
  */
 export interface CurrencyConfigRate {
   code: Currency;
   perUnitInBase: number | undefined;
-  script: string | undefined;
+  script?: string;
+  byYear?: Record<string, number>;
 }
 
 export interface CurrencyConfig {
@@ -47,7 +48,10 @@ export function serializeCurrencyConfig(
   rates: CurrencyRate[],
   baseCurrency: Currency
 ): string {
-  const rateEntries: Record<string, number | { rate?: number; script?: string }> = {};
+  const rateEntries: Record<
+    string,
+    number | { rate?: number; byYear?: Record<string, number>; script?: string }
+  > = {};
 
   for (const code of currencies) {
     if (code === baseCurrency) continue;
@@ -55,9 +59,9 @@ export function serializeCurrencyConfig(
     if (!rate) continue;
 
     const value = rate.getPerUnitInBase();
-    if (rate.script) {
-      rateEntries[code] =
-        value !== undefined ? { rate: value, script: rate.script } : { script: rate.script };
+    const byYear = rate.byYear && Object.keys(rate.byYear).length > 0 ? rate.byYear : undefined;
+    if (rate.script || byYear) {
+      rateEntries[code] = { rate: value, byYear, script: rate.script };
     } else if (value !== undefined) {
       rateEntries[code] = value;
     }
@@ -68,7 +72,8 @@ export function serializeCurrencyConfig(
 
 export function parseCurrencyConfig(
   text: string,
-  baseCurrency: Currency
+  baseCurrency: Currency,
+  currentYear: number = new Date().getUTCFullYear()
 ): CurrencyConfigParseResult {
   let parsed: unknown;
   try {
@@ -93,7 +98,7 @@ export function parseCurrencyConfig(
   }
 
   const currencies = parseCurrencies(document.currencies, baseCurrency, issues);
-  const rates = parseRates(document.rates, currencies, baseCurrency, issues);
+  const rates = parseRates(document.rates, currencies, baseCurrency, currentYear, issues);
 
   if (issues.length > 0) return { issues };
   return { config: { currencies, rates }, issues };
@@ -127,6 +132,7 @@ function parseRates(
   value: unknown,
   currencies: Currency[],
   baseCurrency: Currency,
+  currentYear: number,
   issues: string[]
 ): CurrencyConfigRate[] {
   if (value === undefined) return [];
@@ -153,7 +159,7 @@ function parseRates(
       continue;
     }
 
-    const parsedRate = parseRateValue(code, rawRate, issues);
+    const parsedRate = parseRateValue(code, rawRate, currentYear, issues);
     if (parsedRate) rates.push(parsedRate);
   }
 
@@ -163,6 +169,7 @@ function parseRates(
 function parseRateValue(
   code: Currency,
   value: unknown,
+  currentYear: number,
   issues: string[]
 ): CurrencyConfigRate | undefined {
   if (typeof value === 'number') {
@@ -170,7 +177,7 @@ function parseRateValue(
       issues.push(`${code}: the rate must be a number greater than 0.`);
       return undefined;
     }
-    return { code, perUnitInBase: value, script: undefined };
+    return { code, perUnitInBase: value };
   }
 
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
@@ -186,7 +193,9 @@ function parseRateValue(
       issues.push(`${code}: "script" must be a string.`);
       return undefined;
     }
-    if (rate === undefined && (script === undefined || script.trim() === '')) {
+    const byYear = parseYearlyRates(code, entry.byYear, currentYear, issues);
+    if (byYear === null) return undefined;
+    if (rate === undefined && (script === undefined || script.trim() === '') && !byYear) {
       issues.push(`${code}: give a rate, a script, or remove the entry.`);
       return undefined;
     }
@@ -195,11 +204,37 @@ function parseRateValue(
       code,
       perUnitInBase: rate as number | undefined,
       script: script && script.trim() !== '' ? script : undefined,
+      byYear,
     };
   }
 
   issues.push(`${code}: expected a number, or an object with "rate" and/or "script".`);
   return undefined;
+}
+
+/** The closed years' average rates; null once an issue is reported, undefined when absent or empty. */
+export function parseYearlyRates(
+  code: Currency,
+  value: unknown,
+  currentYear: number,
+  issues: string[]
+): Record<string, number> | undefined | null {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    issues.push(`${code}: "byYear" must map each year to its average rate.`);
+    return null;
+  }
+  const before = issues.length;
+  for (const [year, rate] of Object.entries(value as Record<string, unknown>)) {
+    if (!/^\d{4}$/.test(year)) issues.push(`${code}: "${year}" is not a year.`);
+    else if (typeof rate !== 'number' || !isUsableRate(rate)) {
+      issues.push(`${code} ${year}: the rate must be a number greater than 0.`);
+    } else if (Number(year) >= currentYear) {
+      issues.push(`${code} ${year}: only closed years are stored; today's rate covers this one.`);
+    }
+  }
+  if (issues.length > before) return null;
+  return Object.keys(value).length > 0 ? (value as Record<string, number>) : undefined;
 }
 
 function isUsableRate(value: number): boolean {

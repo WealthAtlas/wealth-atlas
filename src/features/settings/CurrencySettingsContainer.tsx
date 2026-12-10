@@ -7,12 +7,15 @@ import { CurrencyService } from '@/platform/CurrencyService';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { useSavedDraft } from '@/ui/useSavedDraft';
+import { useLoaded } from '@/ui/useLoaded';
+import { DashboardService } from '@/features/dashboard';
 
 export function CurrencySettingsContainer() {
   const { baseCurrency, converter, currencies, reload } = useCurrency();
   const rateCurrency = converter.getRateCurrency();
   const { notify } = useNotification();
   const currencyService = useMemo(() => new CurrencyService(), []);
+  const dashboardService = useMemo(() => new DashboardService(), []);
 
   // Rebuilt from the currency context, which reloads after a save or a sync
   // pull; the editor adopts it only while it holds no unsaved edits.
@@ -26,6 +29,18 @@ export function CurrencySettingsContainer() {
     'currency settings'
   );
   const [isSaving, setIsSaving] = useState(false);
+  // A pull or a bridge write reloads it on its own; a save here reloads it with the context.
+  const [missingRateYears, reloadMissingRateYears] = useLoaded(
+    useCallback(
+      async () => currencyService.getMissingRateYears(await dashboardService.getFirstUseYears()),
+      [currencyService, dashboardService]
+    ),
+    {},
+    'missing yearly rates'
+  );
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reload(), reloadMissingRateYears()]);
+  }, [reload, reloadMissingRateYears]);
 
   // Parsed on every keystroke so problems are visible before saving, rather
   // than only after the user commits.
@@ -37,7 +52,7 @@ export function CurrencySettingsContainer() {
     setIsSaving(true);
     try {
       await currencyService.saveConfig(parsed.config);
-      await reload();
+      await reloadAll();
       notify('Currencies and rates saved', 'success');
     } catch (error) {
       Logger.error('Failed to save currency settings:', error);
@@ -45,13 +60,13 @@ export function CurrencySettingsContainer() {
     } finally {
       setIsSaving(false);
     }
-  }, [parsed.config, currencyService, reload, notify]);
+  }, [parsed.config, currencyService, reloadAll, notify]);
 
   const handleUseLiveRates = useCallback(async () => {
     setIsSaving(true);
     try {
       const failed = await currencyService.useLiveRates();
-      await reload();
+      await reloadAll();
       if (failed.length === 0) notify('Rates now refresh daily from the ECB', 'success');
       else
         notify(
@@ -64,14 +79,14 @@ export function CurrencySettingsContainer() {
     } finally {
       setIsSaving(false);
     }
-  }, [currencyService, reload, notify]);
+  }, [currencyService, reloadAll, notify]);
 
   const handlePrimaryCurrencyChange = useCallback(
     async (currency: Currency) => {
       setIsSaving(true);
       try {
         await currencyService.setPrimaryCurrency(currency);
-        await reload();
+        await reloadAll();
       } catch (error) {
         Logger.error('Failed to change primary currency:', error);
         notify('Could not change the primary currency', 'error');
@@ -79,7 +94,7 @@ export function CurrencySettingsContainer() {
         setIsSaving(false);
       }
     },
-    [currencyService, reload, notify]
+    [currencyService, reloadAll, notify]
   );
 
   return (
@@ -87,6 +102,7 @@ export function CurrencySettingsContainer() {
       primaryCurrency={baseCurrency}
       rateCurrency={rateCurrency}
       currencies={currencies}
+      missingRateYears={missingRateYears}
       config={draft}
       configIssues={isDirty ? parsed.issues : []}
       isDirty={isDirty}

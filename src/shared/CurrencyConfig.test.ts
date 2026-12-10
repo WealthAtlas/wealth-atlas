@@ -143,6 +143,44 @@ describe('parseCurrencyConfig', () => {
     expect(parse('42').issues).toEqual(['Expected a JSON object with "currencies" and "rates".']);
   });
 
+  it('reads yearly rates in the long form, with or without a rate for today', () => {
+    const { config, issues } = parseCurrencyConfig(
+      '{"currencies":["INR","GBP","USD"],"rates":{"GBP":{"rate":112,"byYear":{"2023":102.68}},"USD":{"byYear":{"2024":83.7}}}}',
+      Currency.INR,
+      2026
+    );
+
+    expect(issues).toEqual([]);
+    expect(config?.rates).toEqual([
+      { code: 'GBP', perUnitInBase: 112, byYear: { '2023': 102.68 } },
+      { code: 'USD', perUnitInBase: undefined, byYear: { '2024': 83.7 } },
+    ]);
+  });
+
+  it.each([
+    ['a year that is not four digits', '{"23":100}', 'GBP: "23" is not a year.'],
+    [
+      'a rate that is not positive',
+      '{"2023":0}',
+      'GBP 2023: the rate must be a number greater than 0.',
+    ],
+    [
+      'the current year',
+      '{"2026":100}',
+      "GBP 2026: only closed years are stored; today's rate covers this one.",
+    ],
+    ['a list', '[100]', 'GBP: "byYear" must map each year to its average rate.'],
+  ])('rejects yearly rates with %s', (_, byYear, issue) => {
+    const { config, issues } = parseCurrencyConfig(
+      `{"currencies":["INR","GBP"],"rates":{"GBP":{"rate":112,"byYear":${byYear}}}}`,
+      Currency.INR,
+      2026
+    );
+
+    expect(config).toBeUndefined();
+    expect(issues).toEqual([issue]);
+  });
+
   it('asks for the currency list when it is missing', () => {
     const { issues } = parse('{"rates":{}}');
 
@@ -184,6 +222,16 @@ describe('serializeCurrencyConfig', () => {
     });
   });
 
+  it('writes yearly rates in the long form', () => {
+    const text = serializeCurrencyConfig(
+      [Currency.INR, Currency.GBP],
+      [rate({ code: Currency.GBP, manualPerUnitInBase: 112, byYear: { '2023': 102.68 } })],
+      Currency.INR
+    );
+
+    expect(JSON.parse(text).rates.GBP).toEqual({ rate: 112, byYear: { '2023': 102.68 } });
+  });
+
   it('omits the base currency and any currency with no rate', () => {
     const text = serializeCurrencyConfig(
       [Currency.INR, Currency.USD, Currency.GBP],
@@ -205,6 +253,7 @@ describe('serializeCurrencyConfig', () => {
         script: 'export async function getValue(){return 112}',
         scriptPerUnitInBase: 112,
         scriptUpdatedAt: new Date(),
+        byYear: { '2022': 99, '2023': 102.68 },
       }),
     ];
 
@@ -217,7 +266,12 @@ describe('serializeCurrencyConfig', () => {
     expect(config?.currencies).toEqual(currencies);
     expect(config?.rates).toEqual([
       { code: 'USD', perUnitInBase: 88.42, script: undefined },
-      { code: 'GBP', perUnitInBase: 112, script: 'export async function getValue(){return 112}' },
+      {
+        code: 'GBP',
+        perUnitInBase: 112,
+        script: 'export async function getValue(){return 112}',
+        byYear: { '2022': 99, '2023': 102.68 },
+      },
     ]);
   });
 });
