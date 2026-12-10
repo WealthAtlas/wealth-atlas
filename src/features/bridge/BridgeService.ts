@@ -519,7 +519,8 @@ export class BridgeService {
           if (amount === null) delete merged[year];
           else merged[year] = amount;
         }
-        values[field] = merged;
+        // Empty is stored as absent, as the app's own save does: no change to push.
+        values[field] = Object.keys(merged).length > 0 ? merged : undefined;
       } else if (type === 'day') {
         const day = typeof value === 'string' ? parseIsoDay(value) : undefined;
         if (!day) issues.push({ field, message: `"${String(value)}" is not a YYYY-MM-DD date` });

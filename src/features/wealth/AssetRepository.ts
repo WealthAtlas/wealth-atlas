@@ -31,8 +31,11 @@ export class AssetRepository {
     await db.assets.update(id, { scriptValue, scriptValueUpdatedAt: updatedAt });
   }
 
-  /** One column, so an edit made meanwhile on another field is kept. */
-  async updateYearEndValues(id: number, yearEndValues: Record<string, number>): Promise<void> {
+  /** One column, so an edit made meanwhile on another field is kept; the map is written whole. */
+  async updateYearEndValues(
+    id: number,
+    yearEndValues: Record<string, number> | undefined
+  ): Promise<void> {
     await db.assets.update(id, { yearEndValues });
   }
 

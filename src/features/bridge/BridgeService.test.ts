@@ -447,7 +447,24 @@ describe('asset year-end values', () => {
 
   it('removes a year set to null', async () => {
     await bridge.apply([update({ '2023': null })]);
-    expect((await db.assets.get(1))?.yearEndValues).toEqual({});
+    expect((await db.assets.get(1))?.yearEndValues).toBeUndefined();
+  });
+
+  it('marks a removed year for sync, and an empty save over nothing as no change', async () => {
+    const { AutoSyncService } = await import('@/platform/sync/AutoSyncService');
+    AutoSyncService.startListening();
+    stored.set('sync.keyId', 'k');
+
+    await bridge.apply([update({ '2024': 1000 })]);
+    stored.delete('sync.pendingChangeSince');
+    // One of two years: Dexie reports it as the path "yearEndValues.2024".
+    await bridge.apply([update({ '2024': null })]);
+    expect(getPendingChangeSince()).toBeDefined();
+
+    await bridge.apply([update({ '2023': null })]);
+    stored.delete('sync.pendingChangeSince');
+    await bridge.apply([update({ '2022': null })]);
+    expect(getPendingChangeSince()).toBeUndefined();
   });
 
   it('refuses the current year', async () => {

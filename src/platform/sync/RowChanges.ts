@@ -30,5 +30,11 @@ export function isNoOpUpdate(
   existing: StoredRow | undefined
 ): boolean {
   if (!existing) return false;
-  return Object.keys(modifications).every(key => sameValue(modifications[key], existing[key]));
+  // Dexie's `updating` hook diffs into plain objects: removing a year from a map arrives as
+  // `{ "yearEndValues.2024": undefined }`, a path, not a top-level field.
+  const at = (key: string) =>
+    key
+      .split('.')
+      .reduce<unknown>((value, part) => (value as StoredRow | undefined)?.[part], existing);
+  return Object.keys(modifications).every(key => sameValue(modifications[key], at(key)));
 }

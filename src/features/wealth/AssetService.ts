@@ -145,7 +145,9 @@ export class AssetService {
     if (!stored) throw new Error(`Asset ${id} no longer exists`);
     const issue = issueFor(validateAsset({ ...stored, yearEndValues }), 'yearEndValues');
     if (issue) throw new Error(issue);
-    await this.assetRepository.updateYearEndValues(id, yearEndValues);
+    // Empty is stored as absent, so clearing nothing over nothing is no change to push.
+    const values = Object.keys(yearEndValues).length > 0 ? yearEndValues : undefined;
+    await this.assetRepository.updateYearEndValues(id, values);
   }
 
   public async deleteAsset(id: number): Promise<void> {
