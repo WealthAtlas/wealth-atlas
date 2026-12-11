@@ -86,11 +86,22 @@ describe('Loan cost of borrowing', () => {
     expect(loan.getOutstandingAmount()).toBe(11000);
   });
 
-  it('expresses total interest as a share of principal, not annualised', () => {
-    const loan = new Loan({ ...BASE, payments: [], emis: [emi()] });
+  it('reports the rate the loan charges, however short its term', () => {
+    // The standard EMI for 100,000 at 12% a year effective over 12 months.
+    const loan = new Loan({
+      ...BASE,
+      principalAmount: 100000,
+      payments: [],
+      emis: [
+        emi({
+          amount: 8856.21,
+          startDate: new Date('2020-02-01'),
+          endDate: new Date('2021-01-01'),
+        }),
+      ],
+    });
 
-    // 2000 interest on a 10000 principal, over the whole life of the loan.
-    expect(loan.getOverallInterestRate()).toBeCloseTo(20, 6);
+    expect(loan.getIRR()).toBeCloseTo(12, 0);
   });
 
   it('returns zero IRR when the schedule repays exactly the principal', () => {
@@ -100,7 +111,6 @@ describe('Loan cost of borrowing', () => {
       emis: [emi({ amount: 833.33, endDate: new Date('2020-12-01') })],
     });
     // 12 * 833.33 ~= 10000, so there's effectively no interest.
-    expect(loan.getOverallInterestRate()).toBeCloseTo(0, 0);
     expect(loan.getIRR()).toBeCloseTo(0, 0);
   });
 });
@@ -133,10 +143,9 @@ describe('Loan overdue instalments', () => {
     return new Loan({ ...BASE, payments: [], emis: [emi(overrides)] });
   };
 
-  it('counts none for a schedule that has not started, however many are pending', () => {
+  it('counts none for a schedule that has not started', () => {
     const loan = loanWith({ startDate: new Date('2026-04-01'), endDate: new Date('2027-03-01') });
 
-    expect(loan.getPendingPaymentsCount()).toBe(12);
     expect(loan.getOverduePaymentsCount()).toBe(0);
   });
 

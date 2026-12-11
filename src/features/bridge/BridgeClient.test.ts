@@ -47,7 +47,17 @@ async function client(handler: (method: string, params: unknown) => Promise<unkn
 async function relay(token: string) {
   // @ts-expect-error plain JavaScript outside the app
   const { createRelay } = await import('../../../mcp/relay.js');
-  return createRelay({ port: 47615, token, origins: [window.location.origin] });
+  // Any free port: the app's real one is taken whenever a Claude session is open.
+  const server = await createRelay({ port: 0, token, origins: [window.location.origin] });
+  vi.stubGlobal(
+    'WebSocket',
+    class extends RealWebSocket {
+      constructor() {
+        super(`ws://127.0.0.1:${server.port}`);
+      }
+    }
+  );
+  return server;
 }
 
 beforeEach(() => stored.clear());

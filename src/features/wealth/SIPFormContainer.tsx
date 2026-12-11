@@ -1,3 +1,5 @@
+import { AutoSyncService } from '@/platform/sync/AutoSyncService';
+import { Logger } from '@/shared/Logger';
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
 import React, { useMemo } from 'react';
@@ -23,7 +25,7 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
       quantity: sipToEdit?.quantity,
       frequency: sipToEdit?.frequency || Frequency.MONTHLY,
       startDate: sipToEdit?.startDate || new Date(),
-      endDate: sipToEdit?.endDate || new Date(),
+      endDate: sipToEdit ? sipToEdit.endDate : new Date(),
     }),
     [sipToEdit, asset]
   );
@@ -50,6 +52,11 @@ export function SIPFormContainer({ open, asset, sipToEdit, onClose }: SIPFormCon
       } else {
         await assetService.addSIP(sipEntity);
       }
+      // Now, not at the next launch. Suppressed like the startup run: derived rows.
+      // The schedule is saved by now, so a failure must not invite a second save.
+      await AutoSyncService.withoutScheduling(() => assetService.createSIPInvestments()).catch(
+        error => Logger.warn('Could not create the due SIP rows; the next launch will:', error)
+      );
     });
 
   const title = sipToEdit ? 'Edit recurring investment (SIP)' : 'Add recurring investment (SIP)';

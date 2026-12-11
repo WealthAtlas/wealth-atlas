@@ -2,5 +2,6 @@
 export { ExpensesContainer } from './ExpensesContainer';
 export { ExpenseService, computeExpenseBreakdown } from './ExpenseService';
 export { MonthlyExpense } from './MonthlyExpense';
+export type { Expense } from './Expense';
 export { validateExpense } from './Expense';
 export type { IExpense } from './Expense';

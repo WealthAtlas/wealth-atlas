@@ -79,6 +79,17 @@ describe('BackupService', () => {
     expect((await db.expenses.get(1))?.date).toEqual(new Date('2026-06-15'));
   });
 
+  it('marks a restore on a synced device as unsent, so a pull asks before replacing it', async () => {
+    await seed();
+    const file = await BackupService.exportData();
+    stored.set('sync.keyId', 'key');
+
+    await BackupService.importData(file);
+
+    expect(stored.get('sync.pendingChangeSince')).toBeTruthy();
+    stored.clear();
+  });
+
   it('leaves the removed AI settings, keys included, out of the file', async () => {
     await seed();
     const file = await BackupService.exportData();

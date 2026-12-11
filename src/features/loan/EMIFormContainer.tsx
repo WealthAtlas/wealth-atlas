@@ -1,3 +1,5 @@
+import { AutoSyncService } from '@/platform/sync/AutoSyncService';
+import { Logger } from '@/shared/Logger';
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
 import React, { useMemo } from 'react';
@@ -23,7 +25,7 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
       name: emiToEdit?.name || '',
       frequency: emiToEdit?.frequency || Frequency.MONTHLY,
       startDate: emiToEdit?.startDate || new Date(),
-      endDate: emiToEdit?.endDate || new Date(),
+      endDate: emiToEdit ? emiToEdit.endDate : new Date(),
     }),
     [emiToEdit, loan]
   );
@@ -51,6 +53,11 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
       } else {
         await loanService.createEMI(emiEntity);
       }
+      // Now, not at the next launch. Suppressed like the startup run: derived rows.
+      // The schedule is saved by now, so a failure must not invite a second save.
+      await AutoSyncService.withoutScheduling(() => loanService.createEMIPayments()).catch(error =>
+        Logger.warn('Could not create the due EMI rows; the next launch will:', error)
+      );
     });
 
   const title = emiToEdit ? 'Edit EMI' : 'Add EMI';

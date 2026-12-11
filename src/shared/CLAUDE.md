@@ -25,9 +25,10 @@ with local-time constructors passes either way.
 Singleton. Bisection on the future-value gap between −99.99% and a rate that overshoots (×10 up to
 10⁷%), to 1e-9; no clamp. It returns the bracket end whose growth reaches the value, so re-growing
 the flows never lands a fraction short. `0` on no data or when no rate fits (logged).
-`calculateFutureValueOnIRR` treats any cash flow less than a year from the target date as exactly
-one year (`years` in (0,1) → exponent 1). Changing that shifts every historical
-value and IRR in the app, so treat it as behaviour, not a typo to tidy.
+Growth is for the actual length of time. The exception is `wholeFirstYear` (a flow under a year
+from the target date counts as exactly one year), so a market holding under a year old reports its
+plain return instead of an annualised one. `calculateIRR` turns it on by itself for such a holding;
+contractual rates (fixed income, maturity) never use it.
 
 ## Schedules (`AbstractSchedule.ts`) — SIP and EMI
 
@@ -36,7 +37,9 @@ value and IRR in the app, so treat it as behaviour, not a typo to tidy.
 `AssetService.createSIPInvestments` / `LoanService.createEMIPayments` materialise every occurrence
 up to today through `platform/ScheduleProcessor.processSchedules`: rows + the `lastGeneratedDate`
 stamp in **one transaction per schedule**, otherwise a crash regenerates duplicates. Generated rows
-carry `sipId`/`emiId`, which is how editing or deleting a schedule cascades to its rows.
+carry `sipId`/`emiId`, which is how deleting a schedule cascades to its rows. Editing never
+touches them: `planScheduleEdit` applies new terms from the next instalment, as a second schedule.
+A form save runs the conversion at once.
 `getPendingOccurrences(till)` yields the not-yet-generated ones (used for projections with
 `includeFuture`). Stepping rules are under Dates above.
 `validateSchedule` is the check both share.

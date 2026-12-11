@@ -87,6 +87,15 @@ pnpm run build
 echo "☁️  Deploying to AWS..."
 pnpm exec serverless deploy --stage "$STAGE"
 
+# The spend ceiling: the API is public and unauthenticated. serverless.yml
+# cannot set a stage throttle without a usage plan and API key, so it is set here.
+echo "🚦 Limiting the API request rate..."
+API_ID=$(aws apigateway get-rest-apis --region us-east-1 \
+  --query "items[?name=='$STAGE-wealth-atlas-sync'].id" --output text)
+aws apigateway update-stage --region us-east-1 --rest-api-id "$API_ID" --stage-name "$STAGE" \
+  --patch-operations 'op=replace,path=/*/*/throttling/rateLimit,value=5' \
+  'op=replace,path=/*/*/throttling/burstLimit,value=10' >/dev/null
+
 echo
 echo "✅ Deployment completed!"
 echo

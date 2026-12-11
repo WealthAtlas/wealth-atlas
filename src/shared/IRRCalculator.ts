@@ -1,3 +1,4 @@
+import { addUtcYears } from './DateUtils';
 import { Logger } from './Logger';
 
 export interface Transaction {
@@ -18,10 +19,13 @@ export class IRRCalculator {
     transactions,
     value,
     valueUpdatedOn,
+    wholeFirstYear,
   }: {
     transactions: Transaction[];
     value: number;
     valueUpdatedOn: Date;
+    /** By default on for a holding under a year old: its answer is then the plain return. */
+    wholeFirstYear?: boolean;
   }): number {
     if (!transactions.length) return 0.0;
     if (value === 0) return 0.0;
@@ -33,11 +37,13 @@ export class IRRCalculator {
     if (totalPayment === 0) return 0.0;
     if (value - totalPayment === 0) return 0.0;
 
+    const young = wholeFirstYear ?? addUtcYears(transactions[0].date, 1) > valueUpdatedOn;
+
     // Bisection between a near-total loss and a rate high enough to overshoot.
     // The old stepping search stopped after 1000 tries without checking it had
     // converged (it hadn't, once a holding had a sell) and clamped to ±100%.
     const gap = (rate: number) =>
-      this.calculateFutureValueOnIRR(transactions, rate, valueUpdatedOn) - value;
+      this.calculateFutureValueOnIRR(transactions, rate, valueUpdatedOn, young) - value;
     let low = -99.99;
     let high = 100;
     while (Math.sign(gap(high)) === Math.sign(gap(low)) && high < 1e7) high *= 10;
@@ -55,19 +61,21 @@ export class IRRCalculator {
     return gap(high) >= 0 ? high : low;
   }
 
-  public calculateFutureValueOnIRR(payments: Transaction[], irr: number, futureDate: Date): number {
+  /**
+   * `wholeFirstYear` counts any flow under a year away as exactly one year, so a young holding's
+   * rate is not annualised. Never for a contractual rate: a day-old deposit has earned a day.
+   */
+  public calculateFutureValueOnIRR(
+    payments: Transaction[],
+    irr: number,
+    futureDate: Date,
+    wholeFirstYear: boolean = false
+  ): number {
     let futureValue = 0;
     for (const payment of payments) {
-      const years = (payment.date.getTime() - futureDate.getTime()) / (1000 * 60 * 60 * 24 * 365);
-      if (years === 0) {
-        futureValue += payment.amount;
-      } else if (years < 1 && years > 0) {
-        futureValue += payment.amount / Math.pow(1 + irr / 100, 1);
-      } else if (years > -1 && years < 0) {
-        futureValue += payment.amount / Math.pow(1 + irr / 100, -1);
-      } else {
-        futureValue += payment.amount / Math.pow(1 + irr / 100, years);
-      }
+      let years = (payment.date.getTime() - futureDate.getTime()) / (1000 * 60 * 60 * 24 * 365);
+      if (wholeFirstYear && Math.abs(years) < 1) years = Math.sign(years);
+      futureValue += payment.amount / Math.pow(1 + irr / 100, years);
     }
     if (isNaN(futureValue)) return 0.0;
     if (!isFinite(futureValue)) return 0.0;

@@ -362,7 +362,8 @@ export class Asset implements IAsset {
         return IRRCalculator.getInstance().calculateFutureValueOnIRR(
           investments.map(toCashFlow),
           irr,
-          date
+          date,
+          this.getReturnSince() !== undefined
         );
       }
       case ValueModel.FIXED_INCOME: {
@@ -401,6 +402,7 @@ export class Asset implements IAsset {
           transactions: this.cashFlows(date < now ? now : date, includeFutureInvestments),
           value: this.maturityAmount!,
           valueUpdatedOn: this.maturityDate!,
+          wholeFirstYear: false,
         });
         const maturityBasedEffectiveDate =
           this.maturityDate && date > this.maturityDate ? this.maturityDate : date;
@@ -561,8 +563,7 @@ export class Asset implements IAsset {
 
   /**
    * The first transaction, when a market holding is under a year old at its valuation date.
-   * Its IRR is then the plain return, not a yearly rate: the solver grows any flow under a year
-   * by exactly one year.
+   * Its IRR is then the plain return, not a yearly rate (`IRRCalculator`'s `wholeFirstYear`).
    */
   public getReturnSince(): Date | undefined {
     const valuedOn = this.getMarketValueDate();
@@ -692,6 +693,7 @@ export class Asset implements IAsset {
           transactions: this.cashFlows(new Date(), false),
           value: this.maturityAmount ?? 0,
           valueUpdatedOn: this.maturityDate ?? new Date(),
+          wholeFirstYear: false,
         });
       case ValueModel.FIXED_INCOME:
         return this.interestRate;

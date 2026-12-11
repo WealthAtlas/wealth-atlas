@@ -1,4 +1,4 @@
-import { addUtcDays, addUtcMonths, addUtcYears, utcDay, utcToday } from './DateUtils';
+import { addUtcDays, addUtcMonths, addUtcYears, monthKey, utcDay, utcToday } from './DateUtils';
 import { Frequency } from './Frequency';
 import { isUsableDate, ValidationIssue } from './ValidationIssue';
 
@@ -213,6 +213,49 @@ export abstract class AbstractSchedule<T> implements IScheduleBase {
   }
 
   protected abstract createDataForOccurrence(date: Date): T;
+}
+
+/**
+ * How to save an edit to a schedule without rewriting what it already generated. A change to its
+ * terms (`amounts`, frequency or start) ends the stored schedule at its last instalment and adds
+ * the edited one from the next; anything else is saved in place.
+ *
+ * shortcut: a month-end schedule split in a short month keeps that shorter day; store the anchor
+ * day if that ever matters.
+ */
+export function planScheduleEdit<S extends IScheduleBase>(
+  stored: S,
+  edited: S,
+  amounts: (keyof S)[]
+): { update: S; add?: Omit<S, 'id'> } {
+  const last = stored.lastGeneratedDate;
+  if (!last) return { update: { ...edited, lastGeneratedDate: undefined } };
+
+  const day = (date: Date) => utcDay(date).getTime();
+  const sameTerms =
+    day(stored.startDate) === day(edited.startDate) &&
+    stored.frequency === edited.frequency &&
+    amounts.every(field => stored[field] === edited[field]);
+  if (sameTerms) return { update: { ...edited, lastGeneratedDate: last } };
+
+  // The edited schedule's first date after the last instalment, in a later month unless it
+  // repeats within one: moving the 5th to the 10th must not charge that month twice.
+  const start = utcDay(edited.startDate);
+  const withinMonth = [Frequency.DAILY, Frequency.WEEKLY, Frequency.BIWEEKLY].includes(
+    edited.frequency
+  );
+  let next = start;
+  while (start <= last && (next <= last || (!withinMonth && monthKey(next) === monthKey(last)))) {
+    next = stepByFrequency(next, edited.frequency, start.getUTCDate());
+  }
+  // Nothing left to apply it to: save what was typed, rather than drop it.
+  if (edited.endDate && utcDay(edited.endDate) < next) {
+    return { update: { ...edited, lastGeneratedDate: last } };
+  }
+  const update = { ...stored, endDate: last };
+  const add: Partial<S> = { ...edited, startDate: next, lastGeneratedDate: undefined };
+  delete add.id; // IndexedDB rejects an `id: undefined` key
+  return { update, add: add as Omit<S, 'id'> };
 }
 
 function isKnownFrequency(value: unknown): boolean {

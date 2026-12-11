@@ -72,10 +72,15 @@ describe('IRRCalculator.calculateFutureValueOnIRR', () => {
     expect(irr.calculateFutureValueOnIRR([{ date: ON, amount: 1000 }], 10, ON)).toBe(1000);
   });
 
-  it('grows a payment less than a year old by one whole year', () => {
-    // The documented rule: a 30-day-old payment at 10% is worth 1100, not ~1007.8.
-    const value = irr.calculateFutureValueOnIRR([{ date: daysBefore(30), amount: 1000 }], 10, ON);
-    expect(value).toBeCloseTo(1100, 6);
+  it('grows a payment less than a year old for its actual length', () => {
+    // A 7% deposit made yesterday has earned a day of interest, not a year of it.
+    const value = irr.calculateFutureValueOnIRR([{ date: daysBefore(1), amount: 1000 }], 7, ON);
+    expect(value).toBeCloseTo(1000.19, 2);
+  });
+
+  it('rounds to one whole year when asked, for a holding too young to annualise', () => {
+    const tx = [{ date: daysBefore(30), amount: 1000 }];
+    expect(irr.calculateFutureValueOnIRR(tx, 10, ON, true)).toBeCloseTo(1100, 6);
   });
 
   it('compounds a payment more than a year old for its actual length', () => {
@@ -83,10 +88,10 @@ describe('IRRCalculator.calculateFutureValueOnIRR', () => {
     expect(value).toBeCloseTo(1210, 6);
   });
 
-  it('discounts a payment a few months ahead by one whole year', () => {
-    const later = new Date(ON.getTime() + 60 * DAY);
+  it('discounts a payment a few months ahead for its actual length', () => {
+    const later = new Date(ON.getTime() + 73 * DAY);
     expect(irr.calculateFutureValueOnIRR([{ date: later, amount: 1100 }], 10, ON)).toBeCloseTo(
-      1000,
+      1100 / 1.1 ** 0.2,
       6
     );
   });

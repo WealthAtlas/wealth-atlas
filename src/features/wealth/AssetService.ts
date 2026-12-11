@@ -18,6 +18,7 @@ import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { mapWithConcurrency } from '@/shared/Concurrency';
 import { Logger } from '@/shared/Logger';
 import { processSchedules } from '@/platform/ScheduleProcessor';
+import { planScheduleEdit } from '@/shared/AbstractSchedule';
 import { executeValueScript, recentlyFailed } from '@/platform/ScriptExecutor';
 import { validateAsset } from './EntityValidators';
 import { issueFor } from '@/shared/ValidationIssue';
@@ -244,15 +245,16 @@ export class AssetService {
     });
   }
 
+  /** Applies from the next instalment on: see `planScheduleEdit`. */
   public async updateSIP(sip: ISIP): Promise<SIP> {
-    // One transaction: a failed update must not leave the generated rows deleted.
-    const updatedTransaction = await withTransaction(async () => {
-      await this.investmentRepository.deleteBySipId(sip.id!);
-      return this.sipRepository.update(sip);
+    const saved = await withTransaction(async () => {
+      const stored = await this.sipRepository.getById(sip.id!);
+      if (!stored) throw new Error(`SIP ${sip.id} no longer exists`);
+      const { update, add } = planScheduleEdit<ISIP>(new SIP(stored), sip, ['price', 'quantity']);
+      if (add) await this.sipRepository.create(add as ISIP);
+      return this.sipRepository.update(update);
     });
-    return new SIP({
-      ...updatedTransaction,
-    });
+    return new SIP(saved);
   }
 
   public async getSIPsByAssetId(assetId: number): Promise<SIP[]> {

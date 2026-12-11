@@ -70,7 +70,7 @@ plan (create only; each create saves a new version and the newest is the plan): 
 targetAllocation (update only, no id): targets [{category (an assetClass value), targetPercent 0-100, bandPercent (optional, default 5)}]; replaces the whole list, total at most 100, [] clears it
 currencyRates (update only, no id): code (a configured currency, not the rate currency), byYear {"2023": 102.68} (each closed year's average, in units of get_overview's rateCurrency per one unit of code); merged over the stored years; get_overview's missingRateYears lists the gaps
 Values: type buy | sell | received (gifted or inherited, amount = its value that day; kept out of invested). frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
-Editing a schedule (sip or emi) removes the rows it generated; they are regenerated right after apply.`;
+Editing a schedule (sip or emi) never changes rows already generated: a new amount, frequency or startDate ends it at its last instalment and creates a second schedule from the next one. To fix past rows, edit them, or delete the schedule (which removes them) and create it again.`;
 
 const server = new McpServer({ name: 'wealth-atlas', version: '1.0.0' });
 const text = value => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });

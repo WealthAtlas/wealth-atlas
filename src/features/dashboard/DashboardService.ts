@@ -6,6 +6,7 @@ import {
   AssetClassData,
   computeAllocationDrift,
   computeAssetClassData,
+  computeAssetPortfolioTotals,
   computeExcludedValue,
   AllocationPolicyService,
   GoalService,
@@ -20,7 +21,12 @@ import { Logger } from '@/shared/Logger';
 import { IRRCalculator } from '@/shared/IRRCalculator';
 import { addUtcDays, addUtcMonths, monthKey, utcMonthStart, utcToday } from '@/shared/DateUtils';
 import { ICategoryTarget } from '@/shared/Settings';
-import { ExpenseService, computeExpenseBreakdown, MonthlyExpense } from '@/features/expense';
+import {
+  Expense,
+  ExpenseService,
+  computeExpenseBreakdown,
+  MonthlyExpense,
+} from '@/features/expense';
 
 // Moved beside the drift that is measured from it; re-exported for existing callers.
 export { computeAssetClassData };
@@ -112,41 +118,25 @@ export function computeDashboardMetrics(
   loans: Loan[],
   converter: CurrencyConverter
 ): DashboardMetrics {
-  const totalAssetValue = assets.reduce(
-    (total, asset) => total + converter.toBase(asset.getValue() || 0, asset.currency),
-    0
-  );
-
-  const totalInvestedAmount = assets.reduce(
-    (total, asset) => total + asset.getTotalInvestedAmount(undefined, false, converter),
-    0
-  );
+  const portfolio = computeAssetPortfolioTotals(assets, converter);
 
   const totalLoanAmount = loans.reduce(
     (total, loan) => total + converter.toBase(outstandingAmount(loan), loan.currency),
     0
   );
 
-  const totalReceivedAmount = assets.reduce(
-    (total, asset) => total + asset.getTotalReceivedAmount(undefined, false, converter),
-    0
-  );
-
-  const totalWealth = totalAssetValue - totalLoanAmount;
-  const costBasis = totalInvestedAmount + totalReceivedAmount;
-  const totalProfitLoss = totalAssetValue - costBasis;
-  const profitLossPercentage = costBasis > 0 ? (totalProfitLoss / costBasis) * 100 : 0;
+  const totalWealth = portfolio.totalValue - totalLoanAmount;
 
   return {
     totalWealth,
-    totalAssetValue,
+    totalAssetValue: portfolio.totalValue,
     totalLoanAmount,
-    totalInvestedAmount,
-    totalReceivedAmount,
+    totalInvestedAmount: portfolio.totalInvested,
+    totalReceivedAmount: portfolio.totalReceived,
     // Growth on what was received counts as built: holding it was the user's call.
-    selfBuiltWealth: totalWealth - totalReceivedAmount,
-    totalProfitLoss,
-    profitLossPercentage,
+    selfBuiltWealth: totalWealth - portfolio.totalReceived,
+    totalProfitLoss: portfolio.totalProfitLoss,
+    profitLossPercentage: portfolio.totalProfitLossPercentage,
     portfolioIRR: computePortfolioIRR(assets, converter),
     currency: converter.getBaseCurrency(),
     unratedCurrencies: converter.getUnratedCurrencies(currenciesInUse(assets, loans)),
@@ -434,6 +424,25 @@ export function computeDashboard(
   };
 }
 
+/** Per currency, the year of its oldest transaction, expense or loan: how far back rates matter. */
+function firstUseYears(
+  assets: Asset[],
+  loans: Loan[],
+  expenses: Expense[]
+): Partial<Record<Currency, number>> {
+  const first: Partial<Record<Currency, number>> = {};
+  const note = (currency: Currency, date: Date) => {
+    const year = date.getUTCFullYear();
+    first[currency] = Math.min(year, first[currency] ?? year);
+  };
+  for (const asset of assets) {
+    for (const tx of asset.getInvestments(utcToday(), false)) note(asset.currency, tx.date);
+  }
+  for (const expense of expenses) note(expense.currency, expense.date);
+  for (const loan of loans) note(loan.currency, loan.startDate);
+  return first;
+}
+
 /**
  * Loads every entity the dashboard reads once, in parallel, and hands them to
  * `computeDashboard`. The converter comes from the caller so a single render
@@ -447,35 +456,28 @@ export class DashboardService {
   private readonly allocationPolicyService = new AllocationPolicyService();
   private readonly currencyService = new CurrencyService();
 
-  /** Per currency, the year of its oldest transaction, expense or loan: how far back rates matter. */
   public async getFirstUseYears(): Promise<Partial<Record<Currency, number>>> {
     const [assets, loans, expenses] = await Promise.all([
       this.assetService.getAssets(),
       this.loanService.getLoans(),
       this.expenseService.getExpenses(),
     ]);
-    const first: Partial<Record<Currency, number>> = {};
-    const note = (currency: Currency, date: Date) => {
-      const year = date.getUTCFullYear();
-      first[currency] = Math.min(year, first[currency] ?? year);
-    };
-    for (const asset of assets) {
-      for (const tx of asset.getInvestments(utcToday(), false)) note(asset.currency, tx.date);
-    }
-    for (const expense of expenses) note(expense.currency, expense.date);
-    for (const loan of loans) note(loan.currency, loan.startDate);
-    return first;
+    return firstUseYears(assets, loans, expenses);
   }
 
   public async getDashboard(converter: CurrencyConverter): Promise<Dashboard> {
+    const loadingAssets = this.assetService.getAssets();
     const [assets, loans, goals, monthlyExpenses, targets] = await Promise.all([
-      this.assetService.getAssets(),
+      loadingAssets,
       this.loanService.getLoans(),
-      this.goalService.getAllGoals(),
+      loadingAssets.then(loaded => this.goalService.getAllGoals(loaded)),
       this.expenseService.getMonthlyExpenses(),
       this.allocationPolicyService.getTargetAllocation(),
     ]);
-    const rateGaps = await this.currencyService.getRecentRateGaps(await this.getFirstUseYears());
+    const expenses = monthlyExpenses.flatMap(month => month.expenses);
+    const rateGaps = await this.currencyService.getRecentRateGaps(
+      firstUseYears(assets, loans, expenses)
+    );
     return {
       ...computeDashboard({ assets, loans, goals, monthlyExpenses, targets }, converter),
       rateGaps,

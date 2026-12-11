@@ -71,6 +71,11 @@ export function EMIFormDialog({
       onSubmit={onSubmit}
     >
       <Stack spacing={3} sx={{ pt: 2 }}>
+        {emi.id !== undefined && (
+          <Alert severity="info">
+            Changes apply from the next instalment. Past records stay as they are.
+          </Alert>
+        )}
         {/* EMI Name */}
         <TextField
           label="EMI Name"

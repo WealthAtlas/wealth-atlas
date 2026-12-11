@@ -6,7 +6,7 @@ export { GoalsContainer } from './GoalsContainer';
 export { GoalStatusChip } from './GoalView';
 export { Asset } from './Asset';
 export { Goal } from './Goal';
-export { AssetService } from './AssetService';
+export { AssetService, computeAssetPortfolioTotals } from './AssetService';
 export { GoalService, computeGoalProgress } from './GoalService';
 export type { GoalStatus } from './GoalService';
 export { AllocationPolicyService } from './AllocationPolicyService';

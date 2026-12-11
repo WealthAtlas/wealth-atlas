@@ -1,9 +1,7 @@
 name: CI
 
 # Runs on pull requests and, via workflow_call, before every deploy. Each job runs
-# only when its part of the repo changed, and the app tests only cover the tests
-# that import a changed file (vitest --changed). Config or lockfile changes make
-# vitest rerun everything on its own.
+# only when its part of the repo changed.
 on:
   pull_request:
   workflow_call:
@@ -58,8 +56,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # vitest --changed diffs against the base commit
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -67,13 +63,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run quality
-      - name: Tests touching changed files
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          # No usable base (manual run, new branch): run everything.
-          if [ -z "$BASE" ] || [ "${BASE//0/}" = "" ]; then pnpm test:run
-          else pnpm test:run --changed="$BASE"; fi
+      - run: pnpm test:run
 
   sync:
     needs: changes

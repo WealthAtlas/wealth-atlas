@@ -8,6 +8,7 @@ import { IPayment, Payment } from './Payment';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { processSchedules } from '@/platform/ScheduleProcessor';
+import { planScheduleEdit } from '@/shared/AbstractSchedule';
 
 /**
  * Totals across loans that may each be in a different currency, so every amount
@@ -107,13 +108,16 @@ export class LoanService {
     return new EMI(createdSchedule);
   }
 
+  /** Applies from the next instalment on: see `planScheduleEdit`. */
   async updateEMI(emi: IEMI): Promise<EMI> {
-    // One transaction: a failed update must not leave the generated rows deleted.
-    const updatedSchedule = await withTransaction(async () => {
-      await this.paymentRepository.deleteByEMIId(emi.id!);
-      return this.emiRepository.update(emi);
+    const saved = await withTransaction(async () => {
+      const stored = await this.emiRepository.getById(emi.id!);
+      if (!stored) throw new Error(`EMI ${emi.id} no longer exists`);
+      const { update, add } = planScheduleEdit<IEMI>(new EMI(stored), emi, ['amount']);
+      if (add) await this.emiRepository.create(add as IEMI);
+      return this.emiRepository.update(update);
     });
-    return new EMI(updatedSchedule);
+    return new EMI(saved);
   }
 
   async deletePaymentSchedule(id: number): Promise<void> {

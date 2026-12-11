@@ -405,7 +405,7 @@ export class BridgeService {
 
   private async afterWrite(): Promise<void> {
     try {
-      // A new or edited schedule has no generated rows until it is converted,
+      // A new or edited schedule may have instalments due that are not generated yet,
       // which is automatic work, as at startup.
       await AutoSyncService.withoutScheduling(async () => {
         await this.assetService.createSIPInvestments();
@@ -539,8 +539,6 @@ export class BridgeService {
         ? { ...spec.defaults, ...values, id: undefined, createdAt: new Date() }
         : { ...current, ...values };
     if (op === 'create' && kind !== 'goal' && kind !== 'plan') delete row.createdAt;
-    // As the forms do: an edited schedule is regenerated from its start.
-    if (op === 'update' && (kind === 'sip' || kind === 'emi')) row.lastGeneratedDate = undefined;
 
     issues.push(...spec.validate(row));
     for (const [field, table] of PARENTS) {

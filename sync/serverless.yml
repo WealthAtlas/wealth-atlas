@@ -38,7 +38,7 @@ functions:
     # No reservedConcurrency here: AWS rejects any reservation that would leave
     # the account under 100 unreserved executions, and this account's total limit
     # is below that. The spend ceiling comes from the API Gateway stage throttle
-    # and a billing alarm instead. Worth revisiting if the limit is ever raised.
+    # (set by deploy.sh) instead. Worth revisiting if the limit is ever raised.
     events:
       - http:
           path: /data

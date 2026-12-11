@@ -330,8 +330,12 @@ export class GoalService {
     return this.assetGoalAllocationRepository.getByGoalId(goalId);
   }
 
-  public async getAllGoals(): Promise<Goal[]> {
-    const [goals, assets] = await Promise.all([this.goalRepository.getAll(), this.assetsById()]);
+  /** `loaded`: every asset, from a caller that already has them. */
+  public async getAllGoals(loaded?: Asset[]): Promise<Goal[]> {
+    const [goals, assets] = await Promise.all([
+      this.goalRepository.getAll(),
+      loaded ? new Map(loaded.map(asset => [asset.id, asset])) : this.assetsById(),
+    ]);
     return await Promise.all(goals.map(goal => this.toGoal(goal, assets)));
   }
 

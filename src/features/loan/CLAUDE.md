@@ -10,16 +10,17 @@ materialises each occurrence up to today as a `Payment` carrying `emiId`, throug
   start→end plus manual payments with no `emiId`), not against generated `Payment` rows — so the
   figures do not drift as instalments materialise.
 - `getTotalAmount()` is floored at `principalAmount`, so a loan with no EMIs yet is not "paid".
-- `getIRR()` is the negated IRR of the repayments against the principal; `0` until the schedule
-  repays the principal. `getOverallInterestRate()` is total interest / principal, not annualised.
+- `getIRR()` is the rate `getRateBasis` solves (the one the balance grows at); `0` until the
+  schedule repays the principal.
+- Editing an EMI never rewrites generated payments (`planScheduleEdit`): a new amount, frequency or
+  start ends it at its last payment and adds a second EMI from the next.
 - Overdue = occurrences dated before today that no payment row exists for.
 - **Two "outstanding" figures, not interchangeable.** `getOutstandingPrincipal()` is what is owed
   today — principal grown at the schedule's own rate, minus each payment made — and is what net
   worth and loan totals subtract. `getOutstandingAmount()` (scheduled total − paid)
   still includes interest not yet charged; show it as "remaining repayments", never subtract it
   from wealth. The principal's rate is solved so that walking the EMI schedule ends at exactly 0
-  (`solveRate`, bisection) rather than taken from `getIRR()`, whose under-a-year rule would
-  leave a balance at the end of a schedule; manual payments are excluded from the rate, so a
+  (`solveRate`, bisection); manual payments are excluded from the rate, so a
   prepayment lowers the balance instead of reading as a cheaper loan. Unless the EMIs alone fall
   short of the principal (a schedule the lender already shortened after a prepayment): then the
   rate is solved over EMIs + manual payments (`getRateBasis`). Falling back to principal − paid

@@ -6,7 +6,6 @@ import {
 } from '@/shared/ValidationIssue';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
-import { IRRCalculator, Transaction } from '@/shared/IRRCalculator';
 import { EMI, IEMI } from './EMI';
 import { IPayment, Payment } from './Payment';
 import { addUtcDays, utcDay, utcToday } from '@/shared/DateUtils';
@@ -90,21 +89,9 @@ export class Loan implements ILoan {
     this.emis = emis.map(emi => new EMI(emi));
   }
 
+  /** The yearly rate (percent) the loan charges; 0 while the schedule does not repay it. */
   public getIRR(): number {
-    // A schedule that does not yet repay the principal has no meaningful rate.
-    if (this.getScheduledTotal() < this.principalAmount) return 0;
-
-    const transactions: Transaction[] = this.getScheduledPayments().map(payment => ({
-      date: new Date(payment.date),
-      amount: payment.amount,
-    }));
-
-    return -IRRCalculator.getInstance().calculateIRR({
-      transactions: transactions,
-      value: this.principalAmount,
-      valueUpdatedOn:
-        transactions.length > 0 ? transactions[transactions.length - 1]?.date : new Date(),
-    });
+    return this.getRateBasis().rate ?? 0;
   }
 
   /**
@@ -178,9 +165,7 @@ export class Loan implements ILoan {
   }
 
   /**
-   * The annual rate (percent) at which walking `schedule` ends at exactly zero —
-   * solved from the walk itself rather than taken from `getIRR()`, whose
-   * under-a-year rule would leave a balance where the schedule says none.
+   * The annual rate (percent) at which walking `schedule` ends at exactly zero.
    * `undefined` when the schedule does not repay the principal.
    */
   private solveRate(schedule: Payment[]): number | undefined {
@@ -250,17 +235,6 @@ export class Loan implements ILoan {
     return repaid - this.inPrimary(this.principalAmount, this.startDate, converter);
   }
 
-  /**
-   * Total interest as a share of the principal, over the whole life of the
-   * loan -- not annualised, unlike `getIRR()`. A 12% IRR on a 20-year loan and
-   * a 12% IRR on a 2-year loan cost very different multiples of the principal;
-   * this is the figure that answers "how much do I pay back in total, as a
-   * percentage of what I borrowed".
-   */
-  public getOverallInterestRate(): number {
-    return this.principalAmount > 0 ? (this.getInterestAmount() / this.principalAmount) * 100 : 0;
-  }
-
   public isFullyPaid(): boolean {
     return this.getOutstandingAmount() <= 0;
   }
@@ -273,21 +247,10 @@ export class Loan implements ILoan {
     return dates.length > 0 ? new Date(Math.min(...dates.map(date => date.getTime()))) : undefined;
   }
 
-  public getPendingPaymentsCount(): number {
-    return this.emis
-      .flatMap(schedule => schedule.getPendingOccurrences())
-      .map(occurrence => occurrence.date)
-      .filter(date => date >= utcToday()).length;
-  }
-
   /** Instalments due before today that no payment has been generated for. */
   public getOverduePaymentsCount(): number {
     const yesterday = addUtcDays(utcToday(), -1);
     return this.emis.flatMap(schedule => schedule.getPendingOccurrences(yesterday)).length;
-  }
-
-  public getPaidPaymentsCount(): number {
-    return this.payments.length;
   }
 
   /**
