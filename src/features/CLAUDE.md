@@ -26,8 +26,14 @@ in `PageShell` (one h1, header actions; its `primaryAction` is a FAB on a phone)
 **Look.** `AppThemeProvider` follows the OS colour scheme. Never hard-code a colour or use a numbered
 shade other than `grey.*` (`primary.50` renders nothing); tint with `alpha(theme.palette.X.main, n)`
 and use `action.hover`/`divider` for neutral fills. Charts take `chartColors(theme)` and no `width`.
-Amounts are typed in `AmountField` and become text only through `src/shared/MoneyFormat.ts`:
-`formatMoney` for money that moved (transactions, EMIs, expenses, loan balances), `formatValue`
-(whole units) for computed figures (values, returns, net worth, goals), `formatCompact` (₹1.2Cr
-from a lakh up) for headline strips and chart axes only, never a table row, form or tooltip. Dates render with `UIUtils.formatDate` and round-trip through
-`UIUtils.formatDateForInput` / `parseUtcDay`.
+Amounts are typed in `AmountField` and become text only through `src/shared/MoneyFormat.ts`
+(via `UIUtils`): `formatCurrency` for money that moved (transactions, EMIs, expenses, loan
+balances), `formatValue` (whole units) for computed figures (values, returns, net worth, goals),
+`formatCompact` (₹1.2Cr from a lakh up) for headline strips and chart axes only, never a table row,
+form or tooltip. Other numbers are typed in `NumberField` (text with a decimals limit, never
+`type="number"`) and become text only through `src/shared/NumberFormat.ts`: `formatReturn`
+(+12.34%, signed; `ReturnText` and `gainColor` colour it), `formatRate` (8.65%), `formatShare`
+(42.5%), `formatUnits`, `formatYears`. Green/red is for returns and P/L only. Dates are typed in
+`DateField` (it owns the UTC-day round trip) and render with `UIUtils.formatDate`; machine instants
+with `UIUtils.formatTimestamp`. A record's edit/delete pair is `RowActions`. Lint bans
+`type="date"`, `type="number"`, `toFixed` and `toLocaleString` in feature views.
