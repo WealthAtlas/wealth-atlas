@@ -26,6 +26,24 @@ function boundary(dir, banned, typesOnly = []) {
   };
 }
 
+// A date the user enters is a UTC calendar day (src/shared/CLAUDE.md). These read or
+// build it in the browser's zone and drift the day; use DateUtils/UIUtils.
+const dateSyntaxRules = [
+  {
+    selector: 'CallExpression[callee.property.name=/^(get|set)(Month|Date|FullYear|Day)$/]',
+    message: 'Local-time date method: use the UTC helpers in shared/DateUtils.ts.',
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name='toLocaleDateString']:not(:has(Property[key.name='timeZone']))",
+    message: "toLocaleDateString without timeZone: use UIUtils.formatDate or pass timeZone: 'UTC'.",
+  },
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length>1]",
+    message: 'new Date(y, m, ...) is local midnight: use new Date(Date.UTC(y, m, ...)).',
+  },
+];
+
 export default tseslint.config(
   {
     // sync/ is the Lambda backend, a separate package with its own tsconfig.
@@ -101,26 +119,23 @@ export default tseslint.config(
   boundary('src/features/{loan,wealth,plan,expense}/**', ['@/app/*', '@/features/*', '../*']),
   boundary('src/app/**', ['@/features/*/*']),
   {
-    // A date the user enters is a UTC calendar day (src/shared/CLAUDE.md). These read or
-    // build it in the browser's zone and drift the day; use DateUtils/UIUtils.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/shared/DateUtils.ts', 'src/ui/UIUtils.ts'],
     rules: {
+      'no-restricted-syntax': ['error', ...dateSyntaxRules],
+    },
+  },
+  {
+    // Screens use the shared inputs and formatters (#58). Flat config replaces this
+    // rule's options per block, so the date rules are repeated here.
+    files: ['src/features/**/*.tsx'],
+    rules: {
       'no-restricted-syntax': [
         'error',
+        ...dateSyntaxRules,
         {
-          selector: 'CallExpression[callee.property.name=/^(get|set)(Month|Date|FullYear|Day)$/]',
-          message: 'Local-time date method: use the UTC helpers in shared/DateUtils.ts.',
-        },
-        {
-          selector:
-            "CallExpression[callee.property.name='toLocaleDateString']:not(:has(Property[key.name='timeZone']))",
-          message:
-            "toLocaleDateString without timeZone: use UIUtils.formatDate or pass timeZone: 'UTC'.",
-        },
-        {
-          selector: "NewExpression[callee.name='Date'][arguments.length>1]",
-          message: 'new Date(y, m, ...) is local midnight: use new Date(Date.UTC(y, m, ...)).',
+          selector: "JSXAttribute[name.name='type'][value.value='date']",
+          message: 'Use DateField from @/ui.',
         },
       ],
     },
