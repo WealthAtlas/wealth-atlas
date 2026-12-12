@@ -1,5 +1,5 @@
-import { Delete, Edit } from '@mui/icons-material';
-import { Chip, IconButton, TableCell, TableRow, Tooltip, Typography } from '@mui/material';
+import { RowActions } from '@/ui/RowActions';
+import { Chip, TableCell, TableRow, Typography } from '@mui/material';
 import { Payment } from './Payment';
 import { Currency } from '@/shared/Currency';
 import { UIUtils } from '@/ui/UIUtils';
@@ -33,16 +33,7 @@ export function PaymentView({ payment, currency, onEdit, onDelete }: PaymentView
         </Typography>
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-        <Tooltip title="Edit">
-          <IconButton size="small" onClick={onEdit} aria-label="Edit payment">
-            <Edit fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="Delete">
-          <IconButton size="small" onClick={onDelete} aria-label="Delete payment">
-            <Delete fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <RowActions subject="payment" onEdit={onEdit} onDelete={onDelete} />
       </TableCell>
     </TableRow>
   );
