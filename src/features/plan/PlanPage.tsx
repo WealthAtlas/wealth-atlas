@@ -1,3 +1,4 @@
+import { UIUtils } from '@/ui/UIUtils';
 import { ExpandMore } from '@mui/icons-material';
 import {
   Accordion,
@@ -32,7 +33,7 @@ export interface PlanPageProps {
 
 /** An instant, shown in the user's own time zone. */
 function savedAt(version: PlanVersion): string {
-  return version.createdAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return UIUtils.formatTimestamp(version.createdAt);
 }
 
 export function PlanPage({

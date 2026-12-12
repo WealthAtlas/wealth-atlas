@@ -31,10 +31,9 @@ export class UIUtils {
     return formatMoneyCompact(amount, currency);
   }
 
-  public static formatPercentage(percentage: number | undefined): string {
-    if (percentage === undefined) return 'N/A';
-    const sign = percentage >= 0 ? '+' : '';
-    return `${sign}${percentage.toFixed(1)}%`;
+  /** A machine instant (a save, a sync), in the device's own zone and format. */
+  public static formatTimestamp(date: Date): string {
+    return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   /**
