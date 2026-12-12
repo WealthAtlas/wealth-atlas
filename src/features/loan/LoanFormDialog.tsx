@@ -5,7 +5,7 @@ import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { ILoan } from './Loan';
 import { Save } from '@mui/icons-material';
 import { FormControl, Grid, InputLabel, MenuItem, Select, TextField } from '@mui/material';
-import { UIUtils } from '@/ui/UIUtils';
+import { DateField } from '@/ui/DateField';
 import { AmountField } from '@/ui/AmountField';
 
 export interface LoanFormDialogProps {
@@ -96,23 +96,14 @@ export function LoanFormDialog({
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField
+          <DateField
             label="Start Date"
-            type="date"
-            value={UIUtils.formatDateForInput(loan.startDate)}
-            onChange={e =>
-              onLoanChange({
-                ...loan,
-                startDate: e.target.value ? new Date(e.target.value) : new Date(),
-              })
-            }
+            value={loan.startDate}
+            onValueChange={startDate => startDate && onLoanChange({ ...loan, startDate })}
             fullWidth
             required
             error={!loan.startDate}
             helperText={!loan.startDate ? 'Start date is required' : ''}
-            InputLabelProps={{
-              shrink: true,
-            }}
           />
         </Grid>
       </Grid>

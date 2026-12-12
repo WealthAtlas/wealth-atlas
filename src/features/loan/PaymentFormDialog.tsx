@@ -4,14 +4,11 @@ import { formatAmountText } from '@/ui/AmountText';
 import { validatePayment } from './Payment';
 import { isValid } from '@/shared/ValidationIssue';
 import { getCurrencySymbol } from '@/shared/Currency';
-import {
-  CalendarToday as CalendarIcon,
-  AccountBalance as InvestmentIcon,
-} from '@mui/icons-material';
-import { Alert, Box, InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { AccountBalance as InvestmentIcon } from '@mui/icons-material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
 import { ILoan } from './Loan';
 import { IPayment } from './Payment';
-import { UIUtils } from '@/ui/UIUtils';
+import { DateField } from '@/ui/DateField';
 
 export interface PaymentFormDialogProps {
   open: boolean;
@@ -51,24 +48,10 @@ export function PaymentFormDialog({
       <Stack spacing={3} sx={{ pt: 2 }}>
         {/* Date and Amount Row */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField
+          <DateField
             label="Date paid"
-            value={UIUtils.formatDateForInput(payment.date)}
-            onChange={e =>
-              onPaymentChange({
-                ...payment,
-                date: e.target.value ? new Date(e.target.value) : new Date(),
-              })
-            }
-            type="date"
-            InputLabelProps={{ shrink: true }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <CalendarIcon color="action" />
-                </InputAdornment>
-              ),
-            }}
+            value={payment.date}
+            onValueChange={date => date && onPaymentChange({ ...payment, date })}
             required
             fullWidth
           />

@@ -10,7 +10,7 @@ import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
 import { IEMI } from './EMI';
 import { ILoan } from './Loan';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
-import { parseUtcDay } from '@/shared/DateUtils';
+import { DateField } from '@/ui/DateField';
 import { ScheduleDurationFields } from '@/ui/ScheduleDurationFields';
 
 export interface EMIFormDialogProps {
@@ -38,13 +38,6 @@ export function EMIFormDialog({
     onEMIChange({
       ...emi,
       frequency: value as Frequency,
-    });
-  };
-
-  const handleDateChange = (field: 'startDate' | 'endDate', value: string) => {
-    onEMIChange({
-      ...emi,
-      [field]: parseUtcDay(value),
     });
   };
 
@@ -88,12 +81,10 @@ export function EMIFormDialog({
         />
 
         {/* Start Date */}
-        <TextField
+        <DateField
           label="Start Date"
-          value={UIUtils.formatDateForInput(emi.startDate ?? new Date())}
-          onChange={e => handleDateChange('startDate', e.target.value)}
-          type="date"
-          InputLabelProps={{ shrink: true }}
+          value={emi.startDate}
+          onValueChange={startDate => startDate && onEMIChange({ ...emi, startDate })}
           required
           fullWidth
           helperText="When EMI payments begin"
