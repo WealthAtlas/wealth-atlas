@@ -1,3 +1,4 @@
+import { formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { StatRow } from '@/ui/StatRow';
@@ -75,7 +76,7 @@ export function ExpensesPage(props: ExpensesPageProps) {
                 label: 'Average month',
                 value: UIUtils.formatCurrency(summary.averageMonth, summary.currency),
               },
-              { label: 'Essential', value: `${Math.round(summary.essentialPercent)}%` },
+              { label: 'Essential', value: formatShare(summary.essentialPercent) },
             ]}
           />
         </>
