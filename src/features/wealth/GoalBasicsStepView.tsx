@@ -1,3 +1,4 @@
+import { formatShare, formatYears } from '@/shared/NumberFormat';
 import { AmountField } from '@/ui/AmountField';
 import { NumberField } from '@/ui/NumberField';
 import { DateField } from '@/ui/DateField';
@@ -119,13 +120,13 @@ export function GoalBasicsStepView({
                 <Typography variant="h6">Inflation Impact</Typography>
               </Box>
               <Typography variant="body2" sx={{ mb: 1 }}>
-                In {metrics.yearsToGoal.toFixed(1)} years, you&apos;ll need{' '}
+                In {formatYears(metrics.yearsToGoal)}, you&apos;ll need{' '}
                 <strong>{formatCurrency(metrics.inflatedTargetAmount)}</strong> to have the same
                 purchasing power as {formatCurrency(draft.targetAmount)} today.
               </Typography>
               <Typography variant="caption">
                 That&apos;s{' '}
-                {((metrics.inflatedTargetAmount / draft.targetAmount - 1) * 100).toFixed(1)}% more
+                {formatShare((metrics.inflatedTargetAmount / draft.targetAmount - 1) * 100)} more
                 due to inflation!
               </Typography>
             </CardContent>

@@ -188,8 +188,7 @@ export function AssetScriptSection({
               >
                 {scriptTestResult.success ? (
                   <Typography variant="body2">
-                    Success! Retrieved value:{' '}
-                    <strong>{scriptTestResult.value?.toLocaleString()}</strong>
+                    Success! Retrieved value: <strong>{String(scriptTestResult.value)}</strong>
                   </Typography>
                 ) : (
                   <Typography variant="body2">Error: {scriptTestResult.error}</Typography>

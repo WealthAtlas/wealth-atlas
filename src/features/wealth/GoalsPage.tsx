@@ -1,3 +1,4 @@
+import { formatYears } from '@/shared/NumberFormat';
 import { PageShell } from '@/ui/PageShell';
 import { StatRow } from '@/ui/StatRow';
 import { CardSkeletons } from '@/ui/CardSkeletons';
@@ -56,7 +57,7 @@ export function GoalsPage({
           },
           {
             label: 'Average time left',
-            value: `${goalMetrics.averageYearsToMaturity.toFixed(1)} years`,
+            value: formatYears(goalMetrics.averageYearsToMaturity),
           },
         ]}
       />

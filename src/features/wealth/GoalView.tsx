@@ -1,3 +1,4 @@
+import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
 import { Goal } from './Goal';
 import { GoalProgress, GoalStatus, describeDrift } from './GoalService';
@@ -49,7 +50,7 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
         slotProps={{ title: { variant: 'h6', component: 'h2' } }}
         subheader={
           years > 0
-            ? `By ${UIUtils.formatDate(goal.maturityDate)}, ${years.toFixed(1)} years away`
+            ? `By ${UIUtils.formatDate(goal.maturityDate)}, ${formatYears(years)} away`
             : `Was due ${UIUtils.formatDate(goal.maturityDate)}`
         }
         action={
@@ -70,7 +71,7 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
       />
       <CardContent sx={{ pt: 0 }}>
         <Typography variant="body2" color="text.secondary" gutterBottom>
-          {Math.round(progress.progressPercentage)}% of the target projected by then
+          {formatShare(progress.progressPercentage)} of the target projected by then
         </Typography>
         <LinearProgress
           variant="determinate"
@@ -103,7 +104,7 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
             Save <strong>{money(progress.monthlyNeeded)}</strong> a month to close the{' '}
             {money(progress.shortfall)} gap
             {progress.assumedReturn > 0
-              ? `, growing at ${progress.assumedReturn.toFixed(1)}% a year as these assets have.`
+              ? `, growing at ${formatRate(progress.assumedReturn)} a year as these assets have.`
               : ', with no growth assumed.'}
           </Typography>
         )}
@@ -122,7 +123,7 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
                 key={allocation.assetId}
                 size="small"
                 variant="outlined"
-                label={`${allocation.asset.name} ${allocation.allocationPercentage}%`}
+                label={`${allocation.asset.name} ${formatShare(allocation.allocationPercentage)}`}
               />
             ))}
           </Box>

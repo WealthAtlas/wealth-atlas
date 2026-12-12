@@ -1,3 +1,4 @@
+import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { Asset } from './Asset';
 import { AccountBalance } from '@mui/icons-material';
 import { Alert, Box, Card, CardContent, Grid, LinearProgress, Typography } from '@mui/material';
@@ -40,7 +41,7 @@ export function GoalReviewStepView({
                 Target Date: {draft.maturityDate && UIUtils.formatDateShort(draft.maturityDate)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Years to Goal: {metrics.yearsToGoal.toFixed(1)}
+                Years to Goal: {formatYears(metrics.yearsToGoal)}
               </Typography>
             </CardContent>
           </Card>
@@ -75,7 +76,7 @@ export function GoalReviewStepView({
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
               <Typography variant="body2">Current Progress</Typography>
               <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                {metrics.progressPercentage.toFixed(1)}%
+                {formatShare(metrics.progressPercentage)}
               </Typography>
             </Box>
             <LinearProgress
@@ -129,7 +130,7 @@ export function GoalReviewStepView({
                 Saving about <strong>{formatCurrency(metrics.monthlyRequiredSIP)}</strong> a month
                 closes the gap by the target date,{' '}
                 {metrics.assumedReturn > 0
-                  ? `growing at ${metrics.assumedReturn.toFixed(1)}% a year, the return these assets have made so far.`
+                  ? `growing at ${formatRate(metrics.assumedReturn)} a year, the return these assets have made so far.`
                   : 'with no growth assumed, since these assets have no return to go on yet.'}
               </Typography>
             </Alert>
@@ -164,7 +165,7 @@ export function GoalReviewStepView({
                     {asset.name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {allocation.percentage}% of asset value
+                    {formatShare(allocation.percentage)} of asset value
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: 'right' }}>

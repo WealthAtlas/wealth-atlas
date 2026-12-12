@@ -1,3 +1,6 @@
+import { ReturnText } from '@/ui/ReturnText';
+import { gainColor } from '@/ui/gainColor';
+import { formatShare } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
 import { Asset, PrimaryFigures } from './Asset';
 import { VALUE_MODEL_LABELS } from './ValueModel';
@@ -61,11 +64,6 @@ const COLUMNS: { key: AssetSortKey | 'share'; label: string; numeric: boolean }[
   { key: 'irr', label: 'IRR', numeric: true },
 ];
 
-function gainColor(value: number | undefined) {
-  if (!value) return 'text.secondary';
-  return value > 0 ? 'success.main' : 'error.main';
-}
-
 function money(amount: number | undefined, currency: Currency) {
   return amount === undefined ? '—' : UIUtils.formatValue(amount, currency);
 }
@@ -78,17 +76,13 @@ function Gain({ figures, currency }: { figures: PrimaryFigures | undefined; curr
       <Typography variant="body2" color={gainColor(gain)}>
         {money(gain, currency)}
       </Typography>
-      {percent !== undefined && (
-        <Typography variant="caption" color="text.secondary">
-          {UIUtils.formatPercentage(percent)}
-        </Typography>
-      )}
+      {percent !== undefined && <ReturnText variant="caption" value={percent} />}
     </>
   );
 }
 
 function shareText(base: number | undefined, totalValue: number) {
-  return base === undefined || totalValue <= 0 ? '—' : `${((base / totalValue) * 100).toFixed(1)}%`;
+  return base === undefined || totalValue <= 0 ? '—' : formatShare((base / totalValue) * 100);
 }
 
 /** A foreign-currency row's value in the base currency, under its own. */
@@ -199,9 +193,7 @@ export function AssetTableView({
                       {money(asset.getValue(), asset.currency)}
                     </Typography>
                     <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
-                    <Typography variant="caption" color={gainColor(primary(asset)?.profitLoss)}>
-                      {UIUtils.formatPercentage(primary(asset)?.returnPercent)}
-                    </Typography>
+                    <ReturnText variant="caption" value={primary(asset)?.returnPercent} />
                   </Box>
                 </CardActionArea>
               ))}
@@ -297,11 +289,7 @@ export function AssetTableView({
                           under a year
                         </Typography>
                       ) : (
-                        <Typography variant="body2" color={gainColor(primary(asset)?.irr)}>
-                          {primary(asset)?.irr === undefined
-                            ? '—'
-                            : UIUtils.formatPercentage(primary(asset)?.irr)}
-                        </Typography>
+                        <ReturnText value={primary(asset)?.irr} />
                       )}
                     </TableCell>
                   </TableRow>

@@ -1,3 +1,5 @@
+import { gainColor } from '@/ui/gainColor';
+import { formatReturn } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { StatRow } from '@/ui/StatRow';
@@ -75,8 +77,8 @@ export function AssetsPage(props: AssetsPageProps) {
             : []),
           {
             label: 'Gain',
-            color: metrics.totalProfitLoss >= 0 ? 'success.main' : 'error.main',
-            value: `${UIUtils.formatCompact(metrics.totalProfitLoss, metrics.currency)} (${UIUtils.formatPercentage(metrics.totalProfitLossPercentage)})`,
+            color: gainColor(metrics.totalProfitLoss),
+            value: `${UIUtils.formatCompact(metrics.totalProfitLoss, metrics.currency)} (${formatReturn(metrics.totalProfitLossPercentage)})`,
           },
         ]}
       />

@@ -1,3 +1,5 @@
+import { gainColor } from '@/ui/gainColor';
+import { formatRate, formatReturn, formatShare, formatUnits } from '@/shared/NumberFormat';
 import { YearEndValuesView } from './YearEndValuesView';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
@@ -130,24 +132,26 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
     {
       // Under a year old, the IRR is this same plain return, so it isn't shown as a yearly rate.
       label: returnSince ? `Gain since ${UIUtils.formatDate(returnSince)}` : 'Gain',
-      color: !gain ? undefined : gain > 0 ? 'success.main' : 'error.main',
+      color: gainColor(gain),
       value:
         gain === undefined
           ? '—'
-          : `${UIUtils.formatValue(gain, figureCurrency)}${returnPercent === undefined ? '' : ` (${UIUtils.formatPercentage(returnPercent)})`}`,
+          : `${UIUtils.formatValue(gain, figureCurrency)}${returnPercent === undefined ? '' : ` (${formatReturn(returnPercent)})`}`,
     },
   ];
   if (!returnSince) {
     stats.push({
       label: 'IRR',
-      value: irr === undefined ? '—' : `${UIUtils.formatPercentage(irr)} a year`,
+      color: gainColor(irr),
+      value: irr === undefined ? '—' : `${formatReturn(irr)} a year`,
     });
     // How the holding did in its own market, before currency movement.
     if (foreign) {
       const own = asset.getIRR();
       stats.push({
         label: `IRR in ${currency}`,
-        value: own === undefined ? '—' : `${UIUtils.formatPercentage(own)} a year`,
+        color: gainColor(own),
+        value: own === undefined ? '—' : `${formatReturn(own)} a year`,
       });
     }
   }
@@ -161,10 +165,10 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
   if (realised && Math.round(realised) !== 0)
     stats.push({
       label: 'Realised gain',
-      color: realised > 0 ? 'success.main' : 'error.main',
+      color: gainColor(realised),
       value: UIUtils.formatValue(realised, figureCurrency),
     });
-  if (holdings !== undefined) stats.push({ label: 'Units held', value: holdings.toLocaleString() });
+  if (holdings !== undefined) stats.push({ label: 'Units held', value: formatUnits(holdings) });
   const averageCost = asset.getAverageCost();
   if (averageCost !== undefined)
     stats.push({ label: 'Average cost', value: UIUtils.formatCurrency(averageCost, currency) });
@@ -248,7 +252,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
               )}
               {asset.interestRate !== undefined && (
                 <Grid size={{ xs: 6, md: 3 }}>
-                  <Fact label="Interest rate">{asset.interestRate}% a year</Fact>
+                  <Fact label="Interest rate">{formatRate(asset.interestRate)} a year</Fact>
                 </Grid>
               )}
               {asset.maturityDate && (
@@ -267,7 +271,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                         sx={{ height: 6, borderRadius: 3 }}
                       />
                       <Typography variant="caption" color="text.secondary">
-                        {maturityProgress.toFixed(0)}% of the term has passed
+                        {formatShare(maturityProgress)} of the term has passed
                       </Typography>
                     </Box>
                   )}

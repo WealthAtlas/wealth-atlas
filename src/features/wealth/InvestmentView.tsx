@@ -1,3 +1,4 @@
+import { formatUnits } from '@/shared/NumberFormat';
 import { Delete, Edit } from '@mui/icons-material';
 import { Chip, IconButton, TableCell, TableRow, Tooltip, Typography } from '@mui/material';
 import { Investment, InvestmentType } from './Investment';
@@ -43,9 +44,7 @@ export function InvestmentView({
       </TableCell>
       {showUnits && (
         <>
-          <TableCell align="right">
-            {hasUnits ? investment.quantity!.toLocaleString() : '—'}
-          </TableCell>
+          <TableCell align="right">{hasUnits ? formatUnits(investment.quantity) : '—'}</TableCell>
           <TableCell align="right">
             {hasUnits ? UIUtils.formatCurrency(investment.getUnitPrice(), currency) : '—'}
           </TableCell>
