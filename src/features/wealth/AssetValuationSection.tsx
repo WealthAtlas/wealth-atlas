@@ -15,8 +15,7 @@ import {
   useTheme,
 } from '@mui/material';
 import { AmountField } from '@/ui/AmountField';
-import { UIUtils } from '@/ui/UIUtils';
-import { parseUtcDay } from '@/shared/DateUtils';
+import { DateField } from '@/ui/DateField';
 import { ValueModel } from './ValueModel';
 import { AssetSectionProps } from './AssetBasicsSection';
 
@@ -111,14 +110,12 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               error={!asset.interestRate || asset.interestRate <= 0}
               helperText="The effective annual rate, in percent"
             />
-            <TextField
+            <DateField
               label="Maturity Date (Optional)"
-              value={UIUtils.formatDateForInput(asset.maturityDate)}
-              onChange={e => onAssetChange({ ...asset, maturityDate: parseUtcDay(e.target.value) })}
-              type="date"
+              value={asset.maturityDate}
+              onValueChange={maturityDate => onAssetChange({ ...asset, maturityDate })}
               fullWidth
               margin="normal"
-              InputLabelProps={{ shrink: true }}
               helperText="Growth stops on this day"
             />
           </Box>
@@ -142,20 +139,13 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               Maturity Configuration
             </Typography>
             <Box sx={{ display: 'flex', gap: 2, flexDirection: isMobile ? 'column' : 'row' }}>
-              <TextField
+              <DateField
                 label="Maturity Date"
-                value={UIUtils.formatDateForInput(asset.maturityDate)}
-                onChange={e =>
-                  onAssetChange({
-                    ...asset,
-                    maturityDate: parseUtcDay(e.target.value),
-                  })
-                }
-                type="date"
+                value={asset.maturityDate}
+                onValueChange={maturityDate => onAssetChange({ ...asset, maturityDate })}
                 fullWidth
                 margin="normal"
                 required
-                InputLabelProps={{ shrink: true }}
                 error={!asset.maturityDate}
               />
               <AmountField

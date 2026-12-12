@@ -5,8 +5,8 @@ import { CurrencyDrift } from '@/shared/CurrencyConverter';
 export interface GoalDraft {
   name: string;
   targetAmount: number;
-  /** `YYYY-MM-DD`, or empty. */
-  maturityDate: string;
+  /** A UTC calendar day; undefined until picked. */
+  maturityDate: Date | undefined;
   /** Percent, not a fraction. */
   inflationRate: number;
   currency: Currency;

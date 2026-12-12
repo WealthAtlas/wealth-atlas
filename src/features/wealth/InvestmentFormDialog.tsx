@@ -1,15 +1,13 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { UIUtils } from '@/ui/UIUtils';
 import { validateInvestment } from './EntityValidators';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
-import { parseUtcDay } from '@/shared/DateUtils';
+import { DateField } from '@/ui/DateField';
 import { formatMoney } from '@/shared/MoneyFormat';
 import { IAsset } from './Asset';
 import { IInvestment, InvestmentType } from './Investment';
 import {
   TrendingUp as BuyIcon,
-  CalendarToday as CalendarIcon,
   CardGiftcard as ReceivedIcon,
   AccountBalance as InvestmentIcon,
   Timeline as QuantityIcon,
@@ -149,24 +147,10 @@ export function InvestmentFormDialog({
 
         {/* Date and Quantity Row */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField
+          <DateField
             label="Transaction Date"
-            value={UIUtils.formatDateForInput(investment.date)}
-            onChange={e =>
-              onTransactionChange({
-                ...investment,
-                date: parseUtcDay(e.target.value) ?? investment.date,
-              })
-            }
-            type="date"
-            InputLabelProps={{ shrink: true }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <CalendarIcon color="action" />
-                </InputAdornment>
-              ),
-            }}
+            value={investment.date}
+            onValueChange={date => date && onTransactionChange({ ...investment, date })}
             error={!!issueFor(issues, 'date')}
             helperText={issueFor(issues, 'date')}
             required

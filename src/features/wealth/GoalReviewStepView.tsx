@@ -37,7 +37,7 @@ export function GoalReviewStepView({
                 {draft.name}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Target Date: {UIUtils.formatDateShort(new Date(draft.maturityDate))}
+                Target Date: {draft.maturityDate && UIUtils.formatDateShort(draft.maturityDate)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Years to Goal: {metrics.yearsToGoal.toFixed(1)}

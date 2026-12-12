@@ -10,7 +10,7 @@ import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/materia
 import { IAsset } from './Asset';
 import { ISIP } from './SIP';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
-import { parseUtcDay } from '@/shared/DateUtils';
+import { DateField } from '@/ui/DateField';
 import { ScheduleDurationFields } from '@/ui/ScheduleDurationFields';
 
 export interface SIPFormDialogProps {
@@ -34,13 +34,6 @@ export function SIPFormDialog({
   onSubmit,
   onSIPChange,
 }: SIPFormDialogProps) {
-  const handleDateChange = (field: 'startDate' | 'endDate', value: string) => {
-    onSIPChange({
-      ...sip,
-      [field]: parseUtcDay(value),
-    });
-  };
-
   const issues = validateSIP(sip);
 
   return (
@@ -63,12 +56,10 @@ export function SIPFormDialog({
           </Alert>
         )}
         {/* Start Date */}
-        <TextField
+        <DateField
           label="Start Date"
-          value={UIUtils.formatDateForInput(sip.startDate)}
-          onChange={e => handleDateChange('startDate', e.target.value)}
-          type="date"
-          InputLabelProps={{ shrink: true }}
+          value={sip.startDate}
+          onValueChange={startDate => startDate && onSIPChange({ ...sip, startDate })}
           required
           fullWidth
           error={!!issueFor(issues, 'startDate')}

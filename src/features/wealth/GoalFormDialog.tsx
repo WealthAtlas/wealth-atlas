@@ -9,7 +9,6 @@ import { Goal, IGoal } from './Goal';
 import { computeGoalProgress, projectedAssetValue } from './GoalService';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
-import { parseUtcDay, utcDay } from '@/shared/DateUtils';
 import {
   Box,
   Button,
@@ -47,7 +46,7 @@ const steps = ['Basic Details', 'Asset Allocation', 'Review & Save'];
 const emptyDraft = (currency: Currency): GoalDraft => ({
   name: '',
   targetAmount: 0,
-  maturityDate: '',
+  maturityDate: undefined,
   inflationRate: 6, // Default 6%
   currency,
   allocations: [],
@@ -56,7 +55,7 @@ const emptyDraft = (currency: Currency): GoalDraft => ({
 const draftFrom = (goal: Goal): GoalDraft => ({
   name: goal.name,
   targetAmount: goal.targetAmount,
-  maturityDate: goal.maturityDate.toISOString().split('T')[0],
+  maturityDate: goal.maturityDate,
   inflationRate: goal.inflationRate * 100, // Convert to percentage
   currency: goal.currency,
   allocations: goal.allocations.map(allocation => ({
@@ -99,7 +98,7 @@ export function GoalFormDialog({
         id: goal?.id,
         name: name || 'Draft',
         targetAmount,
-        maturityDate: parseUtcDay(maturityDate) ?? new Date(),
+        maturityDate: maturityDate ?? new Date(),
         inflationRate: inflationRate / 100,
         currency,
         createdAt: goal?.createdAt ?? new Date(),
@@ -155,12 +154,13 @@ export function GoalFormDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!maturityDate) return;
 
     const goalData: IGoal = {
       id: goal?.id,
       name: name.trim(),
       targetAmount,
-      maturityDate: utcDay(new Date(maturityDate)),
+      maturityDate,
       inflationRate: inflationRate / 100, // Convert to decimal
       currency,
       createdAt: goal?.createdAt || new Date(),

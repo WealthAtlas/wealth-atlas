@@ -1,3 +1,4 @@
+import { DateField } from '@/ui/DateField';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
 import {
@@ -80,15 +81,13 @@ export function GoalBasicsStepView({
       </Grid>
 
       <Grid size={{ xs: 12, sm: 6 }}>
-        <TextField
+        <DateField
           margin="dense"
           label="Target Date"
-          type="date"
           fullWidth
           variant="outlined"
           value={draft.maturityDate}
-          onChange={e => onChange({ maturityDate: e.target.value })}
-          InputLabelProps={{ shrink: true }}
+          onValueChange={maturityDate => onChange({ maturityDate })}
           required
           helperText="When do you need this money?"
         />
