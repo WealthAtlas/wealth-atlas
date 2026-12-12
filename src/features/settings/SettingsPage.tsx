@@ -1,3 +1,4 @@
+import { UIUtils } from '@/ui/UIUtils';
 import {
   Cloud,
   ContentCopy,
@@ -65,7 +66,7 @@ export interface SettingsPageProps {
 function formatInstant(iso: string | undefined): string | undefined {
   if (!iso) return undefined;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? undefined : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? undefined : UIUtils.formatTimestamp(date);
 }
 
 export function SettingsPage(props: SettingsPageProps) {

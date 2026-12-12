@@ -1,3 +1,5 @@
+import { UIUtils } from '@/ui/UIUtils';
+import { formatShare } from '@/shared/NumberFormat';
 import { DriftRow } from '@/features/wealth';
 import { PieChart } from '@mui/icons-material';
 import {
@@ -40,10 +42,6 @@ export interface TargetAllocationSettingsViewProps {
   onRevert: () => void;
 }
 
-function formatAmount(amount: number): string {
-  return Math.round(amount).toLocaleString();
-}
-
 export function TargetAllocationSettingsView({
   rows,
   totalPercent,
@@ -64,7 +62,7 @@ export function TargetAllocationSettingsView({
           <Typography variant="h6">Target Allocation</Typography>
           <Chip
             size="small"
-            label={`${totalPercent}% allocated`}
+            label={`${formatShare(totalPercent)} allocated`}
             color={totalPercent > 100 ? 'error' : totalPercent === 100 ? 'success' : 'default'}
           />
         </Stack>
@@ -115,9 +113,7 @@ export function TargetAllocationSettingsView({
                     disabled={row.targetPercent.trim() === ''}
                   />
                 </TableCell>
-                <TableCell align="right">
-                  {row.actualPercent === undefined ? '—' : `${row.actualPercent}%`}
-                </TableCell>
+                <TableCell align="right">{formatShare(row.actualPercent)}</TableCell>
                 <TableCell align="right">
                   {row.drift === undefined || row.drift.action === 'hold' ? (
                     row.drift === undefined ? (
@@ -129,9 +125,10 @@ export function TargetAllocationSettingsView({
                     <Chip
                       size="small"
                       color={row.drift.action === 'buy' ? 'primary' : 'warning'}
-                      label={`${row.drift.action === 'buy' ? 'Buy' : 'Sell'} ${formatAmount(
-                        Math.abs(row.drift.adjustmentAmount)
-                      )} ${currency}`}
+                      label={`${row.drift.action === 'buy' ? 'Buy' : 'Sell'} ${UIUtils.formatValue(
+                        Math.abs(row.drift.adjustmentAmount),
+                        currency
+                      )}`}
                     />
                   )}
                 </TableCell>

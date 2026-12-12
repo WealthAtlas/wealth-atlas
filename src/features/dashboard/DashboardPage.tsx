@@ -371,7 +371,7 @@ export function DashboardPage({
                       <LinearProgress
                         variant="determinate"
                         value={Math.min(goal.progressPercentage, 100)}
-                        aria-label={`${goal.name}: ${Math.round(goal.progressPercentage)}% funded`}
+                        aria-label={`${goal.name}: ${formatShare(goal.progressPercentage)} funded`}
                         sx={{ mt: 1, height: 6, borderRadius: 3 }}
                       />
                     </Box>
