@@ -1,3 +1,4 @@
+import { formatRate } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
 import { Loan } from './Loan';
 import { daysBetween, utcToday } from '@/shared/DateUtils';
@@ -46,7 +47,7 @@ export function NextPayment({ loan }: { loan: Loan }) {
 /** The loan's annual cost; a dash while the schedule does not repay it and there is no rate. */
 export function LoanRate({ loan }: { loan: Loan }) {
   const irr = loan.getIRR();
-  return <>{irr ? `${irr.toFixed(2)}%` : '—'}</>;
+  return <>{irr ? formatRate(irr) : '—'}</>;
 }
 
 export interface LoanTableViewProps {

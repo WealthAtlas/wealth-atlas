@@ -1,3 +1,4 @@
+import { formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { StatRow } from '@/ui/StatRow';
@@ -131,7 +132,7 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
         <CardContent sx={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <Box sx={{ flex: '1 1 320px' }}>
             <Typography variant="body2" color="text.secondary" gutterBottom>
-              {repaidShare.toFixed(0)}% of the principal repaid
+              {formatShare(repaidShare)} of the principal repaid
             </Typography>
             <LinearProgress
               variant="determinate"
