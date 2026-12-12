@@ -1,8 +1,9 @@
+import { NumberField } from './NumberField';
 import { DateField } from './DateField';
 import { UIUtils } from './UIUtils';
 import { computeScheduleEndDate, countScheduleOccurrences } from '@/shared/AbstractSchedule';
 import { Frequency } from '@/shared/Frequency';
-import { ToggleButton, ToggleButtonGroup, Stack, TextField, Typography } from '@mui/material';
+import { ToggleButton, ToggleButtonGroup, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
 export interface ScheduleDurationFieldsProps {
@@ -35,28 +36,24 @@ export function ScheduleDurationFields({
 }: ScheduleDurationFieldsProps) {
   const isValidFrequency = (Object.values(Frequency) as string[]).includes(frequency);
   const [mode, setMode] = useState<DurationMode>('endDate');
-  const [occurrenceCount, setOccurrenceCount] = useState<string>(() =>
-    endDate && isValidFrequency
-      ? String(countScheduleOccurrences(startDate, endDate, frequency))
-      : '1'
+  const [occurrenceCount, setOccurrenceCount] = useState<number | undefined>(() =>
+    endDate && isValidFrequency ? countScheduleOccurrences(startDate, endDate, frequency) : 1
   );
 
   const handleModeChange = (_: unknown, newMode: DurationMode | null) => {
     if (!newMode || newMode === mode) return;
     if (newMode === 'occurrenceCount' && isValidFrequency) {
       const seeded = endDate ? countScheduleOccurrences(startDate, endDate, frequency) : 1;
-      setOccurrenceCount(String(Math.max(seeded, 1)));
+      setOccurrenceCount(Math.max(seeded, 1));
       onEndDateChange(computeScheduleEndDate(startDate, frequency, Math.max(seeded, 1)));
     }
     setMode(newMode);
   };
 
-  const handleOccurrenceCountChange = (value: string) => {
-    setOccurrenceCount(value);
-    if (!isValidFrequency) return;
-    const parsed = parseInt(value, 10);
-    if (Number.isFinite(parsed) && parsed >= 1) {
-      onEndDateChange(computeScheduleEndDate(startDate, frequency, parsed));
+  const handleOccurrenceCountChange = (count: number | undefined) => {
+    setOccurrenceCount(count);
+    if (isValidFrequency && count !== undefined && count >= 1) {
+      onEndDateChange(computeScheduleEndDate(startDate, frequency, count));
     }
   };
 
@@ -92,13 +89,11 @@ export function ScheduleDurationFields({
         </>
       ) : (
         <>
-          <TextField
+          <NumberField
             label="Number of Occurrences"
+            decimals={0}
             value={occurrenceCount}
-            onChange={e => handleOccurrenceCountChange(e.target.value.replace(/[^\d]/g, ''))}
-            type="number"
-            inputProps={{ min: 1, step: 1 }}
-            fullWidth
+            onValueChange={handleOccurrenceCountChange}
             helperText={`How many ${occurrenceNoun} this schedule includes`}
           />
           {endDate && (
