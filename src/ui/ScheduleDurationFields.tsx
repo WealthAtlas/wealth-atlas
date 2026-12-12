@@ -1,7 +1,7 @@
+import { DateField } from './DateField';
 import { UIUtils } from './UIUtils';
 import { computeScheduleEndDate, countScheduleOccurrences } from '@/shared/AbstractSchedule';
 import { Frequency } from '@/shared/Frequency';
-import { parseUtcDay } from '@/shared/DateUtils';
 import { ToggleButton, ToggleButtonGroup, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
@@ -74,14 +74,10 @@ export function ScheduleDurationFields({
 
       {mode === 'endDate' ? (
         <>
-          <TextField
+          <DateField
             label="End Date"
-            value={UIUtils.formatDateForInput(endDate)}
-            onChange={e =>
-              onEndDateChange(e.target.value ? parseUtcDay(e.target.value) : undefined)
-            }
-            type="date"
-            InputLabelProps={{ shrink: true }}
+            value={endDate}
+            onValueChange={onEndDateChange}
             fullWidth
             error={!!endDateError}
             helperText={endDateError ?? `Optional: when ${occurrenceNoun} end`}
