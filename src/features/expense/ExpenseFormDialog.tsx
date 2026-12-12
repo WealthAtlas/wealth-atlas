@@ -1,13 +1,11 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { formatAmountText } from '@/ui/AmountText';
-import { UIUtils } from '@/ui/UIUtils';
 import { validateExpense } from './Expense';
 import { isValid } from '@/shared/ValidationIssue';
 import { ExpenseCategory } from './ExpenseCategory';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import {
-  CalendarToday as CalendarIcon,
   Category as CategoryIcon,
   AttachMoney as MoneyIcon,
   Notes as NotesIcon,
@@ -29,7 +27,7 @@ import {
 import { SelectChangeEvent } from '@mui/material/Select';
 import { ChangeEvent } from 'react';
 import { IExpense } from './Expense';
-import { utcDay } from '@/shared/DateUtils';
+import { DateField } from '@/ui/DateField';
 
 interface ExpenseFormDialogProps {
   open: boolean;
@@ -56,19 +54,10 @@ export function ExpenseFormDialog({
   const isFormValid = isValid(validateExpense(formData));
 
   const handleInputChange = (field: keyof IExpense) => (event: ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value;
-
-    if (field === 'date') {
-      onFormDataChange({
-        ...formData,
-        [field]: utcDay(new Date(value)),
-      });
-    } else {
-      onFormDataChange({
-        ...formData,
-        [field]: value,
-      });
-    }
+    onFormDataChange({
+      ...formData,
+      [field]: event.target.value,
+    });
   };
 
   const handleSelectChange = (field: keyof IExpense) => (event: SelectChangeEvent) => {
@@ -145,21 +134,12 @@ export function ExpenseFormDialog({
             </Select>
           </FormControl>
 
-          <TextField
+          <DateField
             name="expenseDate"
             label="Date"
-            type="date"
-            value={UIUtils.formatDateForInput(formData.date ?? new Date())}
-            onChange={handleInputChange('date')}
+            value={formData.date}
+            onValueChange={date => date && onFormDataChange({ ...formData, date })}
             required
-            InputLabelProps={{ shrink: true }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <CalendarIcon color="action" />
-                </InputAdornment>
-              ),
-            }}
             fullWidth
           />
         </Stack>
