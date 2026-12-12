@@ -1,3 +1,6 @@
+import { ReturnText } from '@/ui/ReturnText';
+import { gainColor } from '@/ui/gainColor';
+import { formatReturn, formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
@@ -175,7 +178,6 @@ export function DashboardPage({
   // Whole units in full for the net worth and tooltips; `short` for headline figures and axes.
   const money = (amount: number) => UIUtils.formatValue(amount, metrics.currency);
   const short = (amount: number) => UIUtils.formatCompact(amount, metrics.currency);
-  const signed = (amount: number) => (amount >= 0 ? 'success.main' : 'error.main');
 
   return (
     <PageShell title="Dashboard" actions={header}>
@@ -227,12 +229,10 @@ export function DashboardPage({
             <Grid size={{ xs: 6, md: 3 }}>
               <Figure
                 label="Returns"
-                color={signed(metrics.totalProfitLoss)}
-                value={`${short(metrics.totalProfitLoss)} (${metrics.profitLossPercentage >= 0 ? '+' : ''}${metrics.profitLossPercentage.toFixed(1)}%)`}
+                color={gainColor(metrics.totalProfitLoss)}
+                value={`${short(metrics.totalProfitLoss)} (${formatReturn(metrics.profitLossPercentage)})`}
               />
-              <Typography variant="caption" color="text.secondary">
-                {metrics.portfolioIRR.toFixed(1)}% a year (XIRR)
-              </Typography>
+              <ReturnText variant="caption" value={metrics.portfolioIRR} suffix=" a year (XIRR)" />
             </Grid>
           </Grid>
         </CardContent>
@@ -279,7 +279,8 @@ export function DashboardPage({
                             variant="body2"
                             color={row.action === 'hold' ? 'text.secondary' : 'warning.main'}
                           >
-                            {row.actualPercent.toFixed(0)}% of {row.targetPercent}% target
+                            {formatShare(row.actualPercent)} of {formatShare(row.targetPercent)}{' '}
+                            target
                           </Typography>
                         </Stack>
                       ))}
