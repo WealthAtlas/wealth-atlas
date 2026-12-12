@@ -1,8 +1,8 @@
+import { RowActions } from '@/ui/RowActions';
 import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
 import { Goal } from './Goal';
 import { GoalProgress, GoalStatus, describeDrift } from './GoalService';
-import { Delete, Edit } from '@mui/icons-material';
 import {
   Box,
   Card,
@@ -11,10 +11,8 @@ import {
   Chip,
   ChipProps,
   Grid,
-  IconButton,
   LinearProgress,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
 
@@ -56,16 +54,7 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
         action={
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <Chip size="small" color={status.color} label={status.label} sx={{ mr: 1 }} />
-            <Tooltip title="Edit">
-              <IconButton size="small" onClick={onEdit} aria-label={`Edit ${goal.name}`}>
-                <Edit fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete">
-              <IconButton size="small" onClick={onDelete} aria-label={`Delete ${goal.name}`}>
-                <Delete fontSize="small" />
-              </IconButton>
-            </Tooltip>
+            <RowActions subject={goal.name} onEdit={onEdit} onDelete={onDelete} />
           </Stack>
         }
       />

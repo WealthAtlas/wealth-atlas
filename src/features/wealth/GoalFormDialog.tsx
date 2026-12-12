@@ -229,14 +229,24 @@ export function GoalFormDialog({
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={onClose} disabled={isSubmitting}>
+        <Button onClick={onClose} disabled={isSubmitting} color="inherit" size="large">
           Cancel
         </Button>
 
-        {activeStep > 0 && <Button onClick={handleBack}>Back</Button>}
+        {activeStep > 0 && (
+          <Button onClick={handleBack} size="large">
+            Back
+          </Button>
+        )}
 
         {activeStep < steps.length - 1 ? (
-          <Button variant="contained" onClick={handleNext} disabled={!isStepValid(activeStep)}>
+          <Button
+            variant="contained"
+            onClick={handleNext}
+            disabled={!isStepValid(activeStep)}
+            size="large"
+            sx={{ minWidth: 140 }}
+          >
             Next
           </Button>
         ) : (
@@ -244,6 +254,8 @@ export function GoalFormDialog({
             variant="contained"
             onClick={handleSubmit}
             disabled={isSubmitting || !isStepValid(activeStep)}
+            size="large"
+            sx={{ minWidth: 140 }}
           >
             {isSubmitting ? 'Saving...' : 'Save Goal'}
           </Button>

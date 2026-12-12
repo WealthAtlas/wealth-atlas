@@ -1,6 +1,6 @@
+import { RowActions } from '@/ui/RowActions';
 import { formatUnits } from '@/shared/NumberFormat';
-import { Delete, Edit } from '@mui/icons-material';
-import { Chip, IconButton, TableCell, TableRow, Tooltip, Typography } from '@mui/material';
+import { Chip, TableCell, TableRow, Typography } from '@mui/material';
 import { Investment, InvestmentType } from './Investment';
 import { Currency } from '@/shared/Currency';
 import { UIUtils } from '@/ui/UIUtils';
@@ -57,16 +57,7 @@ export function InvestmentView({
         </Typography>
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-        <Tooltip title="Edit">
-          <IconButton size="small" onClick={onEdit} aria-label="Edit transaction">
-            <Edit fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="Delete">
-          <IconButton size="small" onClick={onDelete} aria-label="Delete transaction">
-            <Delete fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <RowActions subject="transaction" onEdit={onEdit} onDelete={onDelete} />
       </TableCell>
     </TableRow>
   );
