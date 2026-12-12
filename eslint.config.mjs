@@ -137,6 +137,10 @@ export default tseslint.config(
           selector: "JSXAttribute[name.name='type'][value.value='date']",
           message: 'Use DateField from @/ui.',
         },
+        {
+          selector: "JSXAttribute[name.name='type'][value.value='number']",
+          message: 'Use NumberField or AmountField from @/ui.',
+        },
       ],
     },
   },

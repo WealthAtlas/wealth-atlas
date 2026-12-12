@@ -1,3 +1,5 @@
+import { getCurrencySymbol } from '@/shared/Currency';
+import { NumberField } from '@/ui/NumberField';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { validateInvestment } from './EntityValidators';
@@ -20,11 +22,9 @@ import {
   FormControl,
   FormControlLabel,
   FormLabel,
-  InputAdornment,
   Radio,
   RadioGroup,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
 
@@ -157,24 +157,14 @@ export function InvestmentFormDialog({
             fullWidth
           />
 
-          <TextField
+          <NumberField
             label="Quantity / Units"
-            type="number"
-            value={investment.quantity || ''}
-            onChange={e =>
-              onTransactionChange({
-                ...investment,
-                quantity: parseFloat(e.target.value) || undefined,
-              })
+            decimals={6}
+            value={investment.quantity}
+            onValueChange={quantity =>
+              onTransactionChange({ ...investment, quantity: quantity || undefined })
             }
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <QuantityIcon color="action" />
-                </InputAdornment>
-              ),
-            }}
-            inputProps={{ min: 0, step: 'any' }}
+            prefix={<QuantityIcon color="action" />}
             error={!!issueFor(issues, 'quantity')}
             helperText={
               issueFor(issues, 'quantity') ??
@@ -188,14 +178,14 @@ export function InvestmentFormDialog({
 
         {/* Optional: let the total be worked out from a price per unit */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField
+          <NumberField
             label="Price per unit (optional)"
-            type="number"
-            value={priceEntry.unitPrice || ''}
-            onChange={e =>
-              onPriceEntryChange({ ...priceEntry, unitPrice: parseFloat(e.target.value) || 0 })
+            decimals={4}
+            value={priceEntry.unitPrice || undefined}
+            onValueChange={unitPrice =>
+              onPriceEntryChange({ ...priceEntry, unitPrice: unitPrice ?? 0 })
             }
-            inputProps={{ min: 0, step: 'any' }}
+            prefix={getCurrencySymbol(asset.currency)}
             helperText="Fills in the total from the units"
             fullWidth
           />

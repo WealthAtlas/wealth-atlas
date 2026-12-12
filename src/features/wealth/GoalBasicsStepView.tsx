@@ -1,3 +1,5 @@
+import { AmountField } from '@/ui/AmountField';
+import { NumberField } from '@/ui/NumberField';
 import { DateField } from '@/ui/DateField';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
@@ -50,15 +52,13 @@ export function GoalBasicsStepView({
       </Grid>
 
       <Grid size={{ xs: 12, sm: 6 }}>
-        <TextField
+        <AmountField
           margin="dense"
           label="Target Amount (Today's Value)"
-          type="number"
-          fullWidth
           variant="outlined"
           value={draft.targetAmount}
-          onChange={e => onChange({ targetAmount: Number(e.target.value) })}
-          required
+          currency={draft.currency}
+          onValueChange={targetAmount => onChange({ targetAmount })}
           helperText="Enter the amount you need in today's purchasing power"
         />
       </Grid>
@@ -94,15 +94,14 @@ export function GoalBasicsStepView({
       </Grid>
 
       <Grid size={{ xs: 12, sm: 6 }}>
-        <TextField
+        <NumberField
           margin="dense"
           label="Expected Inflation Rate (%)"
-          type="number"
-          fullWidth
+          decimals={2}
+          suffix="%"
           variant="outlined"
           value={draft.inflationRate}
-          onChange={e => onChange({ inflationRate: Number(e.target.value) })}
-          inputProps={{ step: 0.1, min: 0, max: 20 }}
+          onValueChange={inflationRate => onChange({ inflationRate: inflationRate ?? 0 })}
           required
           helperText="Historical average is ~6% for India"
         />

@@ -1,3 +1,5 @@
+import { getCurrencySymbol } from '@/shared/Currency';
+import { NumberField } from '@/ui/NumberField';
 import { TrendingUp } from '@mui/icons-material';
 import {
   alpha,
@@ -8,7 +10,6 @@ import {
   InputLabel,
   MenuItem,
   Select,
-  TextField,
   Theme,
   Typography,
   useMediaQuery,
@@ -92,21 +93,18 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
             >
               Fixed Income Configuration
             </Typography>
-            <TextField
+            <NumberField
               label="Annual Interest Rate (%)"
-              value={asset.interestRate || ''}
-              onChange={e =>
-                onAssetChange({
-                  ...asset,
-                  interestRate: parseFloat(e.target.value) || undefined,
-                })
+              decimals={2}
+              suffix="%"
+              value={asset.interestRate}
+              onValueChange={interestRate =>
+                onAssetChange({ ...asset, interestRate: interestRate || undefined })
               }
-              type="number"
               fullWidth
               margin="normal"
               required
               placeholder="e.g., 7.5"
-              inputProps={{ min: 0, max: 100, step: 0.1 }}
               error={!asset.interestRate || asset.interestRate <= 0}
               helperText="The effective annual rate, in percent"
             />
@@ -161,20 +159,15 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
                 helperText="Expected amount to be received at maturity"
               />
             </Box>
-            <TextField
+            <NumberField
               label="Surrender value today (Optional)"
-              value={asset.manualValue ?? ''}
-              onChange={e =>
-                onAssetChange({
-                  ...asset,
-                  manualValue: e.target.value === '' ? undefined : Number(e.target.value),
-                  manualValueUpdatedAt: new Date(),
-                })
+              decimals={2}
+              prefix={getCurrencySymbol(asset.currency)}
+              value={asset.manualValue}
+              onValueChange={manualValue =>
+                onAssetChange({ ...asset, manualValue, manualValueUpdatedAt: new Date() })
               }
-              type="number"
-              fullWidth
               margin="normal"
-              inputProps={{ min: 0, step: 0.01 }}
               helperText="What the insurer would pay if you surrendered it now. Once entered, it is the policy's value from today, plus premiums paid after."
             />
           </Box>
@@ -197,22 +190,17 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
             >
               Market-Based Configuration
             </Typography>
-            <TextField
+            <NumberField
               label="Current value of the whole holding (Optional)"
-              value={asset.manualValue ?? ''}
-              onChange={e =>
-                onAssetChange({
-                  ...asset,
-                  // 0 is a real value (written off); only an empty box is "none".
-                  manualValue: e.target.value === '' ? undefined : Number(e.target.value),
-                  manualValueUpdatedAt: new Date(),
-                })
+              decimals={2}
+              prefix={getCurrencySymbol(asset.currency)}
+              value={asset.manualValue}
+              // 0 is a real value (written off); only an empty box is "none".
+              onValueChange={manualValue =>
+                onAssetChange({ ...asset, manualValue, manualValueUpdatedAt: new Date() })
               }
-              type="number"
-              fullWidth
               margin="normal"
               placeholder="All units together, not the price per unit"
-              inputProps={{ min: 0, step: 0.01 }}
               helperText="Leave empty to configure live market data below, or enter a fixed market value"
             />
           </Box>

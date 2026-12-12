@@ -1,3 +1,4 @@
+import { NumberField } from '@/ui/NumberField';
 import { Asset } from './Asset';
 import { Currency } from '@/shared/Currency';
 import { Add, Delete } from '@mui/icons-material';
@@ -12,7 +13,6 @@ import {
   LinearProgress,
   MenuItem,
   Select,
-  TextField,
   Typography,
 } from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';
@@ -96,12 +96,13 @@ export function GoalAllocationStepView({
                 </Select>
               </FormControl>
 
-              <TextField
+              <NumberField
                 label="Allocation %"
-                type="number"
+                decimals={2}
+                suffix="%"
                 value={allocation.percentage}
-                onChange={e => update(index, { percentage: Number(e.target.value) })}
-                inputProps={{ min: 0, max: 100, step: 0.1 }}
+                onValueChange={percentage => update(index, { percentage: percentage ?? 0 })}
+                fullWidth={false}
                 sx={{ width: 140 }}
                 size="small"
                 helperText="% of asset value"

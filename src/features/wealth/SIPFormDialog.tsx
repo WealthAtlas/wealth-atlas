@@ -1,3 +1,4 @@
+import { NumberField } from '@/ui/NumberField';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { formatAmountText } from '@/ui/AmountText';
@@ -104,15 +105,11 @@ export function SIPFormDialog({
             helperText="Amount to invest per period"
           />
 
-          <TextField
+          <NumberField
             label="Quantity (Optional)"
-            type="number"
-            value={sip.quantity || ''}
-            onChange={e =>
-              onSIPChange({ ...sip, quantity: parseFloat(e.target.value) || undefined })
-            }
-            inputProps={{ min: 0, step: 'any' }}
-            fullWidth
+            decimals={6}
+            value={sip.quantity}
+            onValueChange={quantity => onSIPChange({ ...sip, quantity: quantity || undefined })}
             helperText="Units bought each time, if fixed"
           />
         </Stack>
