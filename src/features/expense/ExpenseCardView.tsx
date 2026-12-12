@@ -1,5 +1,5 @@
-import { Delete, Edit } from '@mui/icons-material';
-import { Box, Chip, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { RowActions } from '@/ui/RowActions';
+import { Box, Chip, Stack, Typography } from '@mui/material';
 import { Expense } from './Expense';
 import { UIUtils } from '@/ui/UIUtils';
 
@@ -35,16 +35,7 @@ export function ExpenseCardView({ expense, onEdit, onDelete }: ExpenseCardViewPr
         {UIUtils.formatCurrency(expense.amount, expense.currency)}
       </Typography>
       <Stack direction="row" spacing={0.5}>
-        <Tooltip title="Edit">
-          <IconButton size="small" onClick={onEdit} aria-label="Edit expense">
-            <Edit fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="Delete">
-          <IconButton size="small" onClick={onDelete} aria-label="Delete expense">
-            <Delete fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <RowActions subject="expense" onEdit={onEdit} onDelete={onDelete} />
       </Stack>
     </Box>
   );
