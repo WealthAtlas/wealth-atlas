@@ -141,6 +141,10 @@ export default tseslint.config(
           selector: "JSXAttribute[name.name='type'][value.value='number']",
           message: 'Use NumberField or AmountField from @/ui.',
         },
+        {
+          selector: 'CallExpression[callee.property.name=/^(toFixed|toLocaleString)$/]',
+          message: 'Format through shared/NumberFormat, shared/MoneyFormat or UIUtils.',
+        },
       ],
     },
   },
