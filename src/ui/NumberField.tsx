@@ -1,6 +1,6 @@
 import { InputAdornment, TextField, TextFieldProps } from '@mui/material';
 import { ReactNode, useEffect, useState } from 'react';
-import { formatNumberText, parseNumberText } from './AmountText';
+import { formatNumberText, parseNumberText, syncNumberText } from './AmountText';
 
 export type NumberFieldProps = Omit<
   TextFieldProps,
@@ -32,7 +32,7 @@ export function NumberField({
   const [text, setText] = useState(() => formatNumberText(value, decimals));
 
   useEffect(() => {
-    setText(formatNumberText(value, decimals));
+    setText(current => syncNumberText(current, value, decimals));
   }, [value, decimals]);
 
   return (

@@ -24,3 +24,15 @@ export function formatNumberText(value: number | undefined, decimals: number): s
   const fixed = value.toFixed(decimals);
   return decimals > 0 ? fixed.replace(/\.?0+$/, '') : fixed;
 }
+
+/**
+ * The field's text after its value changed. Text that already reads as the value
+ * is kept, so "1." or "0." survives mid-typing (a caller may store 0 as no
+ * value); anything else follows the new value.
+ */
+export function syncNumberText(text: string, value: number | undefined, decimals: number): string {
+  const typed = parseNumberText(text, decimals);
+  return typed.ok && (typed.value || undefined) === (value || undefined)
+    ? text
+    : formatNumberText(value, decimals);
+}

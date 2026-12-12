@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmountText, formatNumberText, parseNumberText } from './AmountText';
+import { formatAmountText, formatNumberText, parseNumberText, syncNumberText } from './AmountText';
 
 describe('formatAmountText', () => {
   it('trims trailing zeros without eating integer ones', () => {
@@ -40,5 +40,22 @@ describe('formatNumberText', () => {
 
   it('rounds to the field limit', () => {
     expect(formatNumberText(1.23456, 3)).toBe('1.235');
+  });
+});
+
+describe('syncNumberText', () => {
+  it('keeps what is being typed when it already reads as the value', () => {
+    expect(syncNumberText('1.', 1, 2)).toBe('1.');
+    expect(syncNumberText('.', undefined, 2)).toBe('.');
+    expect(syncNumberText('1.0', 1, 2)).toBe('1.0');
+  });
+
+  it('keeps a typed zero the caller stores as no value', () => {
+    expect(syncNumberText('0.', undefined, 3)).toBe('0.');
+  });
+
+  it('follows a value changed from outside', () => {
+    expect(syncNumberText('1.5', 2, 2)).toBe('2');
+    expect(syncNumberText('', 7.5, 2)).toBe('7.5');
   });
 });
