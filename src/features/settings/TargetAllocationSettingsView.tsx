@@ -13,9 +13,9 @@ import {
   TableCell,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from '@mui/material';
+import { NumberField } from '@/ui/NumberField';
 
 export interface TargetAllocationRow {
   category: string;
@@ -95,20 +95,32 @@ export function TargetAllocationSettingsView({
               <TableRow key={row.category}>
                 <TableCell>{row.category}</TableCell>
                 <TableCell align="right">
-                  <TextField
-                    size="small"
-                    value={row.targetPercent}
-                    onChange={event => onChange(row.category, 'targetPercent', event.target.value)}
-                    inputProps={{ inputMode: 'decimal', style: { textAlign: 'right' } }}
+                  <NumberField
+                    decimals={2}
+                    suffix="%"
+                    value={row.targetPercent === '' ? undefined : Number(row.targetPercent)}
+                    onValueChange={value =>
+                      onChange(
+                        row.category,
+                        'targetPercent',
+                        value === undefined ? '' : String(value)
+                      )
+                    }
                     sx={{ width: 90 }}
                   />
                 </TableCell>
                 <TableCell align="right">
-                  <TextField
-                    size="small"
-                    value={row.bandPercent}
-                    onChange={event => onChange(row.category, 'bandPercent', event.target.value)}
-                    inputProps={{ inputMode: 'decimal', style: { textAlign: 'right' } }}
+                  <NumberField
+                    decimals={2}
+                    suffix="%"
+                    value={row.bandPercent === '' ? undefined : Number(row.bandPercent)}
+                    onValueChange={value =>
+                      onChange(
+                        row.category,
+                        'bandPercent',
+                        value === undefined ? '' : String(value)
+                      )
+                    }
                     sx={{ width: 90 }}
                     disabled={row.targetPercent.trim() === ''}
                   />

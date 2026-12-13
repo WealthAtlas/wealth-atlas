@@ -25,11 +25,11 @@ import {
   Stack,
   Tab,
   Tabs,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
 import { ReactNode, useState } from 'react';
 import { PageShell } from '@/ui/PageShell';
 import { SETTINGS_SECTIONS, SettingsSection } from './settingsSections';
@@ -266,7 +266,7 @@ export function SettingsPage(props: SettingsPageProps) {
 
                     {mode === 'setup' && (
                       <Stack spacing={2}>
-                        <TextField
+                        <TextInput
                           fullWidth
                           label="Passphrase"
                           type="password"
@@ -288,14 +288,14 @@ export function SettingsPage(props: SettingsPageProps) {
 
                     {mode === 'link' && (
                       <Stack spacing={2}>
-                        <TextField
+                        <TextInput
                           fullWidth
                           label="Key ID"
                           value={kidInput}
                           onChange={e => setKidInput(e.target.value)}
                           helperText="Enter the Key ID from your existing setup"
                         />
-                        <TextField
+                        <TextInput
                           fullWidth
                           label="Passphrase"
                           type="password"

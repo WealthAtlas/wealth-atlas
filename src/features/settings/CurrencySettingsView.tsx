@@ -1,20 +1,8 @@
 import { Currency } from '@/shared/Currency';
 import { CurrencyExchange } from '@mui/icons-material';
-import {
-  Alert,
-  AlertTitle,
-  Button,
-  Divider,
-  FormControl,
-  FormHelperText,
-  InputLabel,
-  MenuItem,
-  Paper,
-  Select,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, AlertTitle, Button, Divider, Paper, Stack, Typography } from '@mui/material';
+import { CurrencySelect } from '@/ui/CurrencySelect';
+import { TextInput } from '@/ui/TextInput';
 
 export interface CurrencySettingsViewProps {
   primaryCurrency: Currency;
@@ -66,23 +54,15 @@ export function CurrencySettingsView({
           in.
         </Typography>
 
-        <FormControl fullWidth>
-          <InputLabel>Primary currency</InputLabel>
-          <Select
-            value={primaryCurrency}
-            label="Primary currency"
-            // Unsaved rates are read in the rate currency, which may move with the primary.
-            disabled={isSaving || isDirty}
-            onChange={event => onPrimaryCurrencyChange(event.target.value as Currency)}
-          >
-            {currencies.map(currency => (
-              <MenuItem key={currency} value={currency}>
-                {currency}
-              </MenuItem>
-            ))}
-          </Select>
-          {isDirty && <FormHelperText>Save or revert the rates below first.</FormHelperText>}
-        </FormControl>
+        <CurrencySelect
+          label="Primary currency"
+          value={primaryCurrency}
+          currencies={currencies}
+          // Unsaved rates are read in the rate currency, which may move with the primary.
+          disabled={isSaving || isDirty}
+          helperText={isDirty ? 'Save or revert the rates below first.' : undefined}
+          onValueChange={onPrimaryCurrencyChange}
+        />
 
         <Divider />
 
@@ -97,10 +77,10 @@ export function CurrencySettingsView({
           year, what you hold at today&apos;s.
         </Typography>
 
-        <TextField
+        <TextInput
           value={config}
           onChange={event => onConfigChange(event.target.value)}
-          error={configIssues.length > 0}
+          errorText={configIssues.length > 0 ? 'Fix the problems listed below' : undefined}
           multiline
           minRows={8}
           fullWidth

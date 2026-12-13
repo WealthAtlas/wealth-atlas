@@ -1,5 +1,6 @@
 import { BridgeStatus } from '@/features/bridge';
-import { Chip, FormControlLabel, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Chip, FormControlLabel, Paper, Stack, Switch, Typography } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
 
 export interface ClaudeSettingsViewProps {
   enabled: boolean;
@@ -29,7 +30,7 @@ export function ClaudeSettingsView(props: ClaudeSettingsViewProps) {
           Lets a Claude Code session on this computer read and change your data while this tab is
           open. Anything Claude reads from your data is sent to Anthropic.
         </Typography>
-        <TextField
+        <TextInput
           type="password"
           label="Pairing code"
           value={props.token}
