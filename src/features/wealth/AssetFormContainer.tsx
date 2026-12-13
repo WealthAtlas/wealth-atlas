@@ -9,6 +9,7 @@ import { assetClassForCategory } from '@/shared/AssetClass';
 import { AssetService } from './AssetService';
 import React, { useCallback, useEffect, useState } from 'react';
 import { scriptTemplates } from './ScriptTemplate';
+import { round } from '@/shared/MoneyFormat';
 import { ScriptTestResult } from './AssetScriptSection';
 
 export interface AssetFormContainer {
@@ -49,12 +50,26 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
   // A new asset's value model and class follow its category until the user picks one.
   const [valueModelChosen, setValueModelChosen] = useState(false);
   const [assetClassChosen, setAssetClassChosen] = useState(false);
+  // A price per unit typed for the current value; never stored, only fills in the total.
+  const [unitPrice, setUnitPrice] = useState<number | undefined>(undefined);
+  const unitsHeld = assetToEdit?.getCurrentHoldings();
   useEffect(() => {
     if (open) {
       setValueModelChosen(false);
       setAssetClassChosen(false);
+      setUnitPrice(undefined);
     }
   }, [open]);
+
+  const handleUnitPriceChange = (price: number | undefined) => {
+    setUnitPrice(price);
+    if (price !== undefined && unitsHeld)
+      setAsset({
+        ...asset,
+        manualValue: round(price * unitsHeld),
+        manualValueUpdatedAt: new Date(),
+      });
+  };
 
   const handleAssetChange = (next: IAsset) => {
     if (next.valueModel !== asset.valueModel) {
@@ -161,6 +176,9 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
         })
       }
       onAssetChange={handleAssetChange}
+      unitsHeld={unitsHeld}
+      unitPrice={unitPrice}
+      onUnitPriceChange={handleUnitPriceChange}
       script={{
         script: asset.script,
         scriptSectionOpen,

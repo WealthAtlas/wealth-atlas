@@ -22,6 +22,11 @@ export interface AssetFormDialogProps {
   onSubmit: () => void;
   onAssetChange: (asset: IAsset) => void;
   script: AssetScriptSectionProps;
+  /** Units held today; undefined for a new asset or one that does not record units. */
+  unitsHeld: number | undefined;
+  /** Price per unit typed for the current value; while set, the value follows it. */
+  unitPrice: number | undefined;
+  onUnitPriceChange: (price: number | undefined) => void;
 }
 
 export function AssetFormDialog({
@@ -35,6 +40,9 @@ export function AssetFormDialog({
   onSubmit,
   onAssetChange,
   script,
+  unitsHeld,
+  unitPrice,
+  onUnitPriceChange,
 }: AssetFormDialogProps) {
   const issues = validateAsset(asset);
 
@@ -58,7 +66,13 @@ export function AssetFormDialog({
           accounts={accounts}
           onAssetChange={onAssetChange}
         />
-        <AssetValuationSection asset={asset} onAssetChange={onAssetChange} />
+        <AssetValuationSection
+          asset={asset}
+          onAssetChange={onAssetChange}
+          unitsHeld={unitsHeld}
+          unitPrice={unitPrice}
+          onUnitPriceChange={onUnitPriceChange}
+        />
         {/* Live prices only make sense for a market-based asset. */}
         {asset.valueModel === ValueModel.MARKET_BASED && <AssetScriptSection {...script} />}
       </Box>

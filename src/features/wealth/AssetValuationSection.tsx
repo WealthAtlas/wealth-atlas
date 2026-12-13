@@ -8,6 +8,7 @@ import { SelectField } from '@/ui/SelectField';
 import { issueFor } from '@/shared/ValidationIssue';
 import { validateAsset } from './EntityValidators';
 import { DateField } from '@/ui/DateField';
+import { formatUnits } from '@/shared/NumberFormat';
 import { ValueModel } from './ValueModel';
 import { AssetSectionProps } from './AssetBasicsSection';
 
@@ -41,8 +42,21 @@ const VALUE_MODEL_OPTIONS = [
   },
 ];
 
+export interface AssetValuationSectionProps extends AssetSectionProps {
+  /** Units held today; with some, the current value can be typed as a price per unit. */
+  unitsHeld: number | undefined;
+  unitPrice: number | undefined;
+  onUnitPriceChange: (price: number | undefined) => void;
+}
+
 /** The value model and the fields that model needs. */
-export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProps) {
+export function AssetValuationSection({
+  asset,
+  onAssetChange,
+  unitsHeld,
+  unitPrice,
+  onUnitPriceChange,
+}: AssetValuationSectionProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const issues = validateAsset(asset);
@@ -132,6 +146,19 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
 
       {asset.valueModel === ValueModel.MARKET_BASED && (
         <Box>
+          {!!unitsHeld && (
+            <NumberField
+              label="Price per unit today (Optional)"
+              decimals={4}
+              prefix={getCurrencySymbol(asset.currency)}
+              locale={inputLocale(asset.currency)}
+              value={unitPrice}
+              onValueChange={onUnitPriceChange}
+              margin="normal"
+              fullWidth
+              helperText={`× ${formatUnits(unitsHeld)} units held fills in the value below`}
+            />
+          )}
           <NumberField
             label="Current value of the whole holding (Optional)"
             decimals={2}
@@ -143,8 +170,11 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               onAssetChange({ ...asset, manualValue, manualValueUpdatedAt: new Date() })
             }
             margin="normal"
+            disabled={unitPrice !== undefined}
             placeholder="All units together, not the price per unit"
-            helperText="Or set up live market data below"
+            helperText={
+              unitPrice !== undefined ? 'Price × units held' : 'Or set up live market data below'
+            }
           />
         </Box>
       )}

@@ -266,6 +266,12 @@ export class Asset implements IAsset {
     return soldOutToZero(this.getTotalQty(undefined, false));
   }
 
+  /** Units held at the end of `date`, or `undefined` for an asset that does not record units. */
+  public getUnitsOn(date: Date): number | undefined {
+    if (!this.tracksQuantity()) return undefined;
+    return soldOutToZero(this.getTotalQty(date, false));
+  }
+
   /**
    * The script value is in effect and no units are recorded, so it is counted as one unit. Right
    * for a script returning the whole position, wrong for a per-unit price: the page says so.
@@ -347,7 +353,9 @@ export class Asset implements IAsset {
         if (valuedOn && date >= valuedOn && date.getTime() <= Date.now()) {
           if (this.isScriptValueCurrent() && this.tracksQuantity())
             return (
-              this.scriptValue! * soldOutToZero(this.getTotalQty(date, includeFutureInvestments))
+              this.scriptValue! *
+              this.splitFactor(valuedOn, date) *
+              soldOutToZero(this.getTotalQty(date, includeFutureInvestments))
             );
           return (
             this.getMarketValue()! + this.amountAddedAfter(valuedOn, date, includeFutureInvestments)
@@ -453,7 +461,13 @@ export class Asset implements IAsset {
       return undefined;
     }
 
-    if (this.isScriptValueCurrent()) return this.scriptValue! * (this.getCurrentHoldings() ?? 1);
+    if (this.isScriptValueCurrent()) {
+      const holdings = this.getCurrentHoldings();
+      if (holdings === undefined) return this.scriptValue!;
+      return (
+        this.scriptValue! * this.splitFactor(this.scriptValueUpdatedAt!, new Date()) * holdings
+      );
+    }
     return this.recordedPoint()?.value ?? this.manualValue;
   }
 
@@ -595,6 +609,27 @@ export class Asset implements IAsset {
     )
       return 'matured';
     return 'active';
+  }
+
+  /**
+   * What a per-unit price from `from` is worth per unit at `to`: units before ÷ units after for
+   * each ₹0 buy (split, bonus) in between, so a price fetched before a split isn't applied to the
+   * units it added (#57). 1 with none.
+   */
+  private splitFactor(from: Date, to: Date): number {
+    let units = 0;
+    let factor = 1;
+    // On its day a split comes before other trades: those happen at the post-split price.
+    const isSplit = (tx: Investment) => tx.totalAmount === 0 && !tx.isSell();
+    const ordered = this.getInvestments(to, false).sort(
+      (a, b) => a.date.getTime() - b.date.getTime() || Number(isSplit(b)) - Number(isSplit(a))
+    );
+    for (const tx of ordered) {
+      const before = units;
+      units += tx.getSignedQuantity();
+      if (tx.date > from && isSplit(tx) && before > 0 && units > 0) factor *= before / units;
+    }
+    return factor;
   }
 
   /** A script value exists and is at least as new as the manual one. */

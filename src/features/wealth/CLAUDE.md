@@ -16,6 +16,9 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 - `Allocation.allocationPercentage`: percent of that asset's value.
 - `Investment.totalAmount`, `quantity`: never negative; the direction is `type` (BUY/SELL). A zero
   `totalAmount` is a BUY with units > 0 (split, bonus): it adds units and nothing to IRR or invested.
+  Date it on the ex-date: a per-unit script price older than it is scaled by the ratio
+  (`splitFactor`), so a later date would scale a post-split price again. Forms may take a price per
+  unit to fill in a manual or year-end value; only the total is stored.
 - `RECEIVED` (gift, inheritance) is money in at its value that day: it counts for IRR, value, the
   timeline and portfolio XIRR, but never as Invested; gain is measured from invested + received.
 - Invested (and received) is the cost of what is **still held**: with units recorded, a sell

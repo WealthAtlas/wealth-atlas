@@ -1129,3 +1129,71 @@ describe('stored year-end values', () => {
     });
   });
 });
+
+describe('Asset split with a stored per-unit price', () => {
+  // #57: 10 @100, 10 @120, then a 1:5 split (80 extra units at ₹0).
+  const holding = (extra: Investment[] = []) => [
+    tx(InvestmentType.BUY, 10, 1000, daysAgo(730)),
+    tx(InvestmentType.BUY, 10, 1200, daysAgo(365)),
+    tx(InvestmentType.BUY, 80, 0, daysAgo(10)),
+    ...extra,
+  ];
+  const priced = (scriptValue: number, on: Date, extra: Investment[] = []) =>
+    new Asset({
+      ...BASE,
+      script: 'x',
+      scriptValue,
+      scriptValueUpdatedAt: on,
+      investments: holding(extra),
+      sips: [],
+    });
+
+  it('scales a price fetched before the split by the split ratio', () => {
+    const asset = priced(150, daysAgo(20));
+    expect(asset.getMarketValue()).toBeCloseTo(3000);
+    expect(asset.getValue()).toBeCloseTo(3000);
+  });
+
+  it('values units bought after the split at the scaled price', () => {
+    const asset = priced(150, daysAgo(20), [tx(InvestmentType.BUY, 10, 300, daysAgo(5))]);
+    expect(asset.getValue()).toBeCloseTo(3300);
+  });
+
+  it('takes the ratio from the units before the split day, whatever the same-day order', () => {
+    // A sell stored before the split on the same day must not shrink the ratio to 10/90.
+    const day = daysAgo(10);
+    const asset = new Asset({
+      ...BASE,
+      script: 'x',
+      scriptValue: 150,
+      scriptValueUpdatedAt: daysAgo(20),
+      investments: [
+        tx(InvestmentType.BUY, 20, 2200, daysAgo(400)),
+        tx(InvestmentType.SELL, 10, 300, day),
+        tx(InvestmentType.BUY, 80, 0, day),
+      ],
+      sips: [],
+    });
+    expect(asset.getValue()).toBeCloseTo(150 * (20 / 100) * 90);
+  });
+
+  it('leaves a price fetched after the split as it is', () => {
+    const asset = priced(30, daysAgo(1));
+    expect(asset.getMarketValue()).toBeCloseTo(3000);
+    expect(asset.getValue()).toBeCloseTo(3000);
+  });
+});
+
+describe('Asset.getUnitsOn', () => {
+  it('counts units held by the end of the day, undefined without units', () => {
+    const asset = assetWith([
+      tx(InvestmentType.BUY, 10, 1000, new Date(Date.UTC(2024, 5, 1))),
+      tx(InvestmentType.BUY, 5, 0, new Date(Date.UTC(2024, 11, 31))),
+      tx(InvestmentType.SELL, 3, 400, new Date(Date.UTC(2025, 2, 1))),
+    ]);
+    expect(asset.getUnitsOn(new Date(Date.UTC(2023, 11, 31)))).toBe(0);
+    expect(asset.getUnitsOn(new Date(Date.UTC(2024, 11, 31)))).toBe(15);
+    expect(asset.getUnitsOn(new Date(Date.UTC(2025, 11, 31)))).toBe(12);
+    expect(assetWith([tx(InvestmentType.BUY, 0, 1000)]).getUnitsOn(new Date())).toBeUndefined();
+  });
+});
