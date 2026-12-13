@@ -36,4 +36,9 @@ form or tooltip. Other numbers are typed in `NumberField` (text with a decimals 
 (42.5%), `formatUnits`, `formatYears`. Green/red is for returns and P/L only. Dates are typed in
 `DateField` (it owns the UTC-day round trip) and render with `UIUtils.formatDate`; machine instants
 with `UIUtils.formatTimestamp`. A record's edit/delete pair is `RowActions`. Lint bans
-`type="date"`, `type="number"`, `toFixed` and `toLocaleString` in feature views.
+`type="date"`, `type="number"`, `toFixed` and `toLocaleString` in feature views. Text is typed in `TextInput`,
+chosen in `SelectField` or `CurrencySelect`, and each takes `errorText` (the validator's message,
+shown once the field has been left). `FormDialog` takes `issues` to say why Save is disabled, and
+`onBack` for a wizard. Words are set with `Text` (`title`, `subtitle`, `body`, `muted`, `hint`,
+`figure`, `headline`) and a label over a number with `LabelledFigure`. Lint bans MUI's `TextField`,
+`Select`, `InputLabel` and `Typography` in `features/` and `app/`.

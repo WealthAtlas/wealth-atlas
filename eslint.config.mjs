@@ -149,6 +149,24 @@ export default tseslint.config(
     },
   },
   {
+    // Screens are built from the shared inputs and `Text`, so they cannot drift apart again.
+    files: ['src/features/**/*.tsx', 'src/app/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@mui/material',
+              importNames: ['TextField', 'Select', 'InputLabel', 'Typography'],
+              message: 'Use the shared inputs and Text from @/ui.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Command-line tools, where stdout is the product rather than a stray debug
     // line. `Logger` is for the app, which has a user to notify instead.
     files: ['scripts/**'],
