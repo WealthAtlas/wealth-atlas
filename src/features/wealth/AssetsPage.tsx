@@ -18,10 +18,10 @@ import {
   Skeleton,
   Stack,
   Switch,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
 import { UIUtils } from '@/ui/UIUtils';
 
 export type AssetGrouping = 'category' | 'account';
@@ -110,7 +110,7 @@ export function AssetsPage(props: AssetsPageProps) {
             alignItems={{ md: 'center' }}
             sx={{ mb: 2 }}
           >
-            <TextField
+            <TextInput
               placeholder="Search assets"
               value={props.search}
               onChange={event => props.onSearchChange(event.target.value)}
@@ -124,6 +124,7 @@ export function AssetsPage(props: AssetsPageProps) {
                 },
                 htmlInput: { 'aria-label': 'Search assets' },
               }}
+              fullWidth={false}
               sx={{ minWidth: { md: 280 } }}
             />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

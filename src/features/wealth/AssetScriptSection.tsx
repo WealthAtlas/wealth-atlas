@@ -7,15 +7,12 @@ import {
   CardContent,
   CircularProgress,
   Collapse,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
+import { SelectField } from '@/ui/SelectField';
 import { scriptTemplates } from './ScriptTemplate';
 import { validateScript } from './EntityValidators';
 
@@ -111,34 +108,29 @@ export function AssetScriptSection({
             }}
           >
             {/* Template Selection */}
-            <FormControl fullWidth margin="normal" size="small">
-              <InputLabel>Choose Template (Optional)</InputLabel>
-              <Select
-                value={selectedTemplate}
-                label="Choose Template (Optional)"
-                onChange={e => onTemplateSelection(e.target.value)}
-                MenuProps={{ disablePortal: true }}
-              >
-                <MenuItem value="">
-                  <em>No template - write custom script</em>
-                </MenuItem>
-                {Object.entries(scriptTemplates).map(([key, template]) => (
-                  <MenuItem key={key} value={key}>
-                    <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                        {template.name}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {template.description}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <SelectField
+              margin="normal"
+              label="Choose Template (Optional)"
+              value={selectedTemplate}
+              onValueChange={onTemplateSelection}
+              emptyLabel="No template - write custom script"
+              options={Object.entries(scriptTemplates).map(([key, template]) => ({
+                value: key,
+                label: (
+                  <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      {template.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {template.description}
+                    </Typography>
+                  </Box>
+                ),
+              }))}
+            />
 
             {/* Script Editor */}
-            <TextField
+            <TextInput
               label="JavaScript Code"
               value={script || ''}
               onChange={e => onScriptChange(e.target.value)}
@@ -159,11 +151,8 @@ export function AssetScriptSection({
                   lineHeight: 1.5,
                 },
               }}
-              helperText={
-                validateScript(script || '') ||
-                'Script must export a getValue() function that returns a number'
-              }
-              error={!!validateScript(script || '')}
+              errorText={validateScript(script || '') || undefined}
+              helperText="Script must export a getValue() function that returns a number"
             />
 
             {/* Script Testing */}

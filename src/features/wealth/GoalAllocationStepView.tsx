@@ -2,19 +2,8 @@ import { NumberField } from '@/ui/NumberField';
 import { Asset } from './Asset';
 import { Currency } from '@/shared/Currency';
 import { Add, Delete } from '@mui/icons-material';
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  FormControl,
-  IconButton,
-  InputLabel,
-  LinearProgress,
-  MenuItem,
-  Select,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, LinearProgress, Typography } from '@mui/material';
+import { SelectField } from '@/ui/SelectField';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
 
@@ -78,23 +67,17 @@ export function GoalAllocationStepView({
         return (
           <Card key={index} variant="outlined" sx={{ mb: 2, p: 2 }}>
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-              <FormControl sx={{ minWidth: 200 }} size="small">
-                <InputLabel>Asset</InputLabel>
-                <Select
-                  value={allocation.assetId}
-                  onChange={e => update(index, { assetId: Number(e.target.value) })}
-                  label="Asset"
-                >
-                  <MenuItem value={0}>
-                    <em>Select an asset</em>
-                  </MenuItem>
-                  {availableAssets.map(asset => (
-                    <MenuItem key={asset.id} value={asset.id}>
-                      {asset.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <SelectField
+                label="Asset"
+                value={allocation.assetId}
+                onValueChange={assetId => update(index, { assetId })}
+                options={[
+                  { value: 0, label: <em>Select an asset</em> },
+                  ...availableAssets.map(asset => ({ value: asset.id!, label: asset.name })),
+                ]}
+                fullWidth={false}
+                sx={{ minWidth: 200 }}
+              />
 
               <NumberField
                 label="Allocation %"

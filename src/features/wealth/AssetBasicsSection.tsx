@@ -4,19 +4,17 @@ import {
   Box,
   Card,
   CardContent,
-  FormControl,
   FormControlLabel,
-  FormHelperText,
-  InputLabel,
-  MenuItem,
-  Select,
   Switch,
-  TextField,
   Typography,
 } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
+import { SelectField } from '@/ui/SelectField';
+import { CurrencySelect } from '@/ui/CurrencySelect';
+import { issueFor } from '@/shared/ValidationIssue';
 import { AssetCategory } from '@/shared/AssetCategory';
 import { AssetClass } from '@/shared/AssetClass';
-import { Currency, getCurrencySymbol } from '@/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { IAsset } from './Asset';
 import { validateAsset } from './EntityValidators';
 import { ValueModel } from './ValueModel';
@@ -33,7 +31,8 @@ export function AssetBasicsSection({
   onAssetChange,
   accounts,
 }: AssetSectionProps & { currencies: Currency[]; accounts: string[] }) {
-  const isinIssue = validateAsset(asset).find(issue => issue.field === 'isin');
+  const issues = validateAsset(asset);
+  const isinIssue = issueFor(issues, 'isin');
   return (
     <Card variant="outlined" sx={{ mb: 3 }}>
       <CardContent>
@@ -44,7 +43,7 @@ export function AssetBasicsSection({
           </Typography>
         </Box>
 
-        <TextField
+        <TextInput
           label="Asset Name"
           value={asset.name}
           onChange={e => onAssetChange({ ...asset, name: e.target.value })}
@@ -52,11 +51,10 @@ export function AssetBasicsSection({
           margin="normal"
           required
           placeholder="e.g., Axis Bluechip Fund, HDFC Bank Stock"
-          error={asset.name.trim() === ''}
-          helperText={asset.name.trim() === '' ? 'Asset name is required' : ''}
+          errorText={issueFor(issues, 'name')}
         />
 
-        <TextField
+        <TextInput
           label="Description"
           value={asset.description}
           onChange={e => onAssetChange({ ...asset, description: e.target.value })}
@@ -69,7 +67,7 @@ export function AssetBasicsSection({
 
         {/* Market-priced only; a bad ISIN left from a model switch stays visible, never a hidden blocker. */}
         {(asset.valueModel === ValueModel.MARKET_BASED || isinIssue !== undefined) && (
-          <TextField
+          <TextInput
             label="ISIN"
             value={asset.isin ?? ''}
             onChange={e => {
@@ -79,11 +77,8 @@ export function AssetBasicsSection({
             fullWidth
             margin="normal"
             placeholder="e.g., INF879O01027"
-            error={isinIssue !== undefined}
-            helperText={
-              isinIssue?.message ??
-              'Optional. For funds and listed shares: on your statement or the fund factsheet'
-            }
+            errorText={isinIssue}
+            helperText="Optional. For funds and listed shares: on your statement or the fund factsheet"
           />
         )}
 
@@ -96,24 +91,23 @@ export function AssetBasicsSection({
             options={Object.values(AssetCategory)}
             inputValue={asset.category}
             onInputChange={(_, category) => onAssetChange({ ...asset, category })}
-            renderInput={params => <TextField {...params} label="Category" required />}
+            renderInput={params => (
+              <TextInput
+                {...params}
+                label="Category"
+                errorText={issueFor(issues, 'category')}
+                required
+              />
+            )}
           />
 
-          <FormControl fullWidth required>
-            <InputLabel>Currency</InputLabel>
-            <Select
-              value={asset.currency}
-              label="Currency"
-              onChange={e => onAssetChange({ ...asset, currency: e.target.value as Currency })}
-              MenuProps={{ disablePortal: true }}
-            >
-              {currencies.map(code => (
-                <MenuItem key={code} value={code}>
-                  {code} - {getCurrencySymbol(code)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <CurrencySelect
+            required
+            value={asset.currency}
+            currencies={currencies}
+            errorText={issueFor(issues, 'currency')}
+            onValueChange={currency => onAssetChange({ ...asset, currency })}
+          />
         </Box>
 
         <Autocomplete
@@ -128,7 +122,7 @@ export function AssetBasicsSection({
           }
           sx={{ mt: 2 }}
           renderInput={params => (
-            <TextField
+            <TextInput
               {...params}
               label="Account (Optional)"
               helperText="Where it is held: Zerodha, Vanguard ISA, NRE FD"
@@ -136,22 +130,19 @@ export function AssetBasicsSection({
           )}
         />
 
-        <FormControl fullWidth required sx={{ mt: 2 }}>
-          <InputLabel>Asset class</InputLabel>
-          <Select
-            value={asset.assetClass ?? ''}
-            label="Asset class"
-            onChange={e => onAssetChange({ ...asset, assetClass: e.target.value as AssetClass })}
-            MenuProps={{ disablePortal: true }}
-          >
-            {Object.values(AssetClass).map(assetClass => (
-              <MenuItem key={assetClass} value={assetClass}>
-                {assetClass}
-              </MenuItem>
-            ))}
-          </Select>
-          <FormHelperText>What target allocation groups it under</FormHelperText>
-        </FormControl>
+        <SelectField
+          required
+          sx={{ mt: 2 }}
+          label="Asset class"
+          value={asset.assetClass ?? ''}
+          errorText={issueFor(issues, 'assetClass')}
+          onValueChange={assetClass => onAssetChange({ ...asset, assetClass })}
+          options={Object.values(AssetClass).map(assetClass => ({
+            value: assetClass,
+            label: assetClass,
+          }))}
+          helperText="What target allocation groups it under"
+        />
 
         <FormControlLabel
           sx={{ mt: 1 }}

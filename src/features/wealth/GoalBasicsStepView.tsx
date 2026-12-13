@@ -2,20 +2,11 @@ import { formatShare, formatYears } from '@/shared/NumberFormat';
 import { AmountField } from '@/ui/AmountField';
 import { NumberField } from '@/ui/NumberField';
 import { DateField } from '@/ui/DateField';
-import { Currency, getCurrencySymbol } from '@/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
-import {
-  Box,
-  Card,
-  CardContent,
-  FormControl,
-  Grid,
-  InputLabel,
-  MenuItem,
-  Select,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Grid, Typography } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
+import { CurrencySelect } from '@/ui/CurrencySelect';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
 
@@ -37,7 +28,7 @@ export function GoalBasicsStepView({
   return (
     <Grid container spacing={3}>
       <Grid size={12}>
-        <TextField
+        <TextInput
           autoFocus
           margin="dense"
           label="Goal Name"
@@ -65,20 +56,12 @@ export function GoalBasicsStepView({
       </Grid>
 
       <Grid size={{ xs: 12, sm: 6 }}>
-        <FormControl fullWidth variant="outlined" margin="dense">
-          <InputLabel>Currency</InputLabel>
-          <Select
-            value={draft.currency}
-            onChange={e => onChange({ currency: e.target.value as Currency })}
-            label="Currency"
-          >
-            {currencies.map(code => (
-              <MenuItem key={code} value={code}>
-                {code} - {getCurrencySymbol(code)}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <CurrencySelect
+          margin="dense"
+          value={draft.currency}
+          currencies={currencies}
+          onValueChange={currency => onChange({ currency })}
+        />
       </Grid>
 
       <Grid size={{ xs: 12, sm: 6 }}>

@@ -5,7 +5,8 @@ import { UIUtils } from '@/ui/UIUtils';
 import { validateSIP } from './EntityValidators';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { TrendingUp } from '@mui/icons-material';
-import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
+import { SelectField } from '@/ui/SelectField';
 import { IAsset } from './Asset';
 import { ISIP } from './SIP';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
@@ -76,22 +77,18 @@ export function SIPFormDialog({
         />
 
         {/* Frequency */}
-        <TextField
+        <SelectField
           label="Investment Frequency"
           value={sip.frequency}
-          onChange={e => onSIPChange({ ...sip, frequency: e.target.value as Frequency })}
-          select
+          onValueChange={frequency => onSIPChange({ ...sip, frequency })}
+          options={Object.values(Frequency).map(freq => ({
+            value: freq,
+            label: formatFrequency(freq),
+          }))}
           required
-          fullWidth
-          error={!!issueFor(issues, 'frequency')}
-          helperText={issueFor(issues, 'frequency') ?? 'How often to invest'}
-        >
-          {Object.values(Frequency).map(freq => (
-            <MenuItem key={freq} value={freq}>
-              {formatFrequency(freq)}
-            </MenuItem>
-          ))}
-        </TextField>
+          errorText={issueFor(issues, 'frequency')}
+          helperText="How often to invest"
+        />
 
         {/* Investment Amount and Quantity */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
