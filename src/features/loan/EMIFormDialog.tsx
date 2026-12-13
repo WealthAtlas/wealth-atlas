@@ -51,7 +51,7 @@ export function EMIFormDialog({
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Stack spacing={3} sx={{ pt: 2 }}>
+      <Stack spacing={3}>
         {emi.id !== undefined && (
           <Alert severity="info">
             Changes apply from the next instalment. Past records stay as they are.

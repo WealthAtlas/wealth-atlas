@@ -46,7 +46,7 @@ export function LoanFormDialog({
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Grid container spacing={2} sx={{ mt: 1 }}>
+      <Grid container spacing={2}>
         <Grid size={12}>
           <TextInput
             label="Loan Name"

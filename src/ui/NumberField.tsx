@@ -1,6 +1,6 @@
 import { InputAdornment } from '@mui/material';
 import { ReactNode, useEffect, useState } from 'react';
-import { formatNumberText, parseNumberText, syncNumberText } from './AmountText';
+import { formatNumberText, formatTypedText, parseNumberText, syncNumberText } from './AmountText';
 import { TextInput, TextInputProps } from './TextInput';
 
 export type NumberFieldProps = Omit<
@@ -10,7 +10,7 @@ export type NumberFieldProps = Omit<
   value: number | undefined;
   /** How many decimals may be typed: units 6, prices 4, money and rates 2, counts 0. */
   decimals: number;
-  /** Digit grouping once the field is left: `en-IN` for lakhs. */
+  /** Digit grouping: `en-IN` for lakhs. */
   locale?: 'en-US' | 'en-IN';
   prefix?: ReactNode;
   suffix?: ReactNode;
@@ -20,8 +20,8 @@ export type NumberFieldProps = Omit<
 /**
  * The one number input. Text, not `type="number"`: a number input changes its
  * value on a scroll-wheel turn and accepts "e" and "-", and a finance form must
- * not change a figure without the user seeing it. The text is kept as typed
- * until blur, so "1." can become "1.5".
+ * not change a figure without the user seeing it. Digits group as they are
+ * typed; the decimals are left as typed until blur, so "1." can become "1.5".
  */
 export function NumberField({
   value,
@@ -45,9 +45,18 @@ export function NumberField({
       type="text"
       value={text}
       onChange={e => {
-        const parsed = parseNumberText(e.target.value, decimals);
+        const input = e.target as HTMLInputElement;
+        const parsed = parseNumberText(input.value, decimals);
         if (!parsed.ok) return;
-        setText(e.target.value);
+        const typed = formatTypedText(
+          input.value,
+          input.selectionStart ?? input.value.length,
+          locale
+        );
+        // Written to the input first, so React finds it in step and leaves the cursor alone.
+        input.value = typed.text;
+        input.setSelectionRange(typed.caret, typed.caret);
+        setText(typed.text);
         onValueChange(parsed.value);
       }}
       onBlur={() => setText(formatNumberText(value, decimals, locale))}

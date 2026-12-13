@@ -1,3 +1,4 @@
+import { inputLocale } from '@/ui/AmountText';
 import { Text } from '@/ui/Text';
 import { getCurrencySymbol } from '@/shared/Currency';
 import { NumberField } from '@/ui/NumberField';
@@ -87,7 +88,7 @@ export function InvestmentFormDialog({
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Stack spacing={3} sx={{ pt: 2 }}>
+      <Stack spacing={3}>
         {/* Transaction Type */}
         <Card variant="outlined">
           <CardContent sx={{ pb: 2 }}>
@@ -185,6 +186,7 @@ export function InvestmentFormDialog({
               onPriceEntryChange({ ...priceEntry, unitPrice: unitPrice ?? 0 })
             }
             prefix={getCurrencySymbol(asset.currency)}
+            locale={inputLocale(asset.currency)}
             helperText="Fills in the total from the units"
             fullWidth
           />

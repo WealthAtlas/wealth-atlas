@@ -46,7 +46,7 @@ export function PaymentFormDialog({
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Stack spacing={3} sx={{ pt: 2 }}>
+      <Stack spacing={3}>
         {/* Date and Amount Row */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <DateField

@@ -80,6 +80,10 @@ function buildTheme(mode: PaletteMode): Theme {
       MuiFab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
       MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600 } } },
       MuiDialog: { styleOverrides: { paper: { borderRadius: 14 } } },
+      // MUI drops the top padding under a title, which cuts the first field's label in half.
+      MuiDialogContent: {
+        styleOverrides: { root: { '.MuiDialogTitle-root + &': { paddingTop: 8 } } },
+      },
       MuiTextField: { defaultProps: { size: 'small' } },
       MuiAppBar: {
         defaultProps: { elevation: 0, color: 'inherit' },

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumberText, inputLocale, parseNumberText, syncNumberText } from './AmountText';
+import {
+  formatNumberText,
+  formatTypedText,
+  inputLocale,
+  parseNumberText,
+  syncNumberText,
+} from './AmountText';
 
 describe('parseNumberText', () => {
   it('reads digits within the decimal limit', () => {
@@ -66,5 +72,36 @@ describe('inputLocale', () => {
     expect(inputLocale('INR')).toBe('en-IN');
     expect(inputLocale('GBP')).toBe('en-US');
     expect(inputLocale(undefined)).toBe('en-US');
+  });
+});
+
+describe('formatTypedText', () => {
+  const typed = (text: string, caret = text.length) => formatTypedText(text, caret, 'en-IN');
+
+  it('groups as the digits are typed', () => {
+    expect(typed('1000')).toEqual({ text: '1,000', caret: 5 });
+    expect(typed('1,0000')).toEqual({ text: '10,000', caret: 6 });
+    expect(typed('14400000')).toEqual({ text: '1,44,00,000', caret: 11 });
+    expect(formatTypedText('1234567', 7, 'en-US')).toEqual({ text: '1,234,567', caret: 9 });
+  });
+
+  it('leaves the decimal part as typed', () => {
+    expect(typed('1234.')).toEqual({ text: '1,234.', caret: 6 });
+    expect(typed('1234.50')).toEqual({ text: '1,234.50', caret: 8 });
+    expect(typed('.')).toEqual({ text: '.', caret: 1 });
+  });
+
+  it('keeps the cursor after the same digit', () => {
+    // "9" typed after the first digit of 1,000.
+    expect(typed('19,000', 2)).toEqual({ text: '19,000', caret: 2 });
+    expect(typed('91,00,000', 1)).toEqual({ text: '91,00,000', caret: 1 });
+  });
+
+  it('keeps leading zeros while a first digit is being replaced', () => {
+    expect(typed(',000', 0)).toEqual({ text: '000', caret: 0 });
+  });
+
+  it('tidies a paste', () => {
+    expect(typed('₹ 123456.5')).toEqual({ text: '1,23,456.5', caret: 10 });
   });
 });

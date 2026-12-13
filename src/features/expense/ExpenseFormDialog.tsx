@@ -67,7 +67,7 @@ export function ExpenseFormDialog({
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Stack spacing={3} sx={{ pt: 2 }}>
+      <Stack spacing={3}>
         {/* Amount Input */}
         <Box>
           <AmountField

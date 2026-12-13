@@ -51,7 +51,7 @@ export function AssetFormDialog({
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Box sx={{ mt: 2 }}>
+      <Box>
         <AssetBasicsSection
           asset={asset}
           currencies={currencies}
