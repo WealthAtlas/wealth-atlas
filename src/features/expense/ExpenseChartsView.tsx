@@ -1,4 +1,5 @@
-import { Box, Divider, Typography } from '@mui/material';
+import { Text } from '@/ui/Text';
+import { Box, Divider } from '@mui/material';
 import { SelectField } from '@/ui/SelectField';
 import React from 'react';
 import { MonthlyExpense } from './MonthlyExpense';
@@ -61,23 +62,23 @@ export function ExpenseChartsView({ monthlyExpenses, converter }: ExpenseChartsV
   if (monthlyExpenses.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-        <Typography variant="body1">No expense data available</Typography>
+        <Text>No expense data available</Text>
       </Box>
     );
   }
 
   return (
     <Box>
-      <Typography variant="h6" gutterBottom>
+      <Text kind="title" gutterBottom>
         Monthly Expense Trends
-      </Typography>
+      </Text>
       <ExpenseChart monthlyExpenses={monthlyExpenses} converter={converter} />
 
       <Divider sx={{ my: 3 }} />
 
-      <Typography variant="h6" gutterBottom>
+      <Text kind="title" gutterBottom>
         Expense Categories
-      </Typography>
+      </Text>
       <SelectField
         label="Select Month"
         value={selectedMonth}

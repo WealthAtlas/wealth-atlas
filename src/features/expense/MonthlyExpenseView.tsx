@@ -1,14 +1,6 @@
+import { Text } from '@/ui/Text';
 import { ExpandMore } from '@mui/icons-material';
-import {
-  Box,
-  Card,
-  CardActionArea,
-  CardContent,
-  Collapse,
-  Divider,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardActionArea, CardContent, Collapse, Divider, Stack } from '@mui/material';
 import { useState } from 'react';
 import { Expense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
@@ -48,19 +40,19 @@ export function MonthlyExpenseView({
       >
         <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="subtitle1" component="h3" fontWeight={600}>
+            <Text kind="subtitle" component="h3" fontWeight={600}>
               {month}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+            </Text>
+            <Text kind="muted">
               {count} {count === 1 ? 'expense' : 'expenses'}
-            </Typography>
+            </Text>
           </Box>
-          <Typography variant="subtitle1" fontWeight={600}>
+          <Text kind="subtitle" fontWeight={600}>
             {UIUtils.formatCurrency(
               monthlyExpense.getTotalAmount(converter),
               converter.getBaseCurrency()
             )}
-          </Typography>
+          </Text>
           <ExpandMore
             sx={{
               color: 'text.secondary',

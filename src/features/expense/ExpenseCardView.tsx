@@ -1,5 +1,6 @@
+import { Text } from '@/ui/Text';
 import { RowActions } from '@/ui/RowActions';
-import { Box, Chip, Stack, Typography } from '@mui/material';
+import { Box, Chip, Stack } from '@mui/material';
 import { Expense } from './Expense';
 import { UIUtils } from '@/ui/UIUtils';
 
@@ -13,17 +14,13 @@ export interface ExpenseCardViewProps {
 export function ExpenseCardView({ expense, onEdit, onDelete }: ExpenseCardViewProps) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-      >
+      <Text kind="muted" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
         {UIUtils.formatDateShort(expense.date)}
-      </Typography>
+      </Text>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" fontWeight={500} noWrap>
+        <Text fontWeight={500} noWrap>
           {expense.description || expense.category}
-        </Typography>
+        </Text>
         <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
           <Chip size="small" variant="outlined" label={expense.category} />
           {!expense.isEssential && (
@@ -31,9 +28,9 @@ export function ExpenseCardView({ expense, onEdit, onDelete }: ExpenseCardViewPr
           )}
         </Stack>
       </Box>
-      <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'nowrap' }}>
+      <Text fontWeight={600} sx={{ whiteSpace: 'nowrap' }}>
         {UIUtils.formatCurrency(expense.amount, expense.currency)}
-      </Typography>
+      </Text>
       <Stack direction="row" spacing={0.5}>
         <RowActions subject="expense" onEdit={onEdit} onDelete={onDelete} />
       </Stack>

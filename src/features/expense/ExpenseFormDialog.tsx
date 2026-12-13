@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
@@ -10,7 +11,7 @@ import {
   AttachMoney as MoneyIcon,
   Notes as NotesIcon,
 } from '@mui/icons-material';
-import { Box, Chip, Divider, InputAdornment, Stack, Switch, Typography } from '@mui/material';
+import { Box, Chip, Divider, InputAdornment, Stack, Switch } from '@mui/material';
 import { ChangeEvent } from 'react';
 import { IExpense } from './Expense';
 import { DateField } from '@/ui/DateField';
@@ -79,14 +80,10 @@ export function ExpenseFormDialog({
             autoFocus
           />
           {formData.amount > 0 && (
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ ml: 1, mt: 0.5, display: 'block' }}
-            >
+            <Text kind="hint" sx={{ ml: 1, mt: 0.5, display: 'block' }}>
               Formatted:{' '}
               {UIUtils.formatCurrency(formData.amount, formData.currency || Currency.USD)}
-            </Typography>
+            </Text>
           )}
         </Box>
 
@@ -146,14 +143,14 @@ export function ExpenseFormDialog({
         >
           <Stack direction="row" alignItems="center" justifyContent="space-between">
             <Box>
-              <Typography variant="subtitle2" gutterBottom>
+              <Text kind="subtitle" gutterBottom>
                 Expense Priority
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
+              </Text>
+              <Text kind="muted">
                 {formData.isEssential
                   ? 'This is a necessary expense (rent, utilities, groceries)'
                   : 'This is a discretionary expense (entertainment, dining out)'}
-              </Typography>
+              </Text>
             </Box>
             <Stack alignItems="center" spacing={1}>
               <Switch

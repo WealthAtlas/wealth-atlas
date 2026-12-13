@@ -1,18 +1,10 @@
+import { Text } from '@/ui/Text';
 import { formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { StatRow } from '@/ui/StatRow';
 import { Search } from '@mui/icons-material';
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  InputAdornment,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, InputAdornment, Skeleton, Stack } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 import { Expense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
@@ -141,9 +133,9 @@ export function ExpensesPage(props: ExpensesPageProps) {
                 </CardContent>
               </Card>
 
-              <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+              <Text kind="title" component="h2" sx={{ mb: 2 }}>
                 By month
-              </Typography>
+              </Text>
               {props.monthlyExpenses.map((monthlyExpense, index) => (
                 <MonthlyExpenseView
                   key={monthlyExpense.month.toISOString()}

@@ -1,6 +1,7 @@
+import { Text } from '@/ui/Text';
 import { EmptyState } from '@/ui/EmptyState';
 import { chartColors } from '@/ui/chartColors';
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import { PieChart } from '@mui/x-charts';
 import { MonthlyExpense } from './MonthlyExpense';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
@@ -48,9 +49,9 @@ export function ExpenseCategoryChart({ monthlyExpense, converter }: ExpenseCateg
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" gutterBottom>
+      <Text kind="muted" gutterBottom>
         Total: {UIUtils.formatCurrency(totalAmount, currency)}
-      </Typography>
+      </Text>
 
       <Box
         sx={{
