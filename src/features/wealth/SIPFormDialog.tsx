@@ -1,11 +1,9 @@
 import { NumberField } from '@/ui/NumberField';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { formatAmountText } from '@/ui/AmountText';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateSIP } from './EntityValidators';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
-import { getCurrencySymbol } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
 import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { IAsset } from './Asset';
@@ -121,7 +119,7 @@ export function SIPFormDialog({
               Schedule summary:
             </Typography>
             <Typography variant="body1" fontWeight="medium">
-              {getCurrencySymbol(asset.currency)} {formatAmountText(sip.price)}{' '}
+              {UIUtils.formatCurrency(sip.price, asset.currency)}{' '}
               {formatFrequencyPeriod(sip.frequency)}
               {sip.quantity && ` (${sip.quantity} units)`}
             </Typography>

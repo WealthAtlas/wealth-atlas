@@ -1,9 +1,8 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { formatAmountText } from '@/ui/AmountText';
+import { UIUtils } from '@/ui/UIUtils';
 import { validatePayment } from './Payment';
 import { isValid } from '@/shared/ValidationIssue';
-import { getCurrencySymbol } from '@/shared/Currency';
 import { AccountBalance as InvestmentIcon } from '@mui/icons-material';
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { ILoan } from './Loan';
@@ -70,7 +69,7 @@ export function PaymentFormDialog({
                 color="text.secondary"
                 sx={{ ml: 1, mt: 0.5, display: 'block' }}
               >
-                Formatted: {getCurrencySymbol(loan.currency)} {formatAmountText(payment.amount)}
+                Formatted: {UIUtils.formatCurrency(payment.amount, loan.currency)}
               </Typography>
             )}
           </Box>

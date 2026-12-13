@@ -1,6 +1,6 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { formatAmountText } from '@/ui/AmountText';
+import { UIUtils } from '@/ui/UIUtils';
 import { validateExpense } from './Expense';
 import { isValid } from '@/shared/ValidationIssue';
 import { ExpenseCategory } from './ExpenseCategory';
@@ -107,8 +107,8 @@ export function ExpenseFormDialog({
               color="text.secondary"
               sx={{ ml: 1, mt: 0.5, display: 'block' }}
             >
-              Formatted: {getCurrencySymbol(formData.currency || Currency.USD)}{' '}
-              {formatAmountText(formData.amount)}
+              Formatted:{' '}
+              {UIUtils.formatCurrency(formData.amount, formData.currency || Currency.USD)}
             </Typography>
           )}
         </Box>

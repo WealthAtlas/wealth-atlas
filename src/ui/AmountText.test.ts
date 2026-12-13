@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmountText, formatNumberText, parseNumberText, syncNumberText } from './AmountText';
-
-describe('formatAmountText', () => {
-  it('trims trailing zeros without eating integer ones', () => {
-    expect(formatAmountText(100)).toBe('100');
-    expect(formatAmountText(10.5)).toBe('10.5');
-    expect(formatAmountText(10.25)).toBe('10.25');
-    expect(formatAmountText(0)).toBe('');
-  });
-});
+import { formatNumberText, parseNumberText, syncNumberText } from './AmountText';
 
 describe('parseNumberText', () => {
   it('reads digits within the decimal limit', () => {
@@ -21,10 +12,15 @@ describe('parseNumberText', () => {
     expect(parseNumberText('.', 2)).toEqual({ ok: true, value: undefined });
   });
 
+  it('reads a pasted formatted number', () => {
+    expect(parseNumberText('1,23,456.50', 2)).toEqual({ ok: true, value: 123456.5 });
+    expect(parseNumberText(' ₹1,000 ', 2)).toEqual({ ok: true, value: 1000 });
+    expect(parseNumberText('£12,345\u00a0', 0)).toEqual({ ok: true, value: 12345 });
+  });
+
   it('refuses what would change the figure', () => {
     expect(parseNumberText('1.2345', 3)).toEqual({ ok: false });
     expect(parseNumberText('1.5', 0)).toEqual({ ok: false });
-    expect(parseNumberText('1,000', 2)).toEqual({ ok: false });
     expect(parseNumberText('1e5', 2)).toEqual({ ok: false });
     expect(parseNumberText('-3', 2)).toEqual({ ok: false });
   });
@@ -36,6 +32,11 @@ describe('formatNumberText', () => {
     expect(formatNumberText(1.5, 3)).toBe('1.5');
     expect(formatNumberText(0, 2)).toBe('0');
     expect(formatNumberText(undefined, 2)).toBe('');
+  });
+
+  it('groups thousands, in lakhs for rupees', () => {
+    expect(formatNumberText(1234567.5, 2)).toBe('1,234,567.5');
+    expect(formatNumberText(1234567.5, 2, 'en-IN')).toBe('12,34,567.5');
   });
 
   it('rounds to the field limit', () => {

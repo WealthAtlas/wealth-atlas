@@ -1,10 +1,8 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { formatAmountText } from '@/ui/AmountText';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateEMI } from './EMI';
 import { isValid } from '@/shared/ValidationIssue';
-import { getCurrencySymbol } from '@/shared/Currency';
 import { Schedule } from '@mui/icons-material';
 import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
 import { IEMI } from './EMI';
@@ -135,7 +133,7 @@ export function EMIFormDialog({
               EMI Schedule Summary:
             </Typography>
             <Typography variant="body1" fontWeight="medium">
-              {getCurrencySymbol(loan.currency)} {formatAmountText(emi.amount)}{' '}
+              {UIUtils.formatCurrency(emi.amount, loan.currency)}{' '}
               {formatFrequencyPeriod(emi.frequency)}
             </Typography>
             {emi.startDate && (

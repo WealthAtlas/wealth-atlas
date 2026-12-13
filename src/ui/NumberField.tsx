@@ -9,6 +9,8 @@ export type NumberFieldProps = Omit<
   value: number | undefined;
   /** How many decimals may be typed: units 6, prices 4, money and rates 2, counts 0. */
   decimals: number;
+  /** Digit grouping once the field is left: `en-IN` for lakhs. */
+  locale?: 'en-US' | 'en-IN';
   prefix?: ReactNode;
   suffix?: ReactNode;
   onValueChange: (value: number | undefined) => void;
@@ -23,17 +25,18 @@ export type NumberFieldProps = Omit<
 export function NumberField({
   value,
   decimals,
+  locale,
   prefix,
   suffix,
   onValueChange,
   slotProps,
   ...props
 }: NumberFieldProps) {
-  const [text, setText] = useState(() => formatNumberText(value, decimals));
+  const [text, setText] = useState(() => formatNumberText(value, decimals, locale));
 
   useEffect(() => {
-    setText(current => syncNumberText(current, value, decimals));
-  }, [value, decimals]);
+    setText(current => syncNumberText(current, value, decimals, locale));
+  }, [value, decimals, locale]);
 
   return (
     <TextField
@@ -47,7 +50,7 @@ export function NumberField({
         setText(e.target.value);
         onValueChange(parsed.value);
       }}
-      onBlur={() => setText(formatNumberText(value, decimals))}
+      onBlur={() => setText(formatNumberText(value, decimals, locale))}
       slotProps={{
         ...slotProps,
         input: {

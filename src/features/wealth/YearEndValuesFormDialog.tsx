@@ -1,5 +1,6 @@
+import { NumberField } from '@/ui/NumberField';
 import { CalendarMonth } from '@mui/icons-material';
-import { InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import { FormDialog } from '@/ui/FormDialog';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 
@@ -35,25 +36,15 @@ export function YearEndValuesFormDialog(props: YearEndValuesFormDialogProps) {
     >
       <Stack spacing={2}>
         {props.years.map(year => (
-          <TextField
+          <NumberField
             key={year}
             label={`31 Dec ${year}`}
-            value={props.values[String(year)] ?? ''}
-            onChange={event => {
-              // As `AmountField`, but blank stays blank: it removes the year, where 0 is a value.
-              if (/^\d*\.?\d{0,2}$/.test(event.target.value))
-                props.onChange(year, event.target.value);
-            }}
-            slotProps={{
-              htmlInput: { inputMode: 'decimal' },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    {getCurrencySymbol(props.currency)}
-                  </InputAdornment>
-                ),
-              },
-            }}
+            decimals={2}
+            locale={props.currency === Currency.INR ? 'en-IN' : 'en-US'}
+            prefix={getCurrencySymbol(props.currency)}
+            value={props.values[String(year)] ? Number(props.values[String(year)]) : undefined}
+            // Blank stays blank: it removes the year, where 0 is a value.
+            onValueChange={value => props.onChange(year, value === undefined ? '' : String(value))}
           />
         ))}
         {props.error && (

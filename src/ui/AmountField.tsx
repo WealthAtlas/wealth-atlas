@@ -4,7 +4,7 @@ import { NumberField, NumberFieldProps } from './NumberField';
 
 export type AmountFieldProps = Omit<
   NumberFieldProps,
-  'value' | 'onValueChange' | 'decimals' | 'prefix'
+  'value' | 'onValueChange' | 'decimals' | 'prefix' | 'locale'
 > & {
   value: number;
   currency?: Currency | undefined;
@@ -18,6 +18,7 @@ export function AmountField({ value, currency, onValueChange, ...props }: Amount
       required
       {...props}
       decimals={2}
+      locale={currency === Currency.INR ? 'en-IN' : 'en-US'}
       value={value > 0 ? value : undefined}
       onValueChange={next => onValueChange(next ?? 0)}
       prefix={
