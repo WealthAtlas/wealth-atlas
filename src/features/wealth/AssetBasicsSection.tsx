@@ -1,13 +1,6 @@
+import { Text } from '@/ui/Text';
 import { AccountBalance } from '@mui/icons-material';
-import {
-  Autocomplete,
-  Box,
-  Card,
-  CardContent,
-  FormControlLabel,
-  Switch,
-  Typography,
-} from '@mui/material';
+import { Autocomplete, Box, Card, CardContent, FormControlLabel, Switch } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 import { SelectField } from '@/ui/SelectField';
 import { CurrencySelect } from '@/ui/CurrencySelect';
@@ -38,9 +31,9 @@ export function AssetBasicsSection({
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <AccountBalance color="primary" />
-          <Typography variant="h6" color="primary">
+          <Text kind="title" color="primary">
             Basic Information
-          </Typography>
+          </Text>
         </Box>
 
         <TextInput

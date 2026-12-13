@@ -1,6 +1,7 @@
+import { Text } from '@/ui/Text';
 import { RowActions } from '@/ui/RowActions';
 import { formatUnits } from '@/shared/NumberFormat';
-import { Chip, TableCell, TableRow, Typography } from '@mui/material';
+import { Chip, TableCell, TableRow } from '@mui/material';
 import { Investment, InvestmentType } from './Investment';
 import { Currency } from '@/shared/Currency';
 import { UIUtils } from '@/ui/UIUtils';
@@ -37,9 +38,9 @@ export function InvestmentView({
           variant="outlined"
         />
         {investment.sipId !== undefined && (
-          <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+          <Text kind="hint" sx={{ ml: 1 }}>
             SIP
-          </Typography>
+          </Text>
         )}
       </TableCell>
       {showUnits && (
@@ -51,10 +52,10 @@ export function InvestmentView({
         </>
       )}
       <TableCell align="right">
-        <Typography variant="body2" fontWeight={600} color={isSell ? 'error.main' : 'text.primary'}>
+        <Text fontWeight={600} color={isSell ? 'error.main' : 'text.primary'}>
           {isSell ? '−' : ''}
           {UIUtils.formatCurrency(investment.totalAmount, currency)}
-        </Typography>
+        </Text>
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
         <RowActions subject="transaction" onEdit={onEdit} onDelete={onDelete} />

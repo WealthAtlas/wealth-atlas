@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { ReturnText } from '@/ui/ReturnText';
 import { gainColor } from '@/ui/gainColor';
 import { formatShare } from '@/shared/NumberFormat';
@@ -19,7 +20,6 @@ import {
   TableHead,
   TableRow,
   TableSortLabel,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -73,9 +73,7 @@ function Gain({ figures, currency }: { figures: PrimaryFigures | undefined; curr
   const percent = figures?.returnPercent;
   return (
     <>
-      <Typography variant="body2" color={gainColor(gain)}>
-        {money(gain, currency)}
-      </Typography>
+      <Text color={gainColor(gain)}>{money(gain, currency)}</Text>
       {percent !== undefined && <ReturnText variant="caption" value={percent} />}
     </>
   );
@@ -97,9 +95,9 @@ function BaseValue({
 }) {
   if (asset.currency === baseCurrency || base === undefined) return null;
   return (
-    <Typography variant="caption" color="text.secondary" display="block">
+    <Text kind="hint" display="block">
       {UIUtils.formatValue(base, baseCurrency)}
-    </Typography>
+    </Text>
   );
 }
 
@@ -121,14 +119,14 @@ function ValueAge({ asset, inline = false }: { asset: Asset; inline?: boolean })
   const valuedOn = asset.getMarketValueDate();
   if (!valuedOn) return null;
   return (
-    <Typography
+    <Text
+      kind="hint"
       component="span"
-      variant="caption"
       display={inline ? 'inline' : 'block'}
       color={asset.isValueStale(new Date()) ? 'warning.main' : 'text.secondary'}
     >
       as of {UIUtils.formatDate(valuedOn)}
-    </Typography>
+    </Text>
   );
 }
 
@@ -174,24 +172,22 @@ export function AssetTableView({
                 >
                   <Box sx={{ minWidth: 0 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-                      <Typography variant="body2" fontWeight={600} noWrap>
+                      <Text fontWeight={600} noWrap>
                         {asset.name}
-                      </Typography>
+                      </Text>
                       <StatusChip asset={asset} />
                     </Box>
-                    <Typography variant="caption" color="text.secondary">
+                    <Text kind="hint">
                       {shareText(toBase(asset), totalValue)} of total ·{' '}
                       {asset.getMarketValueDate() ? (
                         <ValueAge asset={asset} inline />
                       ) : (
                         VALUE_MODEL_LABELS[asset.valueModel]
                       )}
-                    </Typography>
+                    </Text>
                   </Box>
                   <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                    <Typography variant="body2" fontWeight={600}>
-                      {money(asset.getValue(), asset.currency)}
-                    </Typography>
+                    <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
                     <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
                     <ReturnText variant="caption" value={primary(asset)?.returnPercent} />
                   </Box>
@@ -263,15 +259,13 @@ export function AssetTableView({
                         {asset.name}
                       </Link>
                       <StatusChip asset={asset} />
-                      <Typography variant="caption" color="text.secondary" display="block">
+                      <Text kind="hint" display="block">
                         {VALUE_MODEL_LABELS[asset.valueModel]}
                         {asset.currency !== baseCurrency && ` · ${asset.currency}`}
-                      </Typography>
+                      </Text>
                     </TableCell>
                     <TableCell align="right">
-                      <Typography variant="body2" fontWeight={600}>
-                        {money(asset.getValue(), asset.currency)}
-                      </Typography>
+                      <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
                       <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
                       <ValueAge asset={asset} />
                     </TableCell>
@@ -285,9 +279,7 @@ export function AssetTableView({
                     <TableCell align="right">
                       {asset.getReturnSince() ? (
                         // Under a year the IRR is just the gain % beside it, not a yearly rate.
-                        <Typography variant="caption" color="text.secondary">
-                          under a year
-                        </Typography>
+                        <Text kind="hint">under a year</Text>
                       ) : (
                         <ReturnText value={primary(asset)?.irr} />
                       )}
@@ -313,15 +305,13 @@ function GroupHeading({ group, baseCurrency }: { group: AssetGroup; baseCurrency
         mb: { xs: 1, md: 0 },
       }}
     >
-      <Typography variant="subtitle2" component="h2">
+      <Text kind="subtitle" component="h2">
         {group.name}{' '}
-        <Typography component="span" variant="caption" color="text.secondary">
+        <Text kind="hint" component="span">
           {group.assets.length}
-        </Typography>
-      </Typography>
-      <Typography variant="subtitle2">
-        {UIUtils.formatCompact(group.totalValue, baseCurrency)}
-      </Typography>
+        </Text>
+      </Text>
+      <Text kind="subtitle">{UIUtils.formatCompact(group.totalValue, baseCurrency)}</Text>
     </Box>
   );
 }

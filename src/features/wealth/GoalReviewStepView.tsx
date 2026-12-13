@@ -1,7 +1,9 @@
+import { LabelledFigure } from '@/ui/LabelledFigure';
+import { Text } from '@/ui/Text';
 import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { Asset } from './Asset';
 import { AccountBalance } from '@mui/icons-material';
-import { Alert, Box, Card, CardContent, Grid, LinearProgress, Typography } from '@mui/material';
+import { Alert, Box, Card, CardContent, Grid, LinearProgress } from '@mui/material';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
 import { describeDrift } from './GoalService';
@@ -26,40 +28,37 @@ export function GoalReviewStepView({
   return (
     <Box>
       <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Assets" />
-      <Typography variant="h6" gutterBottom>
+      <Text kind="title" gutterBottom>
         Goal Summary
-      </Typography>
+      </Text>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6 }}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h6" color="primary" gutterBottom>
+              <Text kind="title" color="primary" gutterBottom>
                 {draft.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
+              </Text>
+              <Text kind="muted">
                 Target Date: {draft.maturityDate && UIUtils.formatDateShort(draft.maturityDate)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Years to Goal: {formatYears(metrics.yearsToGoal)}
-              </Typography>
+              </Text>
+              <Text kind="muted">Years to Goal: {formatYears(metrics.yearsToGoal)}</Text>
             </CardContent>
           </Card>
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6 }}>
           <Card variant="outlined">
-            <CardContent>
-              <Typography variant="body2" color="text.secondary" gutterBottom>
-                Target Amount (Today&apos;s Value)
-              </Typography>
-              <Typography variant="h6">{formatCurrency(draft.targetAmount)}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Inflation-Adjusted Target
-              </Typography>
-              <Typography variant="h6" color="warning.main">
-                {formatCurrency(metrics.inflatedTargetAmount)}
-              </Typography>
+            <CardContent sx={{ display: 'grid', gap: 1 }}>
+              <LabelledFigure
+                label="Target Amount (Today's Value)"
+                value={formatCurrency(draft.targetAmount)}
+              />
+              <LabelledFigure
+                label="Inflation-Adjusted Target"
+                value={formatCurrency(metrics.inflatedTargetAmount)}
+                color="warning.main"
+              />
             </CardContent>
           </Card>
         </Grid>
@@ -69,15 +68,13 @@ export function GoalReviewStepView({
         <CardContent>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
             <AccountBalance color="primary" />
-            <Typography variant="h6">Progress Analysis</Typography>
+            <Text kind="title">Progress Analysis</Text>
           </Box>
 
           <Box sx={{ mb: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2">Current Progress</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                {formatShare(metrics.progressPercentage)}
-              </Typography>
+              <Text>Current Progress</Text>
+              <Text sx={{ fontWeight: 'medium' }}>{formatShare(metrics.progressPercentage)}</Text>
             </Box>
             <LinearProgress
               variant="determinate"
@@ -88,32 +85,29 @@ export function GoalReviewStepView({
 
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Typography variant="body2" color="text.secondary">
-                Current Allocated Value
-              </Typography>
-              <Typography variant="h6" color="primary">
-                {formatCurrency(metrics.totalAllocatedValue)}
-              </Typography>
+              <LabelledFigure
+                label="Current Allocated Value"
+                value={formatCurrency(metrics.totalAllocatedValue)}
+                color="primary"
+              />
             </Grid>
 
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Typography variant="body2" color="text.secondary">
-                Remaining Needed
-              </Typography>
-              <Typography variant="h6" color="warning.main">
-                {formatCurrency(
+              <LabelledFigure
+                label="Remaining Needed"
+                value={formatCurrency(
                   Math.max(0, metrics.inflatedTargetAmount - metrics.totalAllocatedValue)
                 )}
-              </Typography>
+                color="warning.main"
+              />
             </Grid>
 
             <Grid size={{ xs: 12, sm: 4 }}>
-              <Typography variant="body2" color="text.secondary">
-                Suggested Monthly SIP
-              </Typography>
-              <Typography variant="h6" color="success.main">
-                {formatCurrency(metrics.monthlyRequiredSIP)}
-              </Typography>
+              <LabelledFigure
+                label="Suggested Monthly SIP"
+                value={formatCurrency(metrics.monthlyRequiredSIP)}
+                color="success.main"
+              />
             </Grid>
           </Grid>
 
@@ -126,28 +120,28 @@ export function GoalReviewStepView({
 
           {metrics.monthlyRequiredSIP > 0 && (
             <Alert severity="info" sx={{ mt: 2 }}>
-              <Typography variant="body2">
+              <Text>
                 Saving about <strong>{formatCurrency(metrics.monthlyRequiredSIP)}</strong> a month
                 closes the gap by the target date,{' '}
                 {metrics.assumedReturn > 0
                   ? `growing at ${formatRate(metrics.assumedReturn)} a year, the return these assets have made so far.`
                   : 'with no growth assumed, since these assets have no return to go on yet.'}
-              </Typography>
+              </Text>
             </Alert>
           )}
 
           {metrics.drifts.length > 0 && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+            <Text kind="muted" sx={{ mt: 2 }}>
               Assumes exchange rates keep moving as they have:{' '}
               {metrics.drifts.map(describeDrift).join('; ')}.
-            </Typography>
+            </Text>
           )}
         </CardContent>
       </Card>
 
-      <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
+      <Text kind="title" gutterBottom sx={{ mt: 3 }}>
         Asset Allocation Breakdown
-      </Typography>
+      </Text>
 
       {draft.allocations.map((allocation, index) => {
         const asset = availableAssets.find(a => a.id === allocation.assetId);
@@ -161,20 +155,12 @@ export function GoalReviewStepView({
             <CardContent sx={{ py: 1.5 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                    {asset.name}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {formatShare(allocation.percentage)} of asset value
-                  </Typography>
+                  <Text sx={{ fontWeight: 'medium' }}>{asset.name}</Text>
+                  <Text kind="muted">{formatShare(allocation.percentage)} of asset value</Text>
                 </Box>
                 <Box sx={{ textAlign: 'right' }}>
-                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                    {formatCurrency(allocatedValue)}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    of {formatCurrency(assetValue)}
-                  </Typography>
+                  <Text sx={{ fontWeight: 'medium' }}>{formatCurrency(allocatedValue)}</Text>
+                  <Text kind="muted">of {formatCurrency(assetValue)}</Text>
                 </Box>
               </Box>
             </CardContent>

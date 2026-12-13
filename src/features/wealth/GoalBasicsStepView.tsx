@@ -1,10 +1,11 @@
+import { Text } from '@/ui/Text';
 import { formatShare, formatYears } from '@/shared/NumberFormat';
 import { AmountField } from '@/ui/AmountField';
 import { NumberField } from '@/ui/NumberField';
 import { DateField } from '@/ui/DateField';
 import { Currency } from '@/shared/Currency';
 import { TrendingUp } from '@mui/icons-material';
-import { Box, Card, CardContent, Grid, Typography } from '@mui/material';
+import { Box, Card, CardContent, Grid } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { UIUtils } from '@/ui/UIUtils';
@@ -107,18 +108,18 @@ export function GoalBasicsStepView({
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                 <TrendingUp />
-                <Typography variant="h6">Inflation Impact</Typography>
+                <Text kind="title">Inflation Impact</Text>
               </Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
+              <Text sx={{ mb: 1 }}>
                 In {formatYears(metrics.yearsToGoal)}, you&apos;ll need{' '}
                 <strong>{formatCurrency(metrics.inflatedTargetAmount)}</strong> to have the same
                 purchasing power as {formatCurrency(draft.targetAmount)} today.
-              </Typography>
-              <Typography variant="caption">
+              </Text>
+              <Text kind="hint" color="inherit">
                 That&apos;s{' '}
                 {formatShare((metrics.inflatedTargetAmount / draft.targetAmount - 1) * 100)} more
                 due to inflation!
-              </Typography>
+              </Text>
             </CardContent>
           </Card>
         </Grid>

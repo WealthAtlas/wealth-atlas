@@ -1,8 +1,9 @@
+import { Text } from '@/ui/Text';
 import { NumberField } from '@/ui/NumberField';
 import { Asset } from './Asset';
 import { Currency } from '@/shared/Currency';
 import { Add, Delete } from '@mui/icons-material';
-import { Alert, Box, Button, Card, IconButton, LinearProgress, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, LinearProgress } from '@mui/material';
 import { SelectField } from '@/ui/SelectField';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
@@ -33,7 +34,7 @@ export function GoalAllocationStepView({
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h6">Allocate Your Assets</Typography>
+        <Text kind="title">Allocate Your Assets</Text>
         <Button
           startIcon={<Add />}
           onClick={() => onChange([...allocations, { assetId: 0, percentage: 0 }])}
@@ -45,11 +46,11 @@ export function GoalAllocationStepView({
 
       {target > 0 && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          <Typography variant="body2">
+          <Text>
             <strong>Goal:</strong> Allocate specific amounts from your assets to reach{' '}
             <strong>{formatCurrency(target)}</strong> (inflation-adjusted target). You don&apos;t
             need to allocate 100% of any asset - just enough to meet your goal.
-          </Typography>
+          </Text>
         </Alert>
       )}
 
@@ -93,16 +94,14 @@ export function GoalAllocationStepView({
 
               {asset && (
                 <Box sx={{ flex: 1, minWidth: 200 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    Value at maturity: {formatCurrency(assetValue)}
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                  <Text kind="muted">Value at maturity: {formatCurrency(assetValue)}</Text>
+                  <Text sx={{ fontWeight: 'medium' }}>
                     Allocated: {formatCurrency(allocatedValue)}
-                  </Typography>
+                  </Text>
                   {allocation.percentage > 100 && (
-                    <Typography variant="caption" color="error.main">
+                    <Text kind="hint" color="error.main">
                       ⚠️ Cannot allocate more than 100%
-                    </Typography>
+                    </Text>
                   )}
                 </Box>
               )}
@@ -121,20 +120,19 @@ export function GoalAllocationStepView({
 
       <Box sx={{ mt: 3 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="body2">Total Allocated Amount</Typography>
-          <Typography
-            variant="body2"
+          <Text>Total Allocated Amount</Text>
+          <Text
             color={total >= target ? 'success.main' : 'primary.main'}
             sx={{ fontWeight: 'medium' }}
           >
             {formatCurrency(total)}
-          </Typography>
+          </Text>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="body2">Target Amount (Inflated)</Typography>
-          <Typography variant="body2" color="warning.main" sx={{ fontWeight: 'medium' }}>
+          <Text>Target Amount (Inflated)</Text>
+          <Text color="warning.main" sx={{ fontWeight: 'medium' }}>
             {formatCurrency(target)}
-          </Typography>
+          </Text>
         </Box>
         <LinearProgress
           variant="determinate"
@@ -142,11 +140,11 @@ export function GoalAllocationStepView({
           color={total >= target ? 'success' : 'primary'}
           sx={{ height: 8, borderRadius: 1 }}
         />
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+        <Text kind="hint" sx={{ mt: 1, display: 'block' }}>
           {total >= target
             ? '✅ Goal fully funded!'
             : `Need ${formatCurrency(target - total)} more`}
-        </Typography>
+        </Text>
       </Box>
     </Box>
   );

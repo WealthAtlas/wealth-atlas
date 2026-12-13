@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { getCurrencySymbol } from '@/shared/Currency';
 import { NumberField } from '@/ui/NumberField';
 import { FormDialog } from '@/ui/FormDialog';
@@ -25,7 +26,6 @@ import {
   Radio,
   RadioGroup,
   Stack,
-  Typography,
 } from '@mui/material';
 
 /** An optional way to type the total: price per unit × units ± fees. Never stored. */
@@ -95,7 +95,7 @@ export function InvestmentFormDialog({
               <FormLabel component="legend" sx={{ mb: 2, fontWeight: 'bold' }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <TypeIcon sx={{ color: `${color}.main` }} />
-                  <Typography variant="subtitle1">Transaction Type</Typography>
+                  <Text kind="subtitle">Transaction Type</Text>
                 </Stack>
               </FormLabel>
               <RadioGroup
@@ -115,7 +115,7 @@ export function InvestmentFormDialog({
                   label={
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <BuyIcon sx={{ color: 'success.main', fontSize: 20 }} />
-                      <Typography>Buy / Invest</Typography>
+                      <Text>Buy / Invest</Text>
                     </Stack>
                   }
                 />
@@ -125,7 +125,7 @@ export function InvestmentFormDialog({
                   label={
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <SellIcon sx={{ color: 'error.main', fontSize: 20 }} />
-                      <Typography>Sell / Redeem</Typography>
+                      <Text>Sell / Redeem</Text>
                     </Stack>
                   }
                 />
@@ -135,7 +135,7 @@ export function InvestmentFormDialog({
                   label={
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <ReceivedIcon sx={{ color: 'info.main', fontSize: 20 }} />
-                      <Typography>Received (gift / inheritance)</Typography>
+                      <Text>Received (gift / inheritance)</Text>
                     </Stack>
                   }
                 />

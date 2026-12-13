@@ -1,6 +1,7 @@
+import { Text } from '@/ui/Text';
 import { NumberField } from '@/ui/NumberField';
 import { CalendarMonth } from '@mui/icons-material';
-import { Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import { FormDialog } from '@/ui/FormDialog';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 
@@ -47,11 +48,7 @@ export function YearEndValuesFormDialog(props: YearEndValuesFormDialogProps) {
             onValueChange={value => props.onChange(year, value === undefined ? '' : String(value))}
           />
         ))}
-        {props.error && (
-          <Typography variant="body2" color="error">
-            {props.error}
-          </Typography>
-        )}
+        {props.error && <Text color="error">{props.error}</Text>}
       </Stack>
     </FormDialog>
   );

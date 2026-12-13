@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { gainColor } from '@/ui/gainColor';
 import { formatRate, formatReturn, formatShare, formatUnits } from '@/shared/NumberFormat';
 import { YearEndValuesView } from './YearEndValuesView';
@@ -28,7 +29,6 @@ import {
   Stack,
   Tab,
   Tabs,
-  Typography,
 } from '@mui/material';
 import { ReactNode } from 'react';
 
@@ -57,12 +57,10 @@ export interface AssetDetailPageProps {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="body1" fontWeight={600} component="div">
+      <Text kind="muted">{label}</Text>
+      <Text fontWeight={600} component="div">
         {children}
-      </Typography>
+      </Text>
     </Box>
   );
 }
@@ -240,9 +238,9 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
         <Card sx={{ mb: 3 }}>
           <CardContent>
             {asset.description && (
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: '75ch' }}>
+              <Text kind="muted" sx={{ mb: 2, maxWidth: '75ch' }}>
                 {asset.description}
-              </Typography>
+              </Text>
             )}
             <Grid container spacing={3}>
               {asset.isin !== undefined && (
@@ -270,9 +268,9 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                         aria-label="Time to maturity elapsed"
                         sx={{ height: 6, borderRadius: 3 }}
                       />
-                      <Typography variant="caption" color="text.secondary">
+                      <Text kind="hint">
                         {formatShare(maturityProgress)} of the term has passed
-                      </Typography>
+                      </Text>
                     </Box>
                   )}
                 </Grid>
@@ -319,7 +317,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
               </EmptyState>
             ) : (
               <>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                <Text kind="muted" sx={{ mb: 2 }}>
                   {[
                     summary.buys > 0 &&
                       `${summary.buys} ${summary.buys === 1 ? 'buy' : 'buys'} for ${UIUtils.formatCurrency(summary.bought, currency)}`,
@@ -331,7 +329,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                     .filter(Boolean)
                     .join(', ')}
                   .
-                </Typography>
+                </Text>
                 <RecordTable
                   columns={[
                     { label: 'Date' },

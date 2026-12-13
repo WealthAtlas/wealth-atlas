@@ -1,16 +1,8 @@
+import { Text } from '@/ui/Text';
 import { getCurrencySymbol } from '@/shared/Currency';
 import { NumberField } from '@/ui/NumberField';
 import { TrendingUp } from '@mui/icons-material';
-import {
-  alpha,
-  Box,
-  Card,
-  CardContent,
-  Theme,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { alpha, Box, Card, CardContent, Theme, useMediaQuery, useTheme } from '@mui/material';
 import { AmountField } from '@/ui/AmountField';
 import { SelectField } from '@/ui/SelectField';
 import { issueFor } from '@/shared/ValidationIssue';
@@ -24,12 +16,8 @@ const VALUE_MODEL_OPTIONS = [
     value: ValueModel.MARKET_BASED,
     label: (
       <Box>
-        <Typography variant="body1" sx={{ fontWeight: 500 }}>
-          Market Based
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          Current market value (Stocks, Mutual Funds, REITs)
-        </Typography>
+        <Text sx={{ fontWeight: 500 }}>Market Based</Text>
+        <Text kind="hint">Current market value (Stocks, Mutual Funds, REITs)</Text>
       </Box>
     ),
   },
@@ -37,12 +25,8 @@ const VALUE_MODEL_OPTIONS = [
     value: ValueModel.FIXED_INCOME,
     label: (
       <Box>
-        <Typography variant="body1" sx={{ fontWeight: 500 }}>
-          Fixed Income
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          Calculated from interest rate (Fixed Deposits, Bonds)
-        </Typography>
+        <Text sx={{ fontWeight: 500 }}>Fixed Income</Text>
+        <Text kind="hint">Calculated from interest rate (Fixed Deposits, Bonds)</Text>
       </Box>
     ),
   },
@@ -50,12 +34,8 @@ const VALUE_MODEL_OPTIONS = [
     value: ValueModel.MATURITY_BASED,
     label: (
       <Box>
-        <Typography variant="body1" sx={{ fontWeight: 500 }}>
-          Maturity Based
-        </Typography>
-        <Typography variant="caption" color="text.secondary">
-          Fixed maturity amount (Insurance, Endowments)
-        </Typography>
+        <Text sx={{ fontWeight: 500 }}>Maturity Based</Text>
+        <Text kind="hint">Fixed maturity amount (Insurance, Endowments)</Text>
       </Box>
     ),
   },
@@ -71,9 +51,9 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <TrendingUp color="primary" />
-          <Typography variant="h6" color="primary">
+          <Text kind="title" color="primary">
             Valuation Model
-          </Typography>
+          </Text>
         </Box>
 
         <SelectField
@@ -95,14 +75,9 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               borderRadius: 1,
             }}
           >
-            <Typography
-              variant="subtitle1"
-              gutterBottom
-              color="primary.main"
-              sx={{ fontWeight: 600 }}
-            >
+            <Text kind="subtitle" gutterBottom color="primary.main" sx={{ fontWeight: 600 }}>
               Fixed Income Configuration
-            </Typography>
+            </Text>
             <NumberField
               label="Annual Interest Rate (%)"
               decimals={2}
@@ -138,14 +113,9 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               borderRadius: 1,
             }}
           >
-            <Typography
-              variant="subtitle1"
-              gutterBottom
-              color="warning.main"
-              sx={{ fontWeight: 600 }}
-            >
+            <Text kind="subtitle" gutterBottom color="warning.main" sx={{ fontWeight: 600 }}>
               Maturity Configuration
-            </Typography>
+            </Text>
             <Box sx={{ display: 'flex', gap: 2, flexDirection: isMobile ? 'column' : 'row' }}>
               <DateField
                 label="Maturity Date"
@@ -192,14 +162,9 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               borderRadius: 1,
             }}
           >
-            <Typography
-              variant="subtitle1"
-              gutterBottom
-              color="success.main"
-              sx={{ fontWeight: 600 }}
-            >
+            <Text kind="subtitle" gutterBottom color="success.main" sx={{ fontWeight: 600 }}>
               Market-Based Configuration
-            </Typography>
+            </Text>
             <NumberField
               label="Current value of the whole holding (Optional)"
               decimals={2}

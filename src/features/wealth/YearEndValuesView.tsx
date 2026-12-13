@@ -1,5 +1,6 @@
+import { Text } from '@/ui/Text';
 import { Edit } from '@mui/icons-material';
-import { Box, Button, TableCell, TableRow, Typography } from '@mui/material';
+import { Box, Button, TableCell, TableRow } from '@mui/material';
 import { EmptyState } from '@/ui/EmptyState';
 import { RecordTable } from '@/ui/RecordTable';
 import { UIUtils } from '@/ui/UIUtils';
@@ -23,10 +24,10 @@ export function YearEndValuesView({ asset, onEdit }: YearEndValuesViewProps) {
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ flex: 1, maxWidth: '75ch' }}>
+        <Text kind="muted" sx={{ flex: 1, maxWidth: '75ch' }}>
           What it was worth on 31 December of each year, in {asset.currency}. The net-worth timeline
           passes through these; a missing year is estimated. This year uses the latest value.
-        </Typography>
+        </Text>
         <Button startIcon={<Edit />} onClick={onEdit}>
           Edit
         </Button>
@@ -39,9 +40,9 @@ export function YearEndValuesView({ asset, onEdit }: YearEndValuesViewProps) {
               <TableCell>{year}</TableCell>
               <TableCell align="right">
                 {value === undefined ? (
-                  <Typography variant="body2" color="text.secondary" component="span">
+                  <Text kind="muted" component="span">
                     missing
-                  </Typography>
+                  </Text>
                 ) : (
                   UIUtils.formatValue(value, asset.currency)
                 )}

@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { Code, ExpandLess, ExpandMore, PlayArrow } from '@mui/icons-material';
 import {
   Alert,
@@ -7,7 +8,6 @@ import {
   CardContent,
   CircularProgress,
   Collapse,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -55,15 +55,15 @@ export function AssetScriptSection({
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <Code color="primary" />
-          <Typography variant="h6" color="primary">
+          <Text kind="title" color="primary">
             Live Market Data (Advanced)
-          </Typography>
+          </Text>
         </Box>
 
-        <Typography variant="body2" color="text.secondary" paragraph>
+        <Text kind="muted" paragraph>
           Configure JavaScript code to automatically fetch live market prices from APIs. This is
           optional - you can leave this empty and manually update market values.
-        </Typography>
+        </Text>
 
         <Button
           variant="outlined"
@@ -78,7 +78,7 @@ export function AssetScriptSection({
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="body1">JavaScript Configuration</Typography>
+            <Text>JavaScript Configuration</Text>
             {script && script.trim() !== '' && (
               <Box
                 sx={{
@@ -118,12 +118,8 @@ export function AssetScriptSection({
                 value: key,
                 label: (
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      {template.name}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {template.description}
-                    </Typography>
+                    <Text sx={{ fontWeight: 500 }}>{template.name}</Text>
+                    <Text kind="hint">{template.description}</Text>
                   </Box>
                 ),
               }))}
@@ -176,11 +172,11 @@ export function AssetScriptSection({
                 onClose={onDismissResult}
               >
                 {scriptTestResult.success ? (
-                  <Typography variant="body2">
+                  <Text>
                     Success! Retrieved value: <strong>{String(scriptTestResult.value)}</strong>
-                  </Typography>
+                  </Text>
                 ) : (
-                  <Typography variant="body2">Error: {scriptTestResult.error}</Typography>
+                  <Text>Error: {scriptTestResult.error}</Text>
                 )}
               </Alert>
             )}

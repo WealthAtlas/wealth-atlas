@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { RowActions } from '@/ui/RowActions';
 import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
@@ -13,7 +14,6 @@ import {
   Grid,
   LinearProgress,
   Stack,
-  Typography,
 } from '@mui/material';
 
 const STATUS: Record<GoalStatus, { label: string; color: ChipProps['color'] }> = {
@@ -59,9 +59,9 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
         }
       />
       <CardContent sx={{ pt: 0 }}>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
+        <Text kind="muted" gutterBottom>
           {formatShare(progress.progressPercentage)} of the target projected by then
-        </Typography>
+        </Text>
         <LinearProgress
           variant="determinate"
           value={Math.min(progress.progressPercentage, 100)}
@@ -78,31 +78,29 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
             ['Allocated today', progress.currentValue],
           ].map(([label, amount]) => (
             <Grid key={label} size={6}>
-              <Typography variant="body2" color="text.secondary">
-                {label}
-              </Typography>
-              <Typography variant="subtitle1" fontWeight={600}>
+              <Text kind="muted">{label}</Text>
+              <Text kind="subtitle" fontWeight={600}>
                 {money(amount as number)}
-              </Typography>
+              </Text>
             </Grid>
           ))}
         </Grid>
 
         {progress.status === 'short' && progress.monthlyNeeded > 0 && (
-          <Typography variant="body2" sx={{ mt: 2 }}>
+          <Text sx={{ mt: 2 }}>
             Save <strong>{money(progress.monthlyNeeded)}</strong> a month to close the{' '}
             {money(progress.shortfall)} gap
             {progress.assumedReturn > 0
               ? `, growing at ${formatRate(progress.assumedReturn)} a year as these assets have.`
               : ', with no growth assumed.'}
-          </Typography>
+          </Text>
         )}
 
         {progress.drifts.length > 0 && (
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+          <Text kind="hint" display="block" sx={{ mt: 1 }}>
             Assumes exchange rates keep moving as they have:{' '}
             {progress.drifts.map(describeDrift).join('; ')}.
-          </Typography>
+          </Text>
         )}
 
         {goal.allocations.length > 0 && (
