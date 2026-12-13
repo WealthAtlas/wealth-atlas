@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { UIUtils } from '@/ui/UIUtils';
 import {
   Cloud,
@@ -25,7 +26,6 @@ import {
   Stack,
   Tab,
   Tabs,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -118,9 +118,9 @@ export function SettingsPage(props: SettingsPageProps) {
           {props.section === 'sync' && (
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
               <Stack spacing={2}>
-                <Typography variant="h6">
+                <Text kind="title">
                   <Cloud sx={{ mr: 1, verticalAlign: 'middle' }} /> Sync
-                </Typography>
+                </Text>
 
                 {isLinked ? (
                   <>
@@ -132,20 +132,20 @@ export function SettingsPage(props: SettingsPageProps) {
                     {props.conflict && (
                       <Alert severity="warning">
                         <AlertTitle>This device and the cloud have both changed</AlertTitle>
-                        <Typography variant="body2" sx={{ mb: 1.5 }}>
+                        <Text sx={{ mb: 1.5 }}>
                           Sync is paused. Wealth Atlas does not merge two copies — keep one, and the
                           other is overwritten. Export a backup first if you are unsure.
-                        </Typography>
+                        </Text>
                         {/*
                       When the other copy was saved, not what version it is: the
                       number never answered the question someone actually has
                       when choosing which copy to keep.
                     */}
                         {formatInstant(props.conflict.remoteUpdatedAt) && (
-                          <Typography variant="body2" sx={{ mb: 1.5 }}>
+                          <Text sx={{ mb: 1.5 }}>
                             The cloud copy was last saved{' '}
                             <strong>{formatInstant(props.conflict.remoteUpdatedAt)}</strong>.
-                          </Typography>
+                          </Text>
                         )}
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                           <Button
@@ -171,18 +171,18 @@ export function SettingsPage(props: SettingsPageProps) {
                     {props.tooLarge && (
                       <Alert severity="error">
                         <AlertTitle>Sync has stopped saving</AlertTitle>
-                        <Typography variant="body2">{props.tooLarge}</Typography>
+                        <Text>{props.tooLarge}</Text>
                       </Alert>
                     )}
 
                     {props.needsRelink && (
                       <Alert severity="error">
                         <AlertTitle>This device has stopped syncing</AlertTitle>
-                        <Typography variant="body2">
+                        <Text>
                           Auto-sync was switched off here, so the passphrase was not kept. Export
                           Data first if this device has changes the others lack, then Disconnect and
                           connect to your existing data again.
-                        </Typography>
+                        </Text>
                       </Alert>
                     )}
 
@@ -190,13 +190,9 @@ export function SettingsPage(props: SettingsPageProps) {
                       <CardContent>
                         <Stack spacing={1}>
                           <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Typography variant="body2" color="text.secondary">
-                              Key ID:
-                            </Typography>
+                            <Text kind="muted">Key ID:</Text>
                             <Stack direction="row" alignItems="center" spacing={1}>
-                              <Typography variant="body2" fontFamily="monospace">
-                                {props.keyId}
-                              </Typography>
+                              <Text fontFamily="monospace">{props.keyId}</Text>
                               <IconButton
                                 size="small"
                                 onClick={handleCopyKeyId}
@@ -207,12 +203,8 @@ export function SettingsPage(props: SettingsPageProps) {
                             </Stack>
                           </Stack>
                           <Stack direction="row" justifyContent="space-between">
-                            <Typography variant="body2" color="text.secondary">
-                              Last sync:
-                            </Typography>
-                            <Typography variant="body2">
-                              {formatInstant(props.lastSyncAt) ?? 'Never'}
-                            </Typography>
+                            <Text kind="muted">Last sync:</Text>
+                            <Text>{formatInstant(props.lastSyncAt) ?? 'Never'}</Text>
                           </Stack>
                         </Stack>
                       </CardContent>
@@ -224,11 +216,11 @@ export function SettingsPage(props: SettingsPageProps) {
                       </Alert>
                     )}
 
-                    <Typography variant="caption" color="text.secondary">
+                    <Text kind="hint">
                       Pulls when the app opens and publishes a few seconds after each edit. If
                       another device has saved in the meantime, sync stops and asks which copy to
                       keep rather than replacing either one.
-                    </Typography>
+                    </Text>
 
                     <Button
                       color="error"
@@ -242,10 +234,10 @@ export function SettingsPage(props: SettingsPageProps) {
                   </>
                 ) : (
                   <>
-                    <Typography variant="body2" color="text.secondary">
+                    <Text kind="muted">
                       Set up cloud sync to keep your data synchronized across devices. Choose to
                       create a new sync setup or connect to an existing one.
-                    </Typography>
+                    </Text>
 
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
                       <Button
@@ -328,14 +320,14 @@ export function SettingsPage(props: SettingsPageProps) {
           {props.section === 'backup' && (
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
               <Stack spacing={2}>
-                <Typography variant="h6">
+                <Text kind="title">
                   <Storage sx={{ mr: 1, verticalAlign: 'middle' }} /> Local Backup
-                </Typography>
+                </Text>
 
-                <Typography variant="body2" color="text.secondary">
+                <Text kind="muted">
                   Export your data as a JSON file for local backup, or import data from a backup
                   file.
-                </Typography>
+                </Text>
 
                 <Stack spacing={1}>
                   <Button

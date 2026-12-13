@@ -1,5 +1,6 @@
+import { Text } from '@/ui/Text';
 import { BridgeStatus } from '@/features/bridge';
-import { Chip, FormControlLabel, Paper, Stack, Switch, Typography } from '@mui/material';
+import { Chip, FormControlLabel, Paper, Stack, Switch } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 
 export interface ClaudeSettingsViewProps {
@@ -23,13 +24,13 @@ export function ClaudeSettingsView(props: ClaudeSettingsViewProps) {
     <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6">Claude Code</Typography>
+          <Text kind="title">Claude Code</Text>
           <Chip size="small" {...STATUS[props.status]} />
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Text kind="muted">
           Lets a Claude Code session on this computer read and change your data while this tab is
           open. Anything Claude reads from your data is sent to Anthropic.
-        </Typography>
+        </Text>
         <TextInput
           type="password"
           label="Pairing code"

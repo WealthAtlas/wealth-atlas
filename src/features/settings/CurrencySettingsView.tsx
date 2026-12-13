@@ -1,6 +1,7 @@
+import { Text } from '@/ui/Text';
 import { Currency } from '@/shared/Currency';
 import { CurrencyExchange } from '@mui/icons-material';
-import { Alert, AlertTitle, Button, Divider, Paper, Stack, Typography } from '@mui/material';
+import { Alert, AlertTitle, Button, Divider, Paper, Stack } from '@mui/material';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { TextInput } from '@/ui/TextInput';
 
@@ -44,15 +45,15 @@ export function CurrencySettingsView({
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <CurrencyExchange color="primary" />
-          <Typography variant="h6">Currency</Typography>
+          <Text kind="title">Currency</Text>
         </Stack>
 
-        <Typography variant="body2" color="text.secondary">
+        <Text kind="muted">
           Every total — your dashboard, assets, loans, goals and spending — is reported in the
           primary currency, past amounts at their year&apos;s rate. Change it any time; no stored
           figure changes. Individual assets, loans and expenses keep the currency you entered them
           in.
-        </Typography>
+        </Text>
 
         <CurrencySelect
           label="Primary currency"
@@ -66,8 +67,8 @@ export function CurrencySettingsView({
 
         <Divider />
 
-        <Typography variant="subtitle2">Currencies and rates</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Text kind="subtitle">Currencies and rates</Text>
+        <Text kind="muted">
           Add a currency by putting its ISO code in <code>currencies</code>, and give it a rate: how
           many {rateCurrency} one unit is worth. Rates stay in {rateCurrency} whatever the primary
           currency, so the primary currency needs a rate too. A rate can also be{' '}
@@ -75,7 +76,7 @@ export function CurrencySettingsView({
           <code>getValue()</code> and is re-run daily. Add each closed year&apos;s average rate as{' '}
           <code>{'"byYear": { "2023": 102.68 }'}</code>: what you paid converts at the rate of its
           year, what you hold at today&apos;s.
-        </Typography>
+        </Text>
 
         <TextInput
           value={config}
@@ -94,7 +95,7 @@ export function CurrencySettingsView({
             <Stack component="ul" sx={{ pl: 2, m: 0 }} spacing={0.5}>
               {configIssues.map(issue => (
                 <li key={issue}>
-                  <Typography variant="body2">{issue}</Typography>
+                  <Text>{issue}</Text>
                 </li>
               ))}
             </Stack>
@@ -116,25 +117,25 @@ export function CurrencySettingsView({
             Use live rates
           </Button>
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Text kind="muted">
           <strong>Use live rates</strong> gives every currency without a script one that fetches the
           day&apos;s European Central Bank rate (no key needed; about 30 major currencies, INR among
           them). Only today&apos;s rate is kept.
-        </Typography>
+        </Text>
 
         {Object.keys(missingRateYears).length > 0 && (
           <Alert severity="info">
             <AlertTitle>Yearly rates missing</AlertTitle>
-            <Typography variant="body2">
+            <Text>
               These years use an estimate between the nearest known years (today&apos;s rate counts
               as this year&apos;s). Add them under <code>byYear</code>, or ask Claude to fill them.
-            </Typography>
+            </Text>
             <Stack component="ul" sx={{ pl: 2, m: 0, mt: 1 }} spacing={0.5}>
               {Object.entries(missingRateYears).map(([currency, years]) => (
                 <li key={currency}>
-                  <Typography variant="body2">
+                  <Text>
                     {currency}: {yearRanges(years ?? [])}
-                  </Typography>
+                  </Text>
                 </li>
               ))}
             </Stack>

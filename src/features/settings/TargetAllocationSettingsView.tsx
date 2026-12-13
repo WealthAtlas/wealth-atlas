@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { UIUtils } from '@/ui/UIUtils';
 import { formatShare } from '@/shared/NumberFormat';
 import { DriftRow } from '@/features/wealth';
@@ -13,7 +14,6 @@ import {
   TableCell,
   TableHead,
   TableRow,
-  Typography,
 } from '@mui/material';
 import { NumberField } from '@/ui/NumberField';
 
@@ -59,7 +59,7 @@ export function TargetAllocationSettingsView({
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <PieChart />
-          <Typography variant="h6">Target Allocation</Typography>
+          <Text kind="title">Target Allocation</Text>
           <Chip
             size="small"
             label={`${formatShare(totalPercent)} allocated`}
@@ -67,12 +67,12 @@ export function TargetAllocationSettingsView({
           />
         </Stack>
 
-        <Typography variant="body2" color="text.secondary">
+        <Text kind="muted">
           The share of your portfolio you intend to hold in each asset class. Leave a class blank to
           keep it out of the policy; enter 0 to say you deliberately want none of it. The band is
           how far a class may drift before it is worth acting on. Holdings marked &ldquo;leave out
           of target allocation&rdquo; (inherited land, jewellery) are not counted.
-        </Typography>
+        </Text>
 
         {!hasSavedPolicy && (
           <Alert severity="info">
@@ -153,9 +153,7 @@ export function TargetAllocationSettingsView({
           <Alert severity="warning">
             <Stack>
               {issues.map(issue => (
-                <Typography key={issue} variant="body2">
-                  {issue}
-                </Typography>
+                <Text key={issue}>{issue}</Text>
               ))}
             </Stack>
           </Alert>
