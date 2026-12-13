@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { NAV_ITEMS, NavItem } from '@/app/router/navigation';
 import { Explore, InstallDesktop, InstallMobile, MoreHoriz } from '@mui/icons-material';
 import {
@@ -14,7 +15,6 @@ import {
   ListSubheader,
   Toolbar,
   Tooltip,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -38,9 +38,9 @@ function Brand() {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
       <Explore color="primary" />
-      <Typography variant="h6" component="span" sx={{ fontWeight: 700, letterSpacing: '-0.01em' }}>
+      <Text kind="title" component="span" sx={{ fontWeight: 700, letterSpacing: '-0.01em' }}>
         Wealth Atlas
-      </Typography>
+      </Text>
     </Box>
   );
 }

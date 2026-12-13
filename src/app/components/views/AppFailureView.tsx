@@ -1,5 +1,6 @@
+import { Text } from '@/ui/Text';
 import { Refresh, WarningAmber } from '@mui/icons-material';
-import { Alert, AlertTitle, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Alert, AlertTitle, Box, Button, Paper, Stack } from '@mui/material';
 import type { DatabaseOpenFailure } from '@/platform/database';
 
 export type AppFailureKind = DatabaseOpenFailure | 'crashed';
@@ -30,9 +31,9 @@ export function AppFailureView(props: AppFailureViewProps) {
     <Box sx={{ p: 2, display: 'flex', justifyContent: 'center' }}>
       <Paper elevation={2} sx={{ p: 3, maxWidth: 560, width: '100%' }}>
         <Stack spacing={2}>
-          <Typography variant="h6">
+          <Text kind="title">
             <WarningAmber sx={{ mr: 1, verticalAlign: 'middle' }} /> Wealth Atlas could not start
-          </Typography>
+          </Text>
 
           <Alert severity="warning">
             <AlertTitle>
@@ -55,11 +56,11 @@ export function AppFailureView(props: AppFailureViewProps) {
             copy. Nothing has been lost yet.
           </Alert>
 
-          <Typography variant="body2" color="text.secondary">
+          <Text kind="muted">
             Reloading fetches the current version of the app and leaves everything stored on this
             device untouched. If it keeps failing, open Wealth Atlas on a device that does work and
             export a backup from Settings before doing anything else here.
-          </Typography>
+          </Text>
 
           <Button
             variant="contained"
