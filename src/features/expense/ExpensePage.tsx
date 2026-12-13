@@ -11,9 +11,9 @@ import {
   InputAdornment,
   Skeleton,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
 import { Expense } from './Expense';
 import { MonthlyExpense } from './MonthlyExpense';
 import { Currency } from '@/shared/Currency';
@@ -96,7 +96,7 @@ export function ExpensesPage(props: ExpensesPageProps) {
             alignItems={{ md: 'center' }}
             sx={{ mb: 3 }}
           >
-            <TextField
+            <TextInput
               placeholder="Search expenses"
               value={props.search}
               onChange={event => props.onSearchChange(event.target.value)}
@@ -110,6 +110,7 @@ export function ExpensesPage(props: ExpensesPageProps) {
                 },
                 htmlInput: { 'aria-label': 'Search expenses' },
               }}
+              fullWidth={false}
               sx={{ minWidth: { md: 280 } }}
             />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

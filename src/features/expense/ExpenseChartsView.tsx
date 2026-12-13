@@ -1,4 +1,5 @@
-import { Box, Divider, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
+import { Box, Divider, Typography } from '@mui/material';
+import { SelectField } from '@/ui/SelectField';
 import React from 'react';
 import { MonthlyExpense } from './MonthlyExpense';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
@@ -77,20 +78,14 @@ export function ExpenseChartsView({ monthlyExpenses, converter }: ExpenseChartsV
       <Typography variant="h6" gutterBottom>
         Expense Categories
       </Typography>
-      <FormControl sx={{ minWidth: 200, mb: 3 }}>
-        <InputLabel>Select Month</InputLabel>
-        <Select
-          value={selectedMonth}
-          label="Select Month"
-          onChange={e => setSelectedMonth(e.target.value)}
-        >
-          {availableMonths.map(month => (
-            <MenuItem key={month.key} value={month.key}>
-              {month.display}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      <SelectField
+        label="Select Month"
+        value={selectedMonth}
+        onValueChange={setSelectedMonth}
+        options={availableMonths.map(month => ({ value: month.key, label: month.display }))}
+        fullWidth={false}
+        sx={{ minWidth: 200, mb: 3 }}
+      />
       <ExpenseCategoryChart monthlyExpense={selectedMonthlyExpense} converter={converter} />
     </Box>
   );

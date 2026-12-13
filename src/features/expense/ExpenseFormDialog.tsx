@@ -2,32 +2,21 @@ import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateExpense } from './Expense';
-import { isValid } from '@/shared/ValidationIssue';
+import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { ExpenseCategory } from './ExpenseCategory';
-import { Currency, getCurrencySymbol } from '@/shared/Currency';
+import { Currency } from '@/shared/Currency';
 import {
   Category as CategoryIcon,
   AttachMoney as MoneyIcon,
   Notes as NotesIcon,
 } from '@mui/icons-material';
-import {
-  Box,
-  Chip,
-  Divider,
-  FormControl,
-  InputAdornment,
-  InputLabel,
-  MenuItem,
-  Select,
-  Stack,
-  Switch,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { SelectChangeEvent } from '@mui/material/Select';
+import { Box, Chip, Divider, InputAdornment, Stack, Switch, Typography } from '@mui/material';
 import { ChangeEvent } from 'react';
 import { IExpense } from './Expense';
 import { DateField } from '@/ui/DateField';
+import { TextInput } from '@/ui/TextInput';
+import { SelectField } from '@/ui/SelectField';
+import { CurrencySelect } from '@/ui/CurrencySelect';
 
 interface ExpenseFormDialogProps {
   open: boolean;
@@ -51,21 +40,7 @@ export function ExpenseFormDialog({
   onSubmit,
   onFormDataChange,
 }: ExpenseFormDialogProps) {
-  const isFormValid = isValid(validateExpense(formData));
-
-  const handleInputChange = (field: keyof IExpense) => (event: ChangeEvent<HTMLInputElement>) => {
-    onFormDataChange({
-      ...formData,
-      [field]: event.target.value,
-    });
-  };
-
-  const handleSelectChange = (field: keyof IExpense) => (event: SelectChangeEvent) => {
-    onFormDataChange({
-      ...formData,
-      [field]: event.target.value,
-    });
-  };
+  const issues = validateExpense(formData);
 
   const handleSwitchChange = (field: keyof IExpense) => (event: ChangeEvent<HTMLInputElement>) => {
     onFormDataChange({
@@ -84,7 +59,7 @@ export function ExpenseFormDialog({
       title={title}
       icon={<MoneyIcon color="primary" />}
       maxWidth="sm"
-      canSubmit={isFormValid}
+      canSubmit={isValid(issues)}
       submitLabel="Save Expense"
       isSubmitting={isSubmitting}
       onClose={onClose}
@@ -98,6 +73,7 @@ export function ExpenseFormDialog({
             value={formData.amount}
             currency={formData.currency}
             onValueChange={amount => onFormDataChange({ ...formData, amount })}
+            errorText={issueFor(issues, 'amount')}
             placeholder="0.00"
             autoFocus
           />
@@ -115,29 +91,19 @@ export function ExpenseFormDialog({
 
         {/* Currency and Date Row */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <FormControl fullWidth>
-            <InputLabel>Currency</InputLabel>
-            <Select
-              value={formData.currency || ''}
-              onChange={handleSelectChange('currency')}
-              label="Currency"
-              required
-            >
-              {currencies.map(code => (
-                <MenuItem key={code} value={code}>
-                  <Stack direction="row" alignItems="center" spacing={1}>
-                    <Typography fontWeight="bold">{getCurrencySymbol(code)}</Typography>
-                    <Typography>{code}</Typography>
-                  </Stack>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <CurrencySelect
+            required
+            value={formData.currency || ''}
+            currencies={currencies}
+            errorText={issueFor(issues, 'currency')}
+            onValueChange={currency => onFormDataChange({ ...formData, currency })}
+          />
 
           <DateField
             name="expenseDate"
             label="Date"
             value={formData.date}
+            errorText={issueFor(issues, 'date')}
             onValueChange={date => date && onFormDataChange({ ...formData, date })}
             required
             fullWidth
@@ -147,25 +113,25 @@ export function ExpenseFormDialog({
         <Divider />
 
         {/* Category Selection */}
-        <FormControl fullWidth>
-          <InputLabel>Category</InputLabel>
-          <Select
-            value={formData.category || ''}
-            onChange={handleSelectChange('category')}
-            label="Category"
-            startAdornment={
-              <InputAdornment position="start">
-                <CategoryIcon color="action" />
-              </InputAdornment>
-            }
-          >
-            {Object.values(ExpenseCategory).map(category => (
-              <MenuItem key={category} value={category}>
-                {category}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <SelectField
+          label="Category"
+          value={formData.category || ''}
+          errorText={issueFor(issues, 'category')}
+          onValueChange={category => onFormDataChange({ ...formData, category })}
+          options={Object.values(ExpenseCategory).map(category => ({
+            value: category,
+            label: category,
+          }))}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <CategoryIcon color="action" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
 
         {/* Essential Toggle */}
         <Box
@@ -205,21 +171,22 @@ export function ExpenseFormDialog({
         </Box>
 
         {/* Description */}
-        <TextField
+        <TextInput
           label="Description"
           value={formData.description || ''}
-          onChange={handleInputChange('description')}
+          onChange={e => onFormDataChange({ ...formData, description: e.target.value })}
           multiline
           rows={3}
           placeholder="Add notes about this expense (optional)..."
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start" sx={{ alignSelf: 'flex-start', mt: 1 }}>
-                <NotesIcon color="action" />
-              </InputAdornment>
-            ),
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start" sx={{ alignSelf: 'flex-start', mt: 1 }}>
+                  <NotesIcon color="action" />
+                </InputAdornment>
+              ),
+            },
           }}
-          fullWidth
         />
       </Stack>
     </FormDialog>
