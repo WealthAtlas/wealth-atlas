@@ -2,13 +2,15 @@ import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateEMI } from './EMI';
-import { isValid } from '@/shared/ValidationIssue';
+import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { Schedule } from '@mui/icons-material';
-import { Alert, Box, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
 import { IEMI } from './EMI';
 import { ILoan } from './Loan';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
 import { DateField } from '@/ui/DateField';
+import { TextInput } from '@/ui/TextInput';
+import { SelectField } from '@/ui/SelectField';
 import { ScheduleDurationFields } from '@/ui/ScheduleDurationFields';
 
 export interface EMIFormDialogProps {
@@ -32,21 +34,7 @@ export function EMIFormDialog({
   onSubmit,
   onEMIChange,
 }: EMIFormDialogProps) {
-  const handleFrequencyChange = (value: string) => {
-    onEMIChange({
-      ...emi,
-      frequency: value as Frequency,
-    });
-  };
-
-  const handleNameChange = (value: string) => {
-    onEMIChange({
-      ...emi,
-      name: value,
-    });
-  };
-
-  const isFormValid = isValid(validateEMI(emi));
+  const issues = validateEMI(emi);
 
   return (
     <FormDialog
@@ -54,7 +42,7 @@ export function EMIFormDialog({
       title={title}
       icon={<Schedule color="primary" />}
       tag={loan.name}
-      canSubmit={isFormValid}
+      canSubmit={isValid(issues)}
       submitLabel="Create EMI Schedule"
       submittingLabel="Creating..."
       isSubmitting={isSubmitting}
@@ -68,10 +56,11 @@ export function EMIFormDialog({
           </Alert>
         )}
         {/* EMI Name */}
-        <TextField
+        <TextInput
           label="EMI Name"
           value={emi.name}
-          onChange={e => handleNameChange(e.target.value)}
+          onChange={e => onEMIChange({ ...emi, name: e.target.value })}
+          errorText={issueFor(issues, 'name')}
           placeholder="e.g., Home Loan EMI, Car Loan EMI"
           required
           fullWidth
@@ -99,28 +88,24 @@ export function EMIFormDialog({
 
         {/* Frequency and Amount */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField
+          <SelectField
             label="Payment Frequency"
             value={emi.frequency}
-            onChange={e => handleFrequencyChange(e.target.value)}
-            select
-            SelectProps={{ native: true }}
+            onValueChange={frequency => onEMIChange({ ...emi, frequency })}
+            emptyLabel="Select Frequency"
+            options={Object.values(Frequency).map(freq => ({
+              value: freq,
+              label: formatFrequency(freq),
+            }))}
             required
-            fullWidth
             helperText="How often EMI payments occur"
-          >
-            <option value="">Select Frequency</option>
-            {Object.values(Frequency).map(freq => (
-              <option key={freq} value={freq}>
-                {formatFrequency(freq)}
-              </option>
-            ))}
-          </TextField>
+          />
 
           <AmountField
             label="EMI Amount"
             value={emi.amount}
             currency={loan.currency}
+            errorText={issueFor(issues, 'amount')}
             onValueChange={amount => onEMIChange({ ...emi, amount })}
             helperText="Amount to be paid per EMI"
           />
@@ -146,7 +131,7 @@ export function EMIFormDialog({
         )}
 
         {/* Validation Alert */}
-        {!isFormValid && (emi.name || emi.amount > 0 || emi.frequency) && (
+        {!isValid(issues) && (emi.name || emi.amount > 0 || emi.frequency) && (
           <Alert severity="warning" variant="outlined">
             Please fill in all required fields: EMI name, start date, frequency, and amount.
           </Alert>

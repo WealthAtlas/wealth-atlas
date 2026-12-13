@@ -2,7 +2,7 @@ import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
 import { validatePayment } from './Payment';
-import { isValid } from '@/shared/ValidationIssue';
+import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { AccountBalance as InvestmentIcon } from '@mui/icons-material';
 import { Alert, Box, Stack, Typography } from '@mui/material';
 import { ILoan } from './Loan';
@@ -30,7 +30,7 @@ export function PaymentFormDialog({
   onSubmit,
   onPaymentChange,
 }: PaymentFormDialogProps) {
-  const isFormValid = isValid(validatePayment(payment));
+  const issues = validatePayment(payment);
 
   return (
     <FormDialog
@@ -38,7 +38,7 @@ export function PaymentFormDialog({
       title={title}
       icon={<InvestmentIcon color="primary" />}
       tag={loan.name}
-      canSubmit={isFormValid}
+      canSubmit={isValid(issues)}
       submitLabel="Add Payment"
       isSubmitting={isSubmitting}
       onClose={onClose}
@@ -50,6 +50,7 @@ export function PaymentFormDialog({
           <DateField
             label="Date paid"
             value={payment.date}
+            errorText={issueFor(issues, 'date')}
             onValueChange={date => date && onPaymentChange({ ...payment, date })}
             required
             fullWidth
@@ -60,6 +61,7 @@ export function PaymentFormDialog({
               label="Total Amount"
               value={payment.amount}
               currency={loan.currency}
+              errorText={issueFor(issues, 'amount')}
               onValueChange={amount => onPaymentChange({ ...payment, amount })}
               helperText="Total amount invested (including fees)"
             />
@@ -76,7 +78,7 @@ export function PaymentFormDialog({
         </Stack>
 
         {/* Validation Alert */}
-        {!isFormValid && payment.amount > 0 && (
+        {!isValid(issues) && payment.amount > 0 && (
           <Alert severity="warning" variant="outlined">
             Please ensure all required fields are filled correctly.
           </Alert>
