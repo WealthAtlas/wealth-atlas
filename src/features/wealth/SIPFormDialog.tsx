@@ -61,8 +61,8 @@ export function SIPFormDialog({
           onValueChange={startDate => startDate && onSIPChange({ ...sip, startDate })}
           required
           fullWidth
-          error={!!issueFor(issues, 'startDate')}
-          helperText={issueFor(issues, 'startDate') ?? 'When the investments begin'}
+          errorText={issueFor(issues, 'startDate')}
+          helperText="When the investments begin"
         />
 
         {/* Duration: by end date or by number of occurrences */}
@@ -71,7 +71,7 @@ export function SIPFormDialog({
           endDate={sip.endDate}
           frequency={sip.frequency}
           occurrenceNoun="investments"
-          endDateError={issueFor(issues, 'endDate')}
+          errorText={issueFor(issues, 'endDate')}
           onEndDateChange={endDate => onSIPChange({ ...sip, endDate })}
         />
 

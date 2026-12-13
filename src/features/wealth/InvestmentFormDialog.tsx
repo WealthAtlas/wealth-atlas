@@ -151,8 +151,7 @@ export function InvestmentFormDialog({
             label="Transaction Date"
             value={investment.date}
             onValueChange={date => date && onTransactionChange({ ...investment, date })}
-            error={!!issueFor(issues, 'date')}
-            helperText={issueFor(issues, 'date')}
+            errorText={issueFor(issues, 'date')}
             required
             fullWidth
           />
@@ -165,12 +164,11 @@ export function InvestmentFormDialog({
               onTransactionChange({ ...investment, quantity: quantity || undefined })
             }
             prefix={<QuantityIcon color="action" />}
-            error={!!issueFor(issues, 'quantity')}
+            errorText={issueFor(issues, 'quantity')}
             helperText={
-              issueFor(issues, 'quantity') ??
-              (units > 0 && investment.totalAmount > 0 && !fromPrice
+              units > 0 && investment.totalAmount > 0 && !fromPrice
                 ? `${formatMoney(investment.totalAmount / units, asset.currency)} per unit`
-                : 'Optional for a lump sum')
+                : 'Optional for a lump sum'
             }
             fullWidth
           />
@@ -207,16 +205,15 @@ export function InvestmentFormDialog({
           currency={asset.currency}
           disabled={fromPrice}
           onValueChange={totalAmount => onTransactionChange({ ...investment, totalAmount })}
-          error={!!amountIssue}
+          errorText={amountIssue}
           helperText={
-            amountIssue ??
-            (fromPrice
+            fromPrice
               ? `Price × units ${isSell ? '−' : '+'} fees`
               : isReceived
                 ? 'Its value on the day you received it — not counted as invested'
                 : isSell
                   ? 'What the sale brought in, after fees'
-                  : 'Total paid, including fees. 0 with units for a split or bonus')
+                  : 'Total paid, including fees. 0 with units for a split or bonus'
           }
         />
       </Stack>

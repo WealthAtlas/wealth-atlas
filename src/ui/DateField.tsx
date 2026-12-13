@@ -1,8 +1,8 @@
-import { TextField, TextFieldProps } from '@mui/material';
 import { parseUtcDay } from '@/shared/DateUtils';
 import { UIUtils } from './UIUtils';
+import { TextInput, TextInputProps } from './TextInput';
 
-export type DateFieldProps = Omit<TextFieldProps, 'value' | 'onChange' | 'type'> & {
+export type DateFieldProps = Omit<TextInputProps, 'value' | 'onChange' | 'type'> & {
   value: Date | undefined;
   /**
    * A cleared optional field gives `undefined`, never an Invalid Date. A cleared
@@ -17,7 +17,7 @@ export type DateFieldProps = Omit<TextFieldProps, 'value' | 'onChange' | 'type'>
  */
 export function DateField({ value, onValueChange, slotProps, ...props }: DateFieldProps) {
   return (
-    <TextField
+    <TextInput
       {...props}
       type="date"
       value={UIUtils.formatDateForInput(value)}

@@ -1,9 +1,10 @@
-import { InputAdornment, TextField, TextFieldProps } from '@mui/material';
+import { InputAdornment } from '@mui/material';
 import { ReactNode, useEffect, useState } from 'react';
 import { formatNumberText, parseNumberText, syncNumberText } from './AmountText';
+import { TextInput, TextInputProps } from './TextInput';
 
 export type NumberFieldProps = Omit<
-  TextFieldProps,
+  TextInputProps,
   'value' | 'onChange' | 'onBlur' | 'type' | 'prefix'
 > & {
   value: number | undefined;
@@ -39,8 +40,7 @@ export function NumberField({
   }, [value, decimals, locale]);
 
   return (
-    <TextField
-      fullWidth
+    <TextInput
       {...props}
       type="text"
       value={text}
@@ -63,7 +63,7 @@ export function NumberField({
         },
         htmlInput: {
           inputMode: decimals > 0 ? 'decimal' : 'numeric',
-          style: { fontSize: '1.1rem', fontWeight: '500', textAlign: 'right' },
+          style: { textAlign: 'right' },
         },
       }}
     />

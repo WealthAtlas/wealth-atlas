@@ -1,10 +1,12 @@
 import { FormDialog } from '@/ui/FormDialog';
 import { validateLoan } from './Loan';
-import { isValid } from '@/shared/ValidationIssue';
-import { Currency, getCurrencySymbol } from '@/shared/Currency';
+import { isValid, issueFor } from '@/shared/ValidationIssue';
+import { Currency } from '@/shared/Currency';
 import { ILoan } from './Loan';
 import { Save } from '@mui/icons-material';
-import { FormControl, Grid, InputLabel, MenuItem, Select, TextField } from '@mui/material';
+import { Grid } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
+import { CurrencySelect } from '@/ui/CurrencySelect';
 import { DateField } from '@/ui/DateField';
 import { AmountField } from '@/ui/AmountField';
 
@@ -30,13 +32,13 @@ export function LoanFormDialog({
   onSubmit,
   onLoanChange,
 }: LoanFormDialogProps) {
-  const isFormValid = isValid(validateLoan(loan));
+  const issues = validateLoan(loan);
 
   return (
     <FormDialog
       open={open}
       title={title}
-      canSubmit={isFormValid}
+      canSubmit={isValid(issues)}
       submitLabel="Save"
       submitIcon={<Save />}
       isSubmitting={isSubmitting}
@@ -45,19 +47,18 @@ export function LoanFormDialog({
     >
       <Grid container spacing={2} sx={{ mt: 1 }}>
         <Grid size={12}>
-          <TextField
+          <TextInput
             label="Loan Name"
             value={loan.name}
             onChange={e => onLoanChange({ ...loan, name: e.target.value })}
             fullWidth
             required
-            error={!loan.name}
-            helperText={!loan.name ? 'Loan name is required' : ''}
+            errorText={issueFor(issues, 'name')}
           />
         </Grid>
 
         <Grid size={12}>
-          <TextField
+          <TextInput
             label="Description"
             value={loan.description}
             onChange={e => onLoanChange({ ...loan, description: e.target.value })}
@@ -73,26 +74,17 @@ export function LoanFormDialog({
             value={loan.principalAmount}
             currency={loan.currency}
             onValueChange={principalAmount => onLoanChange({ ...loan, principalAmount })}
-            error={loan.principalAmount <= 0}
-            helperText={loan.principalAmount <= 0 ? 'Principal amount must be greater than 0' : ''}
+            errorText={issueFor(issues, 'principalAmount')}
           />
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6 }}>
-          <FormControl fullWidth required>
-            <InputLabel>Currency</InputLabel>
-            <Select
-              value={loan.currency}
-              label="Currency"
-              onChange={e => onLoanChange({ ...loan, currency: e.target.value as Currency })}
-            >
-              {currencies.map(code => (
-                <MenuItem key={code} value={code}>
-                  {code} - {getCurrencySymbol(code)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <CurrencySelect
+            required
+            value={loan.currency}
+            currencies={currencies}
+            onValueChange={currency => onLoanChange({ ...loan, currency })}
+          />
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6 }}>
@@ -102,8 +94,7 @@ export function LoanFormDialog({
             onValueChange={startDate => startDate && onLoanChange({ ...loan, startDate })}
             fullWidth
             required
-            error={!loan.startDate}
-            helperText={!loan.startDate ? 'Start date is required' : ''}
+            errorText={issueFor(issues, 'startDate')}
           />
         </Grid>
       </Grid>

@@ -6,24 +6,66 @@ import {
   Box,
   Card,
   CardContent,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
   Theme,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { AmountField } from '@/ui/AmountField';
+import { SelectField } from '@/ui/SelectField';
+import { issueFor } from '@/shared/ValidationIssue';
+import { validateAsset } from './EntityValidators';
 import { DateField } from '@/ui/DateField';
 import { ValueModel } from './ValueModel';
 import { AssetSectionProps } from './AssetBasicsSection';
+
+const VALUE_MODEL_OPTIONS = [
+  {
+    value: ValueModel.MARKET_BASED,
+    label: (
+      <Box>
+        <Typography variant="body1" sx={{ fontWeight: 500 }}>
+          Market Based
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Current market value (Stocks, Mutual Funds, REITs)
+        </Typography>
+      </Box>
+    ),
+  },
+  {
+    value: ValueModel.FIXED_INCOME,
+    label: (
+      <Box>
+        <Typography variant="body1" sx={{ fontWeight: 500 }}>
+          Fixed Income
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Calculated from interest rate (Fixed Deposits, Bonds)
+        </Typography>
+      </Box>
+    ),
+  },
+  {
+    value: ValueModel.MATURITY_BASED,
+    label: (
+      <Box>
+        <Typography variant="body1" sx={{ fontWeight: 500 }}>
+          Maturity Based
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Fixed maturity amount (Insurance, Endowments)
+        </Typography>
+      </Box>
+    ),
+  },
+];
 
 /** The value model and the fields that model needs. */
 export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const issues = validateAsset(asset);
   return (
     <Card variant="outlined" sx={{ mb: 3 }}>
       <CardContent>
@@ -34,46 +76,14 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
           </Typography>
         </Box>
 
-        <FormControl fullWidth margin="normal" required>
-          <InputLabel>Pricing Model</InputLabel>
-          <Select
-            value={asset.valueModel}
-            label="Pricing Model"
-            onChange={e => onAssetChange({ ...asset, valueModel: e.target.value as ValueModel })}
-            MenuProps={{ disablePortal: true }}
-          >
-            <MenuItem value={ValueModel.MARKET_BASED}>
-              <Box>
-                <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  Market Based
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Current market value (Stocks, Mutual Funds, REITs)
-                </Typography>
-              </Box>
-            </MenuItem>
-            <MenuItem value={ValueModel.FIXED_INCOME}>
-              <Box>
-                <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  Fixed Income
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Calculated from interest rate (Fixed Deposits, Bonds)
-                </Typography>
-              </Box>
-            </MenuItem>
-            <MenuItem value={ValueModel.MATURITY_BASED}>
-              <Box>
-                <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  Maturity Based
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Fixed maturity amount (Insurance, Endowments)
-                </Typography>
-              </Box>
-            </MenuItem>
-          </Select>
-        </FormControl>
+        <SelectField
+          margin="normal"
+          required
+          label="Pricing Model"
+          value={asset.valueModel}
+          onValueChange={valueModel => onAssetChange({ ...asset, valueModel })}
+          options={VALUE_MODEL_OPTIONS}
+        />
 
         {/* Conditional Fields Based on Value Model */}
         {asset.valueModel === ValueModel.FIXED_INCOME && (
@@ -105,7 +115,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               margin="normal"
               required
               placeholder="e.g., 7.5"
-              error={!asset.interestRate || asset.interestRate <= 0}
+              errorText={issueFor(issues, 'interestRate')}
               helperText="The effective annual rate, in percent"
             />
             <DateField
@@ -144,7 +154,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
                 fullWidth
                 margin="normal"
                 required
-                error={!asset.maturityDate}
+                errorText={issueFor(issues, 'maturityDate')}
               />
               <AmountField
                 label="Maturity Amount"
@@ -155,7 +165,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
                 }
                 margin="normal"
                 placeholder="Final amount at maturity"
-                error={!asset.maturityAmount || asset.maturityAmount <= 0}
+                errorText={issueFor(issues, 'maturityAmount')}
                 helperText="Expected amount to be received at maturity"
               />
             </Box>
