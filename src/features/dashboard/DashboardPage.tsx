@@ -1,3 +1,5 @@
+import { LabelledFigure } from '@/ui/LabelledFigure';
+import { Text } from '@/ui/Text';
 import { ReturnText } from '@/ui/ReturnText';
 import { gainColor } from '@/ui/gainColor';
 import { formatReturn, formatShare } from '@/shared/NumberFormat';
@@ -18,7 +20,6 @@ import {
   Skeleton,
   Stack,
   Tooltip,
-  Typography,
   useTheme,
 } from '@mui/material';
 import { BarChart, ChartsReferenceLine, LineChart, PieChart } from '@mui/x-charts';
@@ -51,27 +52,14 @@ function Section({
     <Card sx={{ height: '100%' }}>
       <CardContent>
         <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: 2 }}>
-          <Typography variant="h6" component="h2">
+          <Text kind="title" component="h2">
             {title}
-          </Typography>
+          </Text>
           {action}
         </Stack>
         {children}
       </CardContent>
     </Card>
-  );
-}
-
-function Figure({ label, value, color }: { label: string; value: ReactNode; color?: string }) {
-  return (
-    <Box>
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="h6" component="p" sx={{ color }}>
-        {value}
-      </Typography>
-    </Box>
   );
 }
 
@@ -108,11 +96,7 @@ function RatesAsOf({ date, onOpen }: { date: Date; onOpen: (path: string) => voi
   const stale = daysBetween(date, new Date()) > STALE_RATE_DAYS;
   const when = UIUtils.formatDate(date);
   return (
-    <Typography
-      variant="body2"
-      color={stale ? 'warning.main' : 'text.secondary'}
-      sx={{ mt: -1.5, mb: 2 }}
-    >
+    <Text color={stale ? 'warning.main' : 'text.secondary'} sx={{ mt: -1.5, mb: 2 }}>
       Exchange rates as of {when}
       {stale && (
         <>
@@ -123,7 +107,7 @@ function RatesAsOf({ date, onOpen }: { date: Date; onOpen: (path: string) => voi
           </Link>
         </>
       )}
-    </Typography>
+    </Text>
   );
 }
 
@@ -203,31 +187,29 @@ export function DashboardPage({
       {/* Net worth: what is owned less the principal still owed, never future interest. */}
       <Card sx={{ mb: 3 }}>
         <CardContent>
-          <Typography variant="body2" color="text.secondary">
-            Net worth
-          </Typography>
-          <Typography variant="h3" component="p" fontWeight={700} sx={{ mb: 2 }}>
+          <Text kind="muted">Net worth</Text>
+          <Text kind="headline" component="p" fontWeight={700} sx={{ mb: 2 }}>
             {money(metrics.totalWealth)}
-          </Typography>
+          </Text>
           {ratesAsOf && <RatesAsOf date={ratesAsOf} onOpen={onOpen} />}
           {metrics.totalReceivedAmount > 0 && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: -1.5, mb: 2 }}>
+            <Text kind="muted" sx={{ mt: -1.5, mb: 2 }}>
               {short(metrics.selfBuiltWealth)} built by you · {short(metrics.totalReceivedAmount)}{' '}
               received as gifts or inheritance
-            </Typography>
+            </Text>
           )}
           <Grid container spacing={3}>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure label="Assets" value={short(metrics.totalAssetValue)} />
+              <LabelledFigure label="Assets" value={short(metrics.totalAssetValue)} />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure label="Loans outstanding" value={short(metrics.totalLoanAmount)} />
+              <LabelledFigure label="Loans outstanding" value={short(metrics.totalLoanAmount)} />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure label="Invested" value={short(metrics.totalInvestedAmount)} />
+              <LabelledFigure label="Invested" value={short(metrics.totalInvestedAmount)} />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Figure
+              <LabelledFigure
                 label="Returns"
                 color={gainColor(metrics.totalProfitLoss)}
                 value={`${short(metrics.totalProfitLoss)} (${formatReturn(metrics.profitLossPercentage)})`}
@@ -265,39 +247,36 @@ export function DashboardPage({
                     height={240}
                   />
                   {dashboard.excludedFromAllocation > 0 && (
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    <Text kind="muted" sx={{ mt: 1 }}>
                       Leaves out {money(dashboard.excludedFromAllocation)} of holdings kept out of
                       allocation.
-                    </Typography>
+                    </Text>
                   )}
                   {dashboard.drift ? (
                     <Stack spacing={1} sx={{ mt: 2 }}>
                       {dashboard.drift.rows.map(row => (
                         <Stack key={row.category} direction="row" justifyContent="space-between">
-                          <Typography variant="body2">{row.category}</Typography>
-                          <Typography
-                            variant="body2"
-                            color={row.action === 'hold' ? 'text.secondary' : 'warning.main'}
-                          >
+                          <Text>{row.category}</Text>
+                          <Text color={row.action === 'hold' ? 'text.secondary' : 'warning.main'}>
                             {formatShare(row.actualPercent)} of {formatShare(row.targetPercent)}{' '}
                             target
-                          </Typography>
+                          </Text>
                         </Stack>
                       ))}
                     </Stack>
                   ) : (
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                    <Text kind="muted" sx={{ mt: 2 }}>
                       <Link component="button" onClick={() => onOpen('/settings/allocation')}>
                         Set a target allocation
                       </Link>{' '}
                       to see how far each asset class is from it.
-                    </Typography>
+                    </Text>
                   )}
                 </>
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Text kind="muted">
                   Your allocation by asset class appears once you add assets.
-                </Typography>
+                </Text>
               )}
             </Section>
           </Grid>
@@ -308,13 +287,9 @@ export function DashboardPage({
                 <Stack spacing={1.5}>
                   {dashboard.upcoming.slice(0, 8).map((item, index) => (
                     <Stack key={index} direction="row" spacing={2} alignItems="center">
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-                      >
+                      <Text kind="muted" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
                         {UIUtils.formatDateShort(item.date)}
-                      </Typography>
+                      </Text>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Link
                           component="button"
@@ -326,25 +301,21 @@ export function DashboardPage({
                         >
                           {item.towards}
                         </Link>
-                        <Typography variant="caption" color="text.secondary" display="block">
+                        <Text kind="hint" display="block">
                           {item.kind === 'sip' ? 'SIP' : 'EMI'}
-                        </Typography>
+                        </Text>
                       </Box>
-                      <Typography variant="body2" fontWeight={600}>
+                      <Text fontWeight={600}>
                         {UIUtils.formatCurrency(item.amount, item.currency)}
-                      </Typography>
+                      </Text>
                     </Stack>
                   ))}
                   {dashboard.upcoming.length > 8 && (
-                    <Typography variant="body2" color="text.secondary">
-                      and {dashboard.upcoming.length - 8} more
-                    </Typography>
+                    <Text kind="muted">and {dashboard.upcoming.length - 8} more</Text>
                   )}
                 </Stack>
               ) : (
-                <Typography variant="body2" color="text.secondary">
-                  No SIP or EMI falls due in the next {UPCOMING_DAYS} days.
-                </Typography>
+                <Text kind="muted">No SIP or EMI falls due in the next {UPCOMING_DAYS} days.</Text>
               )}
             </Section>
           </Grid>
@@ -363,9 +334,7 @@ export function DashboardPage({
                   {dashboard.goals.slice(0, 4).map(goal => (
                     <Box key={goal.id}>
                       <Stack direction="row" justifyContent="space-between" alignItems="center">
-                        <Typography variant="body2" fontWeight={500}>
-                          {goal.name}
-                        </Typography>
+                        <Text fontWeight={500}>{goal.name}</Text>
                         <GoalStatusChip status={goal.status} />
                       </Stack>
                       <LinearProgress
@@ -378,9 +347,9 @@ export function DashboardPage({
                   ))}
                 </Stack>
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Text kind="muted">
                   No goals yet. Set one to see whether your assets will reach it.
-                </Typography>
+                </Text>
               )}
             </Section>
           </Grid>
@@ -396,23 +365,21 @@ export function DashboardPage({
             >
               {dashboard.spendingThisMonth ? (
                 <>
-                  <Typography variant="h5" component="p">
+                  <Text kind="figure" component="p">
                     {UIUtils.formatCurrency(
                       dashboard.spendingThisMonth.total,
                       dashboard.spendingThisMonth.currency
                     )}
-                  </Typography>
+                  </Text>
                   {dashboard.spendingThisMonth.unratedCurrencies.length > 0 && (
-                    <Typography variant="caption" color="warning.main">
+                    <Text kind="hint" color="warning.main">
                       Leaves out {dashboard.spendingThisMonth.unratedCurrencies.join(', ')}: no
                       exchange rate.
-                    </Typography>
+                    </Text>
                   )}
                 </>
               ) : (
-                <Typography variant="body2" color="text.secondary">
-                  Nothing recorded this month.
-                </Typography>
+                <Text kind="muted">Nothing recorded this month.</Text>
               )}
             </Section>
           </Grid>
@@ -453,9 +420,9 @@ export function DashboardPage({
                   </Box>
                 </Box>
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Text kind="muted">
                   Monthly buys and sells appear once you record transactions.
-                </Typography>
+                </Text>
               )}
             </Section>
           </Grid>
@@ -502,9 +469,9 @@ export function DashboardPage({
                   height={280}
                 />
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Text kind="muted">
                   Invested amount and value over time appear once you record transactions.
-                </Typography>
+                </Text>
               )}
             </Section>
           </Grid>
