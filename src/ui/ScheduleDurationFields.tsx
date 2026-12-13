@@ -97,7 +97,7 @@ export function ScheduleDurationFields({
           />
           {endDate && (
             <Typography variant="caption" color="text.secondary">
-              Ends on {UIUtils.formatDateShort(endDate)}
+              Ends on {UIUtils.formatDate(endDate)}
             </Typography>
           )}
         </>

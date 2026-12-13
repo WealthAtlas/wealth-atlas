@@ -357,3 +357,10 @@ describe('Loan.getNextPaymentDate for an EMI with no end date', () => {
     expect(loan.getNextPaymentDate()).toEqual(new Date('2026-04-05'));
   });
 });
+
+describe('Loan.hasInterestRate', () => {
+  it('is false until the schedule repays the loan, so no interest is claimed as zero', () => {
+    expect(new Loan({ ...BASE, payments: [], emis: [] }).hasInterestRate()).toBe(false);
+    expect(new Loan({ ...BASE, payments: [], emis: [emi()] }).hasInterestRate()).toBe(true);
+  });
+});

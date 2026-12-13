@@ -15,7 +15,7 @@ export function ExpenseCardView({ expense, onEdit, onDelete }: ExpenseCardViewPr
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
       <Text kind="muted" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-        {UIUtils.formatDateShort(expense.date)}
+        {UIUtils.formatDate(expense.date)}
       </Text>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Text fontWeight={500} noWrap>

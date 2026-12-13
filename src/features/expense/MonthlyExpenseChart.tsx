@@ -8,7 +8,6 @@ import {
   ChartsLegend,
   ChartsSurface,
   ChartsTooltip,
-  ChartsWrapper,
   ChartsXAxis,
   ChartsYAxis,
   LinePlot,
@@ -66,65 +65,65 @@ export function ExpenseChart({ monthlyExpenses, converter }: ExpenseChartProps) 
     value === null ? '' : UIUtils.formatCurrency(value, currency);
 
   return (
-    // Scrolls rather than squeezes on a narrow screen: twelve bars need ~64px each.
-    <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      <Box sx={{ minWidth: chartData.length * 64 }}>
-        <ChartDataProvider
-          dataset={chartData}
-          series={[
-            {
-              type: 'bar',
-              dataKey: ESSENTIAL_KEY,
-              label: 'Essential',
-              stack: 'total',
-              color: essentialColor,
-              valueFormatter: money,
-            },
-            {
-              type: 'bar',
-              dataKey: NON_ESSENTIAL_KEY,
-              label: 'Non-essential',
-              stack: 'total',
-              color: alpha(essentialColor, 0.45),
-              valueFormatter: money,
-            },
-            {
-              type: 'line',
-              dataKey: AVERAGE_KEY,
-              label: 'Monthly average',
-              color: averageColor,
-              valueFormatter: money,
-            },
-          ]}
-          xAxis={[
-            {
-              scaleType: 'band',
-              dataKey: 'month',
-              valueFormatter: formatMonthLabel,
-              categoryGapRatio: 0.3,
-            },
-          ]}
-          yAxis={[
-            {
-              width: 56,
-              valueFormatter: (value: number) => UIUtils.formatCompact(value, currency),
-            },
-          ]}
-          height={380}
-        >
-          {/* The legend is HTML since x-charts 8.11, so it sits outside the SVG surface. */}
-          <ChartsWrapper>
-            <ChartsLegend />
+    <Box sx={{ width: '100%' }}>
+      <ChartDataProvider
+        dataset={chartData}
+        series={[
+          {
+            type: 'bar',
+            dataKey: ESSENTIAL_KEY,
+            label: 'Essential',
+            stack: 'total',
+            color: essentialColor,
+            valueFormatter: money,
+          },
+          {
+            type: 'bar',
+            dataKey: NON_ESSENTIAL_KEY,
+            label: 'Non-essential',
+            stack: 'total',
+            color: alpha(essentialColor, 0.45),
+            valueFormatter: money,
+          },
+          {
+            type: 'line',
+            dataKey: AVERAGE_KEY,
+            label: 'Monthly average',
+            color: averageColor,
+            valueFormatter: money,
+          },
+        ]}
+        xAxis={[
+          {
+            scaleType: 'band',
+            dataKey: 'month',
+            valueFormatter: formatMonthLabel,
+            categoryGapRatio: 0.3,
+          },
+        ]}
+        yAxis={[
+          {
+            width: 56,
+            valueFormatter: (value: number) => UIUtils.formatCompact(value, currency),
+          },
+        ]}
+        height={340}
+      >
+        {/* The legend is HTML, outside the scrolling bars, so a narrow screen shows all of it. */}
+        <ChartsLegend />
+        {/* Scrolls rather than squeezes on a narrow screen: twelve bars need ~64px each. */}
+        <Box sx={{ overflowX: 'auto' }}>
+          <Box sx={{ minWidth: chartData.length * 64, height: 340 }}>
             <ChartsSurface>
               <BarPlot />
               <LinePlot />
               <ChartsXAxis />
               <ChartsYAxis />
             </ChartsSurface>
-            <ChartsTooltip trigger="axis" />
-          </ChartsWrapper>
-        </ChartDataProvider>
-      </Box>
+          </Box>
+        </Box>
+        <ChartsTooltip trigger="axis" />
+      </ChartDataProvider>
     </Box>
   );
 }

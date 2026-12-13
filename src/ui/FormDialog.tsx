@@ -8,7 +8,10 @@ import {
   DialogTitle,
   Stack,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
+import { savePrompt } from './savePrompt';
 import { ReactNode } from 'react';
 import { ValidationIssue } from '@/shared/ValidationIssue';
 
@@ -57,16 +60,20 @@ export function FormDialog({
   onSubmit,
   children,
 }: FormDialogProps) {
+  const theme = useTheme();
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
+
   return (
     <Dialog
       open={open}
       // Closing mid-save would hide whether it worked.
       onClose={() => !isSubmitting && onClose()}
       fullWidth
+      fullScreen={isPhone}
       maxWidth={maxWidth}
-      PaperProps={{ sx: { borderRadius: 2 } }}
+      PaperProps={{ sx: { borderRadius: isPhone ? 0 : 2 } }}
     >
-      <DialogTitle sx={{ pb: 1 }}>
+      <DialogTitle sx={{ pb: 1, pt: 'calc(16px + env(safe-area-inset-top))' }}>
         <Stack direction="row" alignItems="center" spacing={1}>
           {icon}
           <Typography variant="h6" component="span">
@@ -87,6 +94,7 @@ export function FormDialog({
         sx={{
           flexWrap: 'wrap',
           p: 2.5,
+          pb: 'calc(20px + env(safe-area-inset-bottom))',
           pt: actionsDivider ? 2.5 : 1.5,
           borderTop: actionsDivider ? 1 : 0,
           borderColor: 'divider',
@@ -99,7 +107,10 @@ export function FormDialog({
           // Its own line on a phone, where the buttons leave it no width.
           sx={{ flexGrow: 1, flexBasis: { xs: '100%', sm: 0 }, minWidth: 0 }}
         >
-          {!canSubmit && !isSubmitting && issues?.[0]?.message}
+          {!canSubmit &&
+            !isSubmitting &&
+            issues?.[0] &&
+            savePrompt(issues[0], submitLabel === 'Next' ? 'continue' : 'save')}
         </Typography>
         <Button onClick={onClose} disabled={isSubmitting} color="inherit" size="large">
           Cancel

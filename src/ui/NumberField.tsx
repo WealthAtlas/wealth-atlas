@@ -72,7 +72,6 @@ export function NumberField({
         },
         htmlInput: {
           inputMode: decimals > 0 ? 'decimal' : 'numeric',
-          style: { textAlign: 'right' },
         },
       }}
     />

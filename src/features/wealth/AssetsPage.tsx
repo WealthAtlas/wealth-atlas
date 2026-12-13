@@ -78,7 +78,8 @@ export function AssetsPage(props: AssetsPageProps) {
           {
             label: 'Gain',
             color: gainColor(metrics.totalProfitLoss),
-            value: `${UIUtils.formatCompact(metrics.totalProfitLoss, metrics.currency)} (${formatReturn(metrics.totalProfitLossPercentage)})`,
+            value: UIUtils.formatCompact(metrics.totalProfitLoss, metrics.currency),
+            sub: formatReturn(metrics.totalProfitLossPercentage),
           },
         ]}
       />

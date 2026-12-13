@@ -94,6 +94,11 @@ export class Loan implements ILoan {
     return this.getRateBasis().rate ?? 0;
   }
 
+  /** Whether a rate can be solved. Without one the interest is unknown, not zero. */
+  public hasInterestRate(): boolean {
+    return this.getRateBasis().rate !== undefined;
+  }
+
   /**
    * What the loan costs to repay: the scheduled total, but never less than the
    * principal. A loan whose EMIs are not entered yet, or only partly, still

@@ -1,3 +1,4 @@
+import { DeleteMenu } from '@/ui/DeleteMenu';
 import { Text } from '@/ui/Text';
 import { gainColor } from '@/ui/gainColor';
 import { formatRate, formatReturn, formatShare, formatUnits } from '@/shared/NumberFormat';
@@ -15,7 +16,7 @@ import { Investment, summariseTransactions } from './Investment';
 import { SIP } from './SIP';
 import { VALUE_MODEL_LABELS } from './ValueModel';
 import { formatFrequency } from '@/shared/Frequency';
-import { Delete, Edit, Schedule } from '@mui/icons-material';
+import { Edit, Schedule } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -131,17 +132,16 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       // Under a year old, the IRR is this same plain return, so it isn't shown as a yearly rate.
       label: returnSince ? `Gain since ${UIUtils.formatDate(returnSince)}` : 'Gain',
       color: gainColor(gain),
-      value:
-        gain === undefined
-          ? '—'
-          : `${UIUtils.formatValue(gain, figureCurrency)}${returnPercent === undefined ? '' : ` (${formatReturn(returnPercent)})`}`,
+      value: gain === undefined ? '—' : UIUtils.formatValue(gain, figureCurrency),
+      sub: returnPercent === undefined ? undefined : formatReturn(returnPercent),
     },
   ];
   if (!returnSince) {
     stats.push({
       label: 'IRR',
       color: gainColor(irr),
-      value: irr === undefined ? '—' : `${formatReturn(irr)} a year`,
+      value: irr === undefined ? '—' : formatReturn(irr),
+      sub: irr === undefined ? undefined : 'a year',
     });
     // How the holding did in its own market, before currency movement.
     if (foreign) {
@@ -149,7 +149,8 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       stats.push({
         label: `IRR in ${currency}`,
         color: gainColor(own),
-        value: own === undefined ? '—' : `${formatReturn(own)} a year`,
+        value: own === undefined ? '—' : formatReturn(own),
+        sub: own === undefined ? undefined : 'a year',
       });
     }
   }
@@ -214,9 +215,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
           <Button variant="outlined" startIcon={<Edit />} onClick={props.onEdit}>
             Edit
           </Button>
-          <Button variant="outlined" color="error" startIcon={<Delete />} onClick={props.onDelete}>
-            Delete
-          </Button>
+          <DeleteMenu onDelete={props.onDelete} />
         </>
       }
       primaryAction={

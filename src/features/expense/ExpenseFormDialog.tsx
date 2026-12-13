@@ -1,7 +1,5 @@
-import { Text } from '@/ui/Text';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { UIUtils } from '@/ui/UIUtils';
 import { validateExpense } from './Expense';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { ExpenseCategory } from './ExpenseCategory';
@@ -11,8 +9,7 @@ import {
   AttachMoney as MoneyIcon,
   Notes as NotesIcon,
 } from '@mui/icons-material';
-import { Box, Chip, Divider, InputAdornment, Stack, Switch } from '@mui/material';
-import { ChangeEvent } from 'react';
+import { Box, Divider, FormControlLabel, InputAdornment, Stack, Switch } from '@mui/material';
 import { IExpense } from './Expense';
 import { DateField } from '@/ui/DateField';
 import { TextInput } from '@/ui/TextInput';
@@ -43,17 +40,6 @@ export function ExpenseFormDialog({
 }: ExpenseFormDialogProps) {
   const issues = validateExpense(formData);
 
-  const handleSwitchChange = (field: keyof IExpense) => (event: ChangeEvent<HTMLInputElement>) => {
-    onFormDataChange({
-      ...formData,
-      [field]: event.target.checked,
-    });
-  };
-
-  const getEssentialColor = (isEssential: boolean) => (isEssential ? 'success' : 'default');
-
-  const getEssentialText = (isEssential: boolean) => (isEssential ? 'Essential' : 'Non-Essential');
-
   return (
     <FormDialog
       open={open}
@@ -79,12 +65,6 @@ export function ExpenseFormDialog({
             placeholder="0.00"
             autoFocus
           />
-          {formData.amount > 0 && (
-            <Text kind="hint" sx={{ ml: 1, mt: 0.5, display: 'block' }}>
-              Formatted:{' '}
-              {UIUtils.formatCurrency(formData.amount, formData.currency || Currency.USD)}
-            </Text>
-          )}
         </Box>
 
         {/* Currency and Date Row */}
@@ -132,41 +112,18 @@ export function ExpenseFormDialog({
         />
 
         {/* Essential Toggle */}
-        <Box
-          sx={{
-            p: 2,
-            bgcolor: 'action.hover',
-            borderRadius: 1,
-            border: '1px solid',
-            borderColor: 'divider',
-          }}
-        >
-          <Stack direction="row" alignItems="center" justifyContent="space-between">
-            <Box>
-              <Text kind="subtitle" gutterBottom>
-                Expense Priority
-              </Text>
-              <Text kind="muted">
-                {formData.isEssential
-                  ? 'This is a necessary expense (rent, utilities, groceries)'
-                  : 'This is a discretionary expense (entertainment, dining out)'}
-              </Text>
-            </Box>
-            <Stack alignItems="center" spacing={1}>
-              <Switch
-                checked={formData.isEssential}
-                onChange={handleSwitchChange('isEssential')}
-                color="success"
-              />
-              <Chip
-                label={getEssentialText(formData.isEssential)}
-                color={getEssentialColor(formData.isEssential)}
-                size="small"
-                variant="outlined"
-              />
-            </Stack>
-          </Stack>
-        </Box>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={formData.isEssential}
+              onChange={event =>
+                onFormDataChange({ ...formData, isEssential: event.target.checked })
+              }
+              color="success"
+            />
+          }
+          label="Essential expense"
+        />
 
         {/* Description */}
         <TextInput

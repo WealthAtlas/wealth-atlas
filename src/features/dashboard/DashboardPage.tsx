@@ -212,8 +212,11 @@ export function DashboardPage({
               <LabelledFigure
                 label="Returns"
                 color={gainColor(metrics.totalProfitLoss)}
-                value={`${short(metrics.totalProfitLoss)} (${formatReturn(metrics.profitLossPercentage)})`}
+                value={short(metrics.totalProfitLoss)}
               />
+              <Text kind="hint" color={gainColor(metrics.totalProfitLoss)} display="block">
+                {formatReturn(metrics.profitLossPercentage)} overall
+              </Text>
               <ReturnText variant="caption" value={metrics.portfolioIRR} suffix=" a year (XIRR)" />
             </Grid>
           </Grid>
@@ -288,7 +291,7 @@ export function DashboardPage({
                   {dashboard.upcoming.slice(0, 8).map((item, index) => (
                     <Stack key={index} direction="row" spacing={2} alignItems="center">
                       <Text kind="muted" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-                        {UIUtils.formatDateShort(item.date)}
+                        {UIUtils.formatDate(item.date)}
                       </Text>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Link

@@ -1,3 +1,4 @@
+import { DeleteMenu } from '@/ui/DeleteMenu';
 import { Text } from '@/ui/Text';
 import { formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
@@ -12,7 +13,7 @@ import { EMI } from './EMI';
 import { Loan } from './Loan';
 import { Payment } from './Payment';
 import { utcToday } from '@/shared/DateUtils';
-import { Delete, Edit, EventRepeat } from '@mui/icons-material';
+import { Edit, EventRepeat } from '@mui/icons-material';
 import {
   Box,
   Button,
@@ -101,9 +102,7 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
           <Button variant="outlined" startIcon={<Edit />} onClick={props.onEdit}>
             Edit
           </Button>
-          <Button variant="outlined" color="error" startIcon={<Delete />} onClick={props.onDelete}>
-            Delete
-          </Button>
+          <DeleteMenu onDelete={props.onDelete} />
         </>
       }
       primaryAction={
@@ -123,7 +122,7 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
           {
             label: 'Total interest',
             color: 'warning.main',
-            value: money(loan.getInterestAmount()),
+            value: loan.hasInterestRate() ? money(loan.getInterestAmount()) : '—',
           },
         ]}
       />

@@ -40,7 +40,7 @@ export function GoalReviewStepView({
                 {draft.name}
               </Text>
               <Text kind="muted">
-                Target Date: {draft.maturityDate && UIUtils.formatDateShort(draft.maturityDate)}
+                Target Date: {draft.maturityDate && UIUtils.formatDate(draft.maturityDate)}
               </Text>
               <Text kind="muted">Years to Goal: {formatYears(metrics.yearsToGoal)}</Text>
             </CardContent>

@@ -77,6 +77,8 @@ function buildTheme(mode: PaletteMode): Theme {
         styleOverrides: { root: { borderRadius: 12 } },
       },
       MuiButton: { defaultProps: { disableElevation: true } },
+      // MUI's 80px minimum makes five items wider than a 390px phone.
+      MuiBottomNavigationAction: { styleOverrides: { root: { minWidth: 0 } } },
       MuiFab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
       MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600 } } },
       MuiDialog: { styleOverrides: { paper: { borderRadius: 14 } } },

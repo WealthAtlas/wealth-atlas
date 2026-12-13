@@ -124,8 +124,8 @@ export function SIPFormDialog({
             </Text>
             {sip.startDate && (
               <Text kind="muted">
-                Starting from {UIUtils.formatDateShort(sip.startDate)}
-                {sip.endDate && ` until ${UIUtils.formatDateShort(sip.endDate)}`}
+                Starting from {UIUtils.formatDate(sip.startDate)}
+                {sip.endDate && ` until ${UIUtils.formatDate(sip.endDate)}`}
               </Text>
             )}
           </Box>

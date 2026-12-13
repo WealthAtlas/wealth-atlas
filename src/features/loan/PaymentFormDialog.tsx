@@ -1,7 +1,5 @@
-import { Text } from '@/ui/Text';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
-import { UIUtils } from '@/ui/UIUtils';
 import { validatePayment } from './Payment';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { AccountBalance as InvestmentIcon } from '@mui/icons-material';
@@ -67,11 +65,6 @@ export function PaymentFormDialog({
               onValueChange={amount => onPaymentChange({ ...payment, amount })}
               helperText="Total amount invested (including fees)"
             />
-            {payment.amount > 0 && (
-              <Text kind="hint" sx={{ ml: 1, mt: 0.5, display: 'block' }}>
-                Formatted: {UIUtils.formatCurrency(payment.amount, loan.currency)}
-              </Text>
-            )}
           </Box>
         </Stack>
       </Stack>

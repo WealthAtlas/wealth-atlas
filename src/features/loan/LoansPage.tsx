@@ -43,10 +43,12 @@ export function LoansPage({ isLoading, loans, portfolioMetrics, onOpen, onAdd }:
           {
             label: 'Total interest',
             color: 'warning.main',
-            value: UIUtils.formatCompact(
-              portfolioMetrics.totalInterestAmount,
-              portfolioMetrics.currency
-            ),
+            value: loans.some(loan => loan.hasInterestRate())
+              ? UIUtils.formatCompact(
+                  portfolioMetrics.totalInterestAmount,
+                  portfolioMetrics.currency
+                )
+              : '—',
           },
           { label: 'Loans', value: portfolioMetrics.totalLoans },
         ]}

@@ -56,10 +56,6 @@ export class UIUtils {
   }
 
   /** A calendar date in the browser's own short format, still read as UTC. */
-  public static formatDateShort(date: Date): string {
-    return date.toLocaleDateString(undefined, { timeZone: 'UTC' });
-  }
-
   public static formatDateForInput(date: Date | undefined): string {
     if (!date) return '';
     return date.toISOString().split('T')[0];

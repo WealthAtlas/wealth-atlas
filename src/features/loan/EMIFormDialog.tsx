@@ -128,8 +128,8 @@ export function EMIFormDialog({
             </Text>
             {emi.startDate && (
               <Text kind="muted">
-                Starting from {UIUtils.formatDateShort(emi.startDate)}
-                {emi.endDate && ` until ${UIUtils.formatDateShort(emi.endDate)}`}
+                Starting from {UIUtils.formatDate(emi.startDate)}
+                {emi.endDate && ` until ${UIUtils.formatDate(emi.endDate)}`}
               </Text>
             )}
           </Box>

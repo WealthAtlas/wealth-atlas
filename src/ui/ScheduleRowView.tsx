@@ -84,17 +84,17 @@ export function ScheduleRowView({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <CalendarToday fontSize="small" sx={{ color: 'text.secondary' }} />
             <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-              {UIUtils.formatDateShort(schedule.startDate)}
+              {UIUtils.formatDate(schedule.startDate)}
             </Typography>
           </Box>
           {schedule.endDate && (
             <Typography variant="caption" color="text.secondary">
-              Until {UIUtils.formatDateShort(schedule.endDate)}
+              Until {UIUtils.formatDate(schedule.endDate)}
             </Typography>
           )}
           {isActive && (
             <Typography variant="caption" color="primary" sx={{ fontWeight: 'medium' }}>
-              Next: {UIUtils.formatDateShort(schedule.getNextOccurrenceDate())}
+              Next: {UIUtils.formatDate(schedule.getNextOccurrenceDate())}
             </Typography>
           )}
         </Stack>
@@ -121,7 +121,7 @@ export function ScheduleRowView({
                 Last generated:
               </Typography>
               <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                {UIUtils.formatDateShort(schedule.lastGeneratedDate)}
+                {UIUtils.formatDate(schedule.lastGeneratedDate)}
               </Typography>
             </>
           ) : (
