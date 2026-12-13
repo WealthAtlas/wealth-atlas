@@ -10,9 +10,9 @@ import {
   Paper,
   Skeleton,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
+import { TextInput } from '@/ui/TextInput';
 import { PageShell } from '@/ui/PageShell';
 import { PlanVersion } from './PlanVersion';
 
@@ -59,7 +59,7 @@ export function PlanPage({
           <Skeleton variant="rounded" height={240} />
         ) : (
           <Stack spacing={2}>
-            <TextField
+            <TextInput
               fullWidth
               multiline
               minRows={10}
@@ -70,7 +70,7 @@ export function PlanPage({
               slotProps={{ htmlInput: { sx: { fontFamily: 'monospace' } } }}
             />
             {isDirty && (
-              <TextField
+              <TextInput
                 fullWidth
                 label="What changed, and why?"
                 value={note}
