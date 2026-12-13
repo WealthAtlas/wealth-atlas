@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumberText, parseNumberText, syncNumberText } from './AmountText';
+import { formatNumberText, inputLocale, parseNumberText, syncNumberText } from './AmountText';
 
 describe('parseNumberText', () => {
   it('reads digits within the decimal limit', () => {
@@ -58,5 +58,13 @@ describe('syncNumberText', () => {
   it('follows a value changed from outside', () => {
     expect(syncNumberText('1.5', 2, 2)).toBe('2');
     expect(syncNumberText('', 7.5, 2)).toBe('7.5');
+  });
+});
+
+describe('inputLocale', () => {
+  it('groups rupees in lakhs and everything else in thousands', () => {
+    expect(inputLocale('INR')).toBe('en-IN');
+    expect(inputLocale('GBP')).toBe('en-US');
+    expect(inputLocale(undefined)).toBe('en-US');
   });
 });

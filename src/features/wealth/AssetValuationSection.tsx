@@ -1,6 +1,7 @@
 import { Text } from '@/ui/Text';
 import { getCurrencySymbol } from '@/shared/Currency';
 import { NumberField } from '@/ui/NumberField';
+import { inputLocale } from '@/ui/AmountText';
 import { TrendingUp } from '@mui/icons-material';
 import { alpha, Box, Card, CardContent, Theme, useMediaQuery, useTheme } from '@mui/material';
 import { AmountField } from '@/ui/AmountField';
@@ -143,6 +144,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               label="Surrender value today (Optional)"
               decimals={2}
               prefix={getCurrencySymbol(asset.currency)}
+              locale={inputLocale(asset.currency)}
               value={asset.manualValue}
               onValueChange={manualValue =>
                 onAssetChange({ ...asset, manualValue, manualValueUpdatedAt: new Date() })
@@ -169,6 +171,7 @@ export function AssetValuationSection({ asset, onAssetChange }: AssetSectionProp
               label="Current value of the whole holding (Optional)"
               decimals={2}
               prefix={getCurrencySymbol(asset.currency)}
+              locale={inputLocale(asset.currency)}
               value={asset.manualValue}
               // 0 is a real value (written off); only an empty box is "none".
               onValueChange={manualValue =>

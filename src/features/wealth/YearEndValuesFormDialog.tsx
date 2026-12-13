@@ -1,5 +1,6 @@
 import { Text } from '@/ui/Text';
 import { NumberField } from '@/ui/NumberField';
+import { inputLocale } from '@/ui/AmountText';
 import { CalendarMonth } from '@mui/icons-material';
 import { Stack } from '@mui/material';
 import { FormDialog } from '@/ui/FormDialog';
@@ -41,7 +42,7 @@ export function YearEndValuesFormDialog(props: YearEndValuesFormDialogProps) {
             key={year}
             label={`31 Dec ${year}`}
             decimals={2}
-            locale={props.currency === Currency.INR ? 'en-IN' : 'en-US'}
+            locale={inputLocale(props.currency)}
             prefix={getCurrencySymbol(props.currency)}
             value={props.values[String(year)] ? Number(props.values[String(year)]) : undefined}
             // Blank stays blank: it removes the year, where 0 is a value.

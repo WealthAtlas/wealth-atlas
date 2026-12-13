@@ -1,6 +1,7 @@
 import { Typography } from '@mui/material';
 import { Currency, getCurrencySymbol } from '@/shared/Currency';
 import { NumberField, NumberFieldProps } from './NumberField';
+import { inputLocale } from './AmountText';
 
 export type AmountFieldProps = Omit<
   NumberFieldProps,
@@ -18,7 +19,7 @@ export function AmountField({ value, currency, onValueChange, ...props }: Amount
       required
       {...props}
       decimals={2}
-      locale={currency === Currency.INR ? 'en-IN' : 'en-US'}
+      locale={inputLocale(currency)}
       value={value > 0 ? value : undefined}
       onValueChange={next => onValueChange(next ?? 0)}
       prefix={

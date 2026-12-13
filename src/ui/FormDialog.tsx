@@ -85,6 +85,7 @@ export function FormDialog({
 
       <DialogActions
         sx={{
+          flexWrap: 'wrap',
           p: 2.5,
           pt: actionsDivider ? 2.5 : 1.5,
           borderTop: actionsDivider ? 1 : 0,
@@ -95,7 +96,8 @@ export function FormDialog({
           variant="caption"
           color="text.secondary"
           aria-live="polite"
-          sx={{ flex: 1, minWidth: 0 }}
+          // Its own line on a phone, where the buttons leave it no width.
+          sx={{ flexGrow: 1, flexBasis: { xs: '100%', sm: 0 }, minWidth: 0 }}
         >
           {!canSubmit && !isSubmitting && issues?.[0]?.message}
         </Typography>

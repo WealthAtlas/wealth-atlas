@@ -73,6 +73,7 @@ export function EMIFormDialog({
         <DateField
           label="Start Date"
           value={emi.startDate}
+          errorText={issueFor(issues, 'startDate')}
           onValueChange={startDate => startDate && onEMIChange({ ...emi, startDate })}
           required
           fullWidth
@@ -85,6 +86,7 @@ export function EMIFormDialog({
           endDate={emi.endDate}
           frequency={emi.frequency}
           occurrenceNoun="EMI payments"
+          errorText={issueFor(issues, 'endDate')}
           onEndDateChange={endDate => onEMIChange({ ...emi, endDate })}
         />
 
@@ -93,6 +95,7 @@ export function EMIFormDialog({
           <SelectField
             label="Payment Frequency"
             value={emi.frequency}
+            errorText={issueFor(issues, 'frequency')}
             onValueChange={frequency => onEMIChange({ ...emi, frequency })}
             emptyLabel="Select Frequency"
             options={Object.values(Frequency).map(freq => ({

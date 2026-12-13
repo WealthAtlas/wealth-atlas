@@ -106,7 +106,7 @@ export function TargetAllocationSettingsView({
                         value === undefined ? '' : String(value)
                       )
                     }
-                    sx={{ width: 90 }}
+                    sx={{ width: 110 }}
                   />
                 </TableCell>
                 <TableCell align="right">
@@ -121,7 +121,7 @@ export function TargetAllocationSettingsView({
                         value === undefined ? '' : String(value)
                       )
                     }
-                    sx={{ width: 90 }}
+                    sx={{ width: 110 }}
                     disabled={row.targetPercent.trim() === ''}
                   />
                 </TableCell>

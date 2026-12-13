@@ -1,3 +1,8 @@
+/** The grouping a money input uses: lakhs for rupees. Both point with ".", as parsing expects. */
+export function inputLocale(currency: string | undefined): 'en-US' | 'en-IN' {
+  return currency === 'INR' ? 'en-IN' : 'en-US';
+}
+
 export type ParsedNumberText = { ok: true; value: number | undefined } | { ok: false };
 
 /**
