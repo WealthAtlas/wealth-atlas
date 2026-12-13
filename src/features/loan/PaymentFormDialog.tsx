@@ -1,10 +1,11 @@
+import { Text } from '@/ui/Text';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
 import { validatePayment } from './Payment';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { AccountBalance as InvestmentIcon } from '@mui/icons-material';
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { ILoan } from './Loan';
 import { IPayment } from './Payment';
 import { DateField } from '@/ui/DateField';
@@ -67,13 +68,9 @@ export function PaymentFormDialog({
               helperText="Total amount invested (including fees)"
             />
             {payment.amount > 0 && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ ml: 1, mt: 0.5, display: 'block' }}
-              >
+              <Text kind="hint" sx={{ ml: 1, mt: 0.5, display: 'block' }}>
                 Formatted: {UIUtils.formatCurrency(payment.amount, loan.currency)}
-              </Typography>
+              </Text>
             )}
           </Box>
         </Stack>

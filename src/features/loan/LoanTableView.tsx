@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { formatRate } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
 import { Loan } from './Loan';
@@ -15,7 +16,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -34,12 +34,12 @@ export function NextPayment({ loan }: { loan: Loan }) {
   const days = daysBetween(utcToday(), next);
   return (
     <>
-      <Typography variant="body2" component="span" display="block">
+      <Text component="span" display="block">
         {UIUtils.formatDate(next)}
-      </Typography>
-      <Typography variant="caption" color={days <= 7 ? 'warning.main' : 'text.secondary'}>
+      </Text>
+      <Text kind="hint" color={days <= 7 ? 'warning.main' : 'text.secondary'}>
         {days === 0 ? 'Due today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
-      </Typography>
+      </Text>
     </>
   );
 }
@@ -70,18 +70,16 @@ export function LoanTableView({ loans, onOpen }: LoanTableViewProps) {
           >
             <Stack direction="row" justifyContent="space-between" spacing={2}>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body2" fontWeight={600} noWrap>
+                <Text fontWeight={600} noWrap>
                   {loan.name}
-                </Typography>
+                </Text>
                 <LoanStatusChip loan={loan} />
               </Box>
               <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                <Typography variant="body2" fontWeight={600}>
+                <Text fontWeight={600}>
                   {UIUtils.formatCurrency(loan.getOutstandingPrincipal(), loan.currency)}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  outstanding
-                </Typography>
+                </Text>
+                <Text kind="hint">outstanding</Text>
               </Box>
             </Stack>
           </CardActionArea>
@@ -128,15 +126,15 @@ export function LoanTableView({ loans, onOpen }: LoanTableViewProps) {
                   >
                     {loan.name}
                   </Link>
-                  <Typography variant="caption" color="text.secondary" display="block">
+                  <Text kind="hint" display="block">
                     {UIUtils.formatCurrency(loan.principalAmount, loan.currency)} borrowed{' '}
                     {UIUtils.formatDate(loan.startDate)}
-                  </Typography>
+                  </Text>
                 </TableCell>
                 <TableCell align="right">
-                  <Typography variant="body2" fontWeight={600}>
+                  <Text fontWeight={600}>
                     {UIUtils.formatCurrency(loan.getOutstandingPrincipal(), loan.currency)}
-                  </Typography>
+                  </Text>
                 </TableCell>
                 <TableCell align="right">
                   {UIUtils.formatCurrency(loan.getPaidAmount(), loan.currency)}

@@ -1,5 +1,6 @@
+import { Text } from '@/ui/Text';
 import { RowActions } from '@/ui/RowActions';
-import { Chip, TableCell, TableRow, Typography } from '@mui/material';
+import { Chip, TableCell, TableRow } from '@mui/material';
 import { Payment } from './Payment';
 import { Currency } from '@/shared/Currency';
 import { UIUtils } from '@/ui/UIUtils';
@@ -17,7 +18,7 @@ export function PaymentView({ payment, currency, onEdit, onDelete }: PaymentView
     <TableRow hover>
       <TableCell>{UIUtils.formatDate(payment.date)}</TableCell>
       <TableCell>
-        <Typography variant="body2">{payment.description || '—'}</Typography>
+        <Text>{payment.description || '—'}</Text>
       </TableCell>
       <TableCell>
         <Chip
@@ -28,9 +29,7 @@ export function PaymentView({ payment, currency, onEdit, onDelete }: PaymentView
         />
       </TableCell>
       <TableCell align="right">
-        <Typography variant="body2" fontWeight={600}>
-          {UIUtils.formatCurrency(payment.amount, currency)}
-        </Typography>
+        <Text fontWeight={600}>{UIUtils.formatCurrency(payment.amount, currency)}</Text>
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
         <RowActions subject="payment" onEdit={onEdit} onDelete={onDelete} />

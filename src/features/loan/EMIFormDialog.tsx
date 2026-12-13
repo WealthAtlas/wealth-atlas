@@ -1,10 +1,11 @@
+import { Text } from '@/ui/Text';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
 import { validateEMI } from './EMI';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { Schedule } from '@mui/icons-material';
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Alert, Box, Stack } from '@mui/material';
 import { IEMI } from './EMI';
 import { ILoan } from './Loan';
 import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
@@ -115,18 +116,18 @@ export function EMIFormDialog({
         {/* Amount Display Helper */}
         {emi.amount > 0 && (
           <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1 }}>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
+            <Text kind="muted" gutterBottom>
               EMI Schedule Summary:
-            </Typography>
-            <Typography variant="body1" fontWeight="medium">
+            </Text>
+            <Text fontWeight="medium">
               {UIUtils.formatCurrency(emi.amount, loan.currency)}{' '}
               {formatFrequencyPeriod(emi.frequency)}
-            </Typography>
+            </Text>
             {emi.startDate && (
-              <Typography variant="body2" color="text.secondary">
+              <Text kind="muted">
                 Starting from {UIUtils.formatDateShort(emi.startDate)}
                 {emi.endDate && ` until ${UIUtils.formatDateShort(emi.endDate)}`}
-              </Typography>
+              </Text>
             )}
           </Box>
         )}

@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
@@ -25,7 +26,6 @@ import {
   TableCell,
   TableRow,
   Tabs,
-  Typography,
 } from '@mui/material';
 
 export type LoanDetailTab = 'payments' | 'emis' | 'schedule';
@@ -91,9 +91,9 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
         <Stack direction="row" spacing={1} sx={{ mt: 1 }} alignItems="center">
           <LoanStatusChip loan={loan} />
           <Chip size="small" variant="outlined" label={currency} />
-          <Typography variant="body2" color="text.secondary">
+          <Text kind="muted">
             {money(loan.principalAmount)} borrowed on {UIUtils.formatDate(loan.startDate)}
-          </Typography>
+          </Text>
         </Stack>
       }
       actions={
@@ -131,9 +131,9 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
       <Card sx={{ mb: 3 }}>
         <CardContent sx={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <Box sx={{ flex: '1 1 320px' }}>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
+            <Text kind="muted" gutterBottom>
               {formatShare(repaidShare)} of the principal repaid
-            </Typography>
+            </Text>
             <LinearProgress
               variant="determinate"
               value={repaidShare}
@@ -142,15 +142,13 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
               sx={{ height: 8, borderRadius: 4 }}
             />
             {loan.description && (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 2, maxWidth: '75ch' }}>
+              <Text kind="muted" sx={{ mt: 2, maxWidth: '75ch' }}>
                 {loan.description}
-              </Typography>
+              </Text>
             )}
           </Box>
           <Box>
-            <Typography variant="body2" color="text.secondary">
-              Next payment
-            </Typography>
+            <Text kind="muted">Next payment</Text>
             <NextPayment loan={loan} />
           </Box>
         </CardContent>
@@ -240,11 +238,11 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
               </EmptyState>
             ) : (
               <>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: '75ch' }}>
+                <Text kind="muted" sx={{ mb: 2, maxWidth: '75ch' }}>
                   Each EMI split at the rate that makes the schedule repay the loan exactly. Extra
                   payments are not included, so after a prepayment the real balance runs below this
                   one.
-                </Typography>
+                </Text>
                 <RecordTable
                   columns={[
                     { label: 'Due' },
