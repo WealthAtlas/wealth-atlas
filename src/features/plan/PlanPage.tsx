@@ -1,3 +1,4 @@
+import { Text } from '@/ui/Text';
 import { UIUtils } from '@/ui/UIUtils';
 import { ExpandMore } from '@mui/icons-material';
 import {
@@ -10,7 +11,6 @@ import {
   Paper,
   Skeleton,
   Stack,
-  Typography,
 } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 import { PageShell } from '@/ui/PageShell';
@@ -88,35 +88,27 @@ export function PlanPage({
         )}
       </Paper>
 
-      <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+      <Text kind="title" component="h2" sx={{ mb: 2 }}>
         History
-      </Typography>
+      </Text>
       {!loading && history.length === 0 && (
-        <Typography variant="body2" color="text.secondary">
-          No versions yet. The first save starts the history.
-        </Typography>
+        <Text kind="muted">No versions yet. The first save starts the history.</Text>
       )}
       {history.map((version, index) => (
         <Accordion key={version.id} variant="outlined" disableGutters>
           <AccordionSummary expandIcon={<ExpandMore />}>
             <Stack spacing={0.5} sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={1} alignItems="center">
-                <Typography variant="body2" color="text.secondary">
-                  {savedAt(version)}
-                </Typography>
+                <Text kind="muted">{savedAt(version)}</Text>
                 {index === 0 && <Chip size="small" color="primary" label="Current" />}
               </Stack>
-              <Typography variant="body2">{version.note}</Typography>
+              <Text>{version.note}</Text>
             </Stack>
           </AccordionSummary>
           <AccordionDetails>
-            <Typography
-              variant="body2"
-              component="pre"
-              sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', m: 0 }}
-            >
+            <Text component="pre" sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', m: 0 }}>
               {version.text}
-            </Typography>
+            </Text>
           </AccordionDetails>
         </Accordion>
       ))}
