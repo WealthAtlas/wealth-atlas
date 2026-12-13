@@ -78,6 +78,7 @@ export function InvestmentFormDialog({
       icon={<InvestmentIcon color="primary" />}
       tag={asset.name}
       canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel={`${isSell ? 'Sell' : isReceived ? 'Record received' : 'Buy'} ${asset.name}`}
       // Uncoloured, so it takes the button text colour and not its background.
       submitIcon={<TypeIcon />}

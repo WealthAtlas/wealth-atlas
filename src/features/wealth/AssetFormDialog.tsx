@@ -36,7 +36,7 @@ export function AssetFormDialog({
   onAssetChange,
   script,
 }: AssetFormDialogProps) {
-  const isFormValid = isValid(validateAsset(asset));
+  const issues = validateAsset(asset);
 
   return (
     <FormDialog
@@ -44,7 +44,8 @@ export function AssetFormDialog({
       open={open}
       title={title}
       subtitle="Configure your asset with valuation model and pricing details"
-      canSubmit={isFormValid}
+      canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel="Save Asset"
       isSubmitting={isSubmitting}
       onClose={onClose}

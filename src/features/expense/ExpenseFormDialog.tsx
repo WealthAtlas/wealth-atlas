@@ -60,6 +60,7 @@ export function ExpenseFormDialog({
       icon={<MoneyIcon color="primary" />}
       maxWidth="sm"
       canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel="Save Expense"
       isSubmitting={isSubmitting}
       onClose={onClose}

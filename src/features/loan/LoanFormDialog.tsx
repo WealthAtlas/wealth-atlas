@@ -39,6 +39,7 @@ export function LoanFormDialog({
       open={open}
       title={title}
       canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel="Save"
       submitIcon={<Save />}
       isSubmitting={isSubmitting}

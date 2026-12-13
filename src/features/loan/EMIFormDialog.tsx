@@ -43,6 +43,7 @@ export function EMIFormDialog({
       icon={<Schedule color="primary" />}
       tag={loan.name}
       canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel="Create EMI Schedule"
       submittingLabel="Creating..."
       isSubmitting={isSubmitting}
@@ -128,13 +129,6 @@ export function EMIFormDialog({
               </Typography>
             )}
           </Box>
-        )}
-
-        {/* Validation Alert */}
-        {!isValid(issues) && (emi.name || emi.amount > 0 || emi.frequency) && (
-          <Alert severity="warning" variant="outlined">
-            Please fill in all required fields: EMI name, start date, frequency, and amount.
-          </Alert>
         )}
       </Stack>
     </FormDialog>

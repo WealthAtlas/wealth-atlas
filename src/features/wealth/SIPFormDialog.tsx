@@ -43,6 +43,7 @@ export function SIPFormDialog({
       icon={<TrendingUp color="primary" />}
       tag={asset.name}
       canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel="Save"
       actionsDivider
       isSubmitting={isSubmitting}

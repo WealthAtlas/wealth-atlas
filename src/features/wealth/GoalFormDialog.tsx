@@ -9,20 +9,11 @@ import { Goal, IGoal } from './Goal';
 import { computeGoalProgress, projectedAssetValue } from './GoalService';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
-import {
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Step,
-  StepLabel,
-  Stepper,
-  Typography,
-} from '@mui/material';
-import React, { useEffect, useMemo, useState } from 'react';
+import { Step, StepLabel, Stepper } from '@mui/material';
+import { FormDialog } from '@/ui/FormDialog';
+import { isValid, ValidationIssue } from '@/shared/ValidationIssue';
+import { validateGoal } from './EntityValidators';
+import { useEffect, useMemo, useState } from 'react';
 
 export interface GoalFormDialogProps {
   goal?: Goal;
@@ -152,8 +143,7 @@ export function GoalFormDialog({
     setActiveStep(prev => prev - 1);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = () => {
     if (!maturityDate) return;
 
     const goalData: IGoal = {
@@ -169,98 +159,71 @@ export function GoalFormDialog({
     onSave(goalData, assetAllocations);
   };
 
-  const isStepValid = (step: number): boolean => {
-    switch (step) {
-      case 0:
-        return !!(name.trim() && targetAmount > 0 && maturityDate && inflationRate >= 0);
-      case 1:
-        return assetAllocations.length > 0 && assetAllocations.every(a => a.assetId > 0);
-      case 2:
-        return true;
-      default:
-        return false;
-    }
-  };
+  const basicsIssues = validateGoal({
+    id: goal?.id,
+    name,
+    targetAmount,
+    // The validator is what rejects a missing date.
+    maturityDate: maturityDate!,
+    inflationRate: inflationRate / 100,
+    currency,
+    createdAt: goal?.createdAt ?? new Date(),
+  });
+  const allocationIssues: ValidationIssue[] =
+    assetAllocations.length > 0 && assetAllocations.every(a => a.assetId > 0)
+      ? []
+      : [{ field: 'allocations', message: 'Choose an asset for each allocation' }];
+  const stepIssues = [basicsIssues, allocationIssues, []][activeStep] ?? [];
+  const isLastStep = activeStep === steps.length - 1;
 
   return (
-    <Dialog open={open} onClose={() => !isSubmitting && onClose()} maxWidth="md" fullWidth>
-      <DialogTitle>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="h5">{goal ? 'Edit Goal' : 'Create New Goal'}</Typography>
-          {goal && <Chip label="Editing" size="small" color="primary" variant="outlined" />}
-        </Box>
-      </DialogTitle>
+    <FormDialog
+      open={open}
+      title={goal ? 'Edit Goal' : 'Create New Goal'}
+      {...(goal && { tag: 'Editing' })}
+      canSubmit={isValid(stepIssues)}
+      issues={stepIssues}
+      {...(activeStep > 0 && { onBack: handleBack })}
+      submitLabel={isLastStep ? 'Save Goal' : 'Next'}
+      isSubmitting={isSubmitting}
+      onClose={onClose}
+      onSubmit={isLastStep ? handleSubmit : handleNext}
+    >
+      <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
+        {steps.map(label => (
+          <Step key={label}>
+            <StepLabel>{label}</StepLabel>
+          </Step>
+        ))}
+      </Stepper>
 
-      <DialogContent>
-        <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
-          {steps.map(label => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
-
-        {activeStep === 0 && (
-          <GoalBasicsStepView
-            draft={draft}
-            metrics={progressMetrics}
-            currencies={currencies}
-            onChange={updateDraft}
-          />
-        )}
-        {activeStep === 1 && (
-          <GoalAllocationStepView
-            allocations={assetAllocations}
-            metrics={progressMetrics}
-            currency={currency}
-            availableAssets={availableAssets}
-            valueAtMaturity={valueAtMaturity}
-            onChange={allocations => updateDraft({ allocations })}
-          />
-        )}
-        {activeStep === 2 && (
-          <GoalReviewStepView
-            draft={draft}
-            metrics={progressMetrics}
-            availableAssets={availableAssets}
-            valueAtMaturity={valueAtMaturity}
-          />
-        )}
-      </DialogContent>
-
-      <DialogActions>
-        <Button onClick={onClose} disabled={isSubmitting} color="inherit" size="large">
-          Cancel
-        </Button>
-
-        {activeStep > 0 && (
-          <Button onClick={handleBack} size="large">
-            Back
-          </Button>
-        )}
-
-        {activeStep < steps.length - 1 ? (
-          <Button
-            variant="contained"
-            onClick={handleNext}
-            disabled={!isStepValid(activeStep)}
-            size="large"
-            sx={{ minWidth: 140 }}
-          >
-            Next
-          </Button>
-        ) : (
-          <Button
-            variant="contained"
-            onClick={handleSubmit}
-            disabled={isSubmitting || !isStepValid(activeStep)}
-            size="large"
-            sx={{ minWidth: 140 }}
-          >
-            {isSubmitting ? 'Saving...' : 'Save Goal'}
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
+      {activeStep === 0 && (
+        <GoalBasicsStepView
+          draft={draft}
+          metrics={progressMetrics}
+          currencies={currencies}
+          issues={basicsIssues}
+          onChange={updateDraft}
+        />
+      )}
+      {activeStep === 1 && (
+        <GoalAllocationStepView
+          allocations={assetAllocations}
+          metrics={progressMetrics}
+          currency={currency}
+          availableAssets={availableAssets}
+          valueAtMaturity={valueAtMaturity}
+          onChange={allocations => updateDraft({ allocations })}
+        />
+      )}
+      {activeStep === 2 && (
+        <GoalReviewStepView
+          draft={draft}
+          metrics={progressMetrics}
+          availableAssets={availableAssets}
+          valueAtMaturity={valueAtMaturity}
+        />
+      )}
+    </FormDialog>
   );
 }

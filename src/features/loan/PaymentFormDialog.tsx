@@ -4,7 +4,7 @@ import { UIUtils } from '@/ui/UIUtils';
 import { validatePayment } from './Payment';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { AccountBalance as InvestmentIcon } from '@mui/icons-material';
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { ILoan } from './Loan';
 import { IPayment } from './Payment';
 import { DateField } from '@/ui/DateField';
@@ -39,6 +39,7 @@ export function PaymentFormDialog({
       icon={<InvestmentIcon color="primary" />}
       tag={loan.name}
       canSubmit={isValid(issues)}
+      issues={issues}
       submitLabel="Add Payment"
       isSubmitting={isSubmitting}
       onClose={onClose}
@@ -76,13 +77,6 @@ export function PaymentFormDialog({
             )}
           </Box>
         </Stack>
-
-        {/* Validation Alert */}
-        {!isValid(issues) && payment.amount > 0 && (
-          <Alert severity="warning" variant="outlined">
-            Please ensure all required fields are filled correctly.
-          </Alert>
-        )}
       </Stack>
     </FormDialog>
   );

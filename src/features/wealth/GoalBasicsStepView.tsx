@@ -9,11 +9,13 @@ import { TextInput } from '@/ui/TextInput';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { UIUtils } from '@/ui/UIUtils';
 import { GoalDraft, GoalMetrics } from './GoalDraft';
+import { issueFor, ValidationIssue } from '@/shared/ValidationIssue';
 
 export interface GoalBasicsStepViewProps {
   draft: GoalDraft;
   metrics: GoalMetrics;
   currencies: Currency[];
+  issues: ValidationIssue[];
   onChange: (patch: Partial<GoalDraft>) => void;
 }
 
@@ -21,6 +23,7 @@ export function GoalBasicsStepView({
   draft,
   metrics,
   currencies,
+  issues,
   onChange,
 }: GoalBasicsStepViewProps) {
   const formatCurrency = (amount: number) => UIUtils.formatValue(amount, draft.currency);
@@ -35,6 +38,7 @@ export function GoalBasicsStepView({
           fullWidth
           variant="outlined"
           value={draft.name}
+          errorText={issueFor(issues, 'name')}
           onChange={e => onChange({ name: e.target.value })}
           required
           helperText={
@@ -49,6 +53,7 @@ export function GoalBasicsStepView({
           label="Target Amount (Today's Value)"
           variant="outlined"
           value={draft.targetAmount}
+          errorText={issueFor(issues, 'targetAmount')}
           currency={draft.currency}
           onValueChange={targetAmount => onChange({ targetAmount })}
           helperText="Enter the amount you need in today's purchasing power"
@@ -71,6 +76,7 @@ export function GoalBasicsStepView({
           fullWidth
           variant="outlined"
           value={draft.maturityDate}
+          errorText={issueFor(issues, 'maturityDate')}
           onValueChange={maturityDate => onChange({ maturityDate })}
           required
           helperText="When do you need this money?"
@@ -85,6 +91,7 @@ export function GoalBasicsStepView({
           suffix="%"
           variant="outlined"
           value={draft.inflationRate}
+          errorText={issueFor(issues, 'inflationRate')}
           onValueChange={inflationRate => onChange({ inflationRate: inflationRate ?? 0 })}
           required
           helperText="Historical average is ~6% for India"

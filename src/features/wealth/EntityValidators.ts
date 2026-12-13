@@ -167,7 +167,7 @@ export function validateGoal(goal: IGoal): ValidationIssue[] {
     issues.push({ field: 'maturityDate', message: 'A valid target date is required' });
   }
   if (!(goal.inflationRate >= 0 && goal.inflationRate < 1)) {
-    issues.push({ field: 'inflationRate', message: 'Inflation is a fraction, such as 0.06' });
+    issues.push({ field: 'inflationRate', message: 'Inflation must be from 0% to under 100%' });
   }
   validateCurrency(goal.currency, issues);
 

@@ -10,6 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import { ReactNode } from 'react';
+import { ValidationIssue } from '@/shared/ValidationIssue';
 
 export interface FormDialogProps {
   open: boolean;
@@ -21,6 +22,10 @@ export interface FormDialogProps {
   maxWidth?: 'sm' | 'md';
   isSubmitting: boolean;
   canSubmit: boolean;
+  /** Why it cannot: the first is shown beside the buttons, for a field not yet visited. */
+  issues?: ValidationIssue[];
+  /** A wizard's step back. */
+  onBack?: () => void;
   submitLabel: string;
   submittingLabel?: string;
   submitIcon?: ReactNode;
@@ -41,6 +46,8 @@ export function FormDialog({
   maxWidth = 'md',
   isSubmitting,
   canSubmit,
+  issues,
+  onBack,
   submitLabel,
   submittingLabel = 'Saving...',
   submitIcon,
@@ -84,9 +91,22 @@ export function FormDialog({
           borderColor: 'divider',
         }}
       >
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          aria-live="polite"
+          sx={{ flex: 1, minWidth: 0 }}
+        >
+          {!canSubmit && !isSubmitting && issues?.[0]?.message}
+        </Typography>
         <Button onClick={onClose} disabled={isSubmitting} color="inherit" size="large">
           Cancel
         </Button>
+        {onBack && (
+          <Button onClick={onBack} disabled={isSubmitting} size="large">
+            Back
+          </Button>
+        )}
         <Button
           onClick={onSubmit}
           disabled={isSubmitting || !canSubmit}
