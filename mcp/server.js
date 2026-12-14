@@ -80,7 +80,7 @@ server.registerTool(
   'get_overview',
   {
     description:
-      'The investment plan (markdown), net worth, allocation and drift, upcoming instalments, overdue loans, goals, this month’s spending and currencies without a rate. This month’s spending is one total in the primary currency, each expense at its year’s rate.',
+      'The investment plan (markdown), secretNames (keys a value script reads as secrets.NAME; values stay in the app), net worth, allocation and drift, upcoming instalments, overdue loans, goals, this month’s spending and currencies without a rate. This month’s spending is one total in the primary currency, each expense at its year’s rate.',
     annotations: readOnly,
   },
   async () => text(await relay.call('overview'))
@@ -90,7 +90,7 @@ server.registerTool(
   'list_records',
   {
     description:
-      "Records of one kind, with computed figures for assets, loans and goals. parentId is the asset or loan id. An asset's value, invested, profitLoss and irr are in its own currency; primary holds them in the primary currency, cost at each payment's year rate, so currency movement is included (absent with no rate). A goal's progress is in the goal's currency; its projection assumes each funding currency's drift (listed in drifts) goes on.",
+      "Records of one kind, with computed figures for assets, loans and goals. An asset's script (read only; suggest changes in chat for the user to paste) is its value script, with saved secrets shown as [NAME] where typed in. parentId is the asset or loan id. An asset's value, invested, profitLoss and irr are in its own currency; primary holds them in the primary currency, cost at each payment's year rate, so currency movement is included (absent with no rate). A goal's progress is in the goal's currency; its projection assumes each funding currency's drift (listed in drifts) goes on.",
     inputSchema: z.object({
       kind,
       from: z.string().optional().describe('YYYY-MM-DD, inclusive'),

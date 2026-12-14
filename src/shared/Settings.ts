@@ -66,6 +66,11 @@ export interface ISettings {
    * state, not a missing value: with no policy there is no drift to report.
    */
   targetAllocation: ICategoryTarget[];
+  /**
+   * API keys a value or rate script reads as `secrets.NAME`, so the script text holds none and can
+   * be shown to Claude. Names leave the app over the bridge; values never do.
+   */
+  secrets?: Record<string, string>;
 }
 
 export const SETTINGS_ID = 1;
@@ -89,6 +94,13 @@ export function defaultSettings(): ISettings {
     currencies: [...DEFAULT_CURRENCIES],
     targetAllocation: [],
   };
+}
+
+/** A name must be writable as `secrets.NAME` in a script. */
+export function validateSecretName(name: string): string | undefined {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name)
+    ? undefined
+    : 'A name uses letters, digits and underscores, and does not start with a digit';
 }
 
 /** Percent fields are stored to two decimals; anything finer is noise. */

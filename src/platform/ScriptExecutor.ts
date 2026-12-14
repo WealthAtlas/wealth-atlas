@@ -3,6 +3,8 @@ interface CacheEntry {
   timestamp: number;
 }
 
+import { SettingsRepository } from './SettingsRepository';
+
 // In-memory cache for script execution results
 const scriptExecutionCache = new Map<string, CacheEntry>();
 
@@ -40,6 +42,20 @@ function recordFailure(script: string, failedAt: number | undefined): void {
   }
 }
 
+/**
+ * After a secret changes, every script gets a fresh attempt: its text is the same, its result not.
+ * shortcut: a secret that arrives by sync leaves this device's hour-long failure pause standing;
+ * key the failures by secrets too if that ever bites.
+ */
+export function forgetScriptRuns(): void {
+  scriptExecutionCache.clear();
+  try {
+    localStorage.removeItem(FAILURES_KEY);
+  } catch {
+    // Same as above: the throttle is best-effort.
+  }
+}
+
 /** Whether this exact script failed within the last hour; callers skip it until then. */
 export function recentlyFailed(script: string): boolean {
   const at = readFailures()[script];
@@ -49,7 +65,8 @@ export function recentlyFailed(script: string): boolean {
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Executes a JavaScript string in a controlled sandbox environment
+ * Executes a JavaScript string in a controlled sandbox environment. The script reads saved API
+ * keys as `secrets.NAME`.
  * @param scriptCode - The JavaScript code as a string to execute
  * @returns Promise that resolves to the asset value
  */
@@ -85,6 +102,8 @@ export async function executeValueScript(scriptCode: string): Promise<number> {
       setTimeout: window.setTimeout.bind(window),
       clearTimeout: window.clearTimeout.bind(window),
       // Pass asset information to the script if available
+      // A copy, so a script cannot change what the next one reads.
+      secrets: { ...(await new SettingsRepository().get()).secrets },
       exports: {} as { getValue: () => Promise<number> },
     };
 

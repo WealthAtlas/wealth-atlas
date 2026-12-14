@@ -12,7 +12,7 @@ vi.stubGlobal('localStorage', {
 import { ALL_TABLES, db } from './database';
 import { ValueModel } from '@/features/wealth/ValueModel';
 import { Currency } from '@/shared/Currency';
-import { ISettings, SETTINGS_ID } from '@/shared/Settings';
+import { defaultSettings, ISettings, SETTINGS_ID } from '@/shared/Settings';
 import { BackupService } from './BackupService';
 
 /**
@@ -64,6 +64,31 @@ beforeEach(async () => {
 });
 
 describe('BackupService', () => {
+  it('keeps the device\u2019s secrets when a file has no settings at all', async () => {
+    await db.settings.put({ ...defaultSettings(), secrets: { KEY: 'abc123' } });
+    const file = JSON.parse(await BackupService.exportData());
+    delete file.data.settings;
+
+    await BackupService.importData(JSON.stringify(file));
+
+    expect((await db.settings.get(SETTINGS_ID))?.secrets).toEqual({ KEY: 'abc123' });
+  });
+
+  it('exports secrets, and keeps the device\u2019s own when a file carries none', async () => {
+    await db.settings.put({ ...defaultSettings(), secrets: { KEY: 'abc123' } });
+    const full = await BackupService.exportData();
+    const stripped = await BackupService.exportData({ withoutSecrets: true });
+    expect(full).toContain('abc123');
+    expect(stripped).not.toContain('abc123');
+
+    await BackupService.importData(stripped);
+    expect((await db.settings.get(SETTINGS_ID))?.secrets).toEqual({ KEY: 'abc123' });
+
+    await db.settings.put({ ...defaultSettings(), secrets: {} });
+    await BackupService.importData(full);
+    expect((await db.settings.get(SETTINGS_ID))?.secrets).toEqual({ KEY: 'abc123' });
+  });
+
   it('restores exactly what it exported, dates as dates', async () => {
     await seed();
     const file = await BackupService.exportData();

@@ -1,3 +1,5 @@
+import { SettingsRepository } from './SettingsRepository';
+import { defaultSettings, ISettings } from '@/shared/Settings';
 import { readAllTables, replaceAllTables, withTransaction } from './database';
 import { rehydrateSnapshotDates } from './rehydrateDates';
 import { emitDatabaseReplaced } from './databaseEvents';
@@ -24,16 +26,20 @@ export class BackupService {
    * removed since is one nothing reads. Only the other direction is refused —
    * see `upgradeBackupData`.
    */
-  private static readonly BACKUP_VERSION = '12.0.0';
+  private static readonly BACKUP_VERSION = '13.0.0';
 
   /**
    * Export all data from the database as a JSON string
    */
-  static async exportData(): Promise<string> {
+  static async exportData({ withoutSecrets = false } = {}): Promise<string> {
     try {
       Logger.info('Starting data export...');
 
-      const jsonString = this.toBackupFile((await readAllTables()) as BackupData['data']);
+      const data = (await readAllTables()) as BackupData['data'];
+      if (withoutSecrets) {
+        data.settings = (data.settings as ISettings[]).map(row => ({ ...row, secrets: undefined }));
+      }
+      const jsonString = this.toBackupFile(data);
       Logger.info('Data export completed successfully');
       return jsonString;
     } catch (error) {
@@ -67,6 +73,14 @@ export class BackupService {
       await AutoSyncService.withoutScheduling(() =>
         withTransaction(async () => {
           Logger.info('Replacing every table with the backup...');
+          // A file with no secrets (Claude's backup, or an older one) keeps this device's.
+          const { secrets } = await new SettingsRepository().get();
+          const rows = backupData.data.settings as ISettings[] | undefined;
+          const restored = rows?.length || !secrets ? rows : [defaultSettings()];
+          backupData.data.settings = restored?.map(row => ({
+            ...row,
+            secrets: row.secrets ?? secrets,
+          }));
           await replaceAllTables(backupData.data, 'add');
         })
       );

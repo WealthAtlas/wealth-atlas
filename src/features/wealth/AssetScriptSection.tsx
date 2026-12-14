@@ -142,7 +142,7 @@ export function AssetScriptSection({
               },
             }}
             errorText={validateScript(script || '') || undefined}
-            helperText="Script must export a getValue() function that returns a number"
+            helperText="Export a getValue() that returns a number. Read API keys as secrets.NAME (Settings → Secrets)."
           />
 
           {/* Script Testing */}

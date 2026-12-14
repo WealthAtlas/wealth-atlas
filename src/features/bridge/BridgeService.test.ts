@@ -13,6 +13,7 @@ import { getPendingChangeSince } from '@/platform/sync/state';
 import { InvestmentType } from '@/features/wealth/Investment';
 import { ValueModel } from '@/features/wealth/ValueModel';
 import { Currency } from '@/shared/Currency';
+import { defaultSettings } from '@/shared/Settings';
 import { validateAsset } from '@/features/wealth/EntityValidators';
 import { BridgeService, Operation } from './BridgeService';
 
@@ -65,15 +66,30 @@ describe('reading', () => {
     expect(result.rows[0].date).toBe('2026-03-15');
   });
 
-  it('never returns a value script', async () => {
-    await db.assets.add({ ...asset, id: 1, script: 'x', scriptValue: 5 });
+  it('shows an asset script with saved secrets masked, and never the script value', async () => {
+    await db.settings.put({
+      ...defaultSettings(),
+      secrets: { SHORT: 'abc123', LONG: 'abc123-extended' },
+    });
+    const script = "const a = 'abc123-extended', b = 'abc123', c = secrets.LONG;";
+    await db.assets.add({ ...asset, id: 1, script, scriptValue: 5 });
 
     const [row] = (await bridge.list({ kind: 'asset' })).rows;
 
-    expect(Object.keys(row)).not.toEqual(expect.arrayContaining(['script']));
+    expect(row.script).toBe("const a = '[LONG]', b = '[SHORT]', c = secrets.LONG;");
     expect(row).not.toHaveProperty('scriptValue');
     expect(row).not.toHaveProperty('scriptValueUpdatedAt');
     expect(row).toHaveProperty('value');
+
+    const overview = await bridge.overview();
+    expect(overview.secretNames).toEqual(['LONG', 'SHORT']);
+    expect(JSON.stringify(overview)).not.toContain('abc123');
+  });
+
+  it('leaves secrets out of the backup it hands the relay', async () => {
+    await db.settings.put({ ...defaultSettings(), secrets: { KEY: 'abc123' } });
+
+    expect(await bridge.handle('backup', {})).not.toContain('abc123');
   });
 
   it('answers an overview', async () => {

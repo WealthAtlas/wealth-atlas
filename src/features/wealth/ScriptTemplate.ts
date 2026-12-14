@@ -7,8 +7,8 @@ export const alphaVantageStockTemplate = `
  * @returns {Promise<number>} The current stock price
  */
 async function fetchStockPrice() {
-  // Replace with your actual API key and stock symbol
-  const API_KEY = 'YOUR_ALPHA_VANTAGE_API_KEY';
+  // Add ALPHA_VANTAGE_KEY under Settings → Secrets, and set your stock symbol
+  const API_KEY = secrets.ALPHA_VANTAGE_KEY;
   const SYMBOL = 'AAPL'; // Example: Apple Inc.
   // AlphaVantage quotes London (.LON) lines priced in GBP in pence: £109.40 arrives as 10940.
   // Set true for those; leave false for a USD-priced London line such as VUAA.LON.
@@ -90,8 +90,8 @@ export const exchangeRateTemplate = `
  * @returns {Promise<number>} The current exchange rate
  */
 async function fetchExchangeRate() {
-  // Replace with your actual API key
-  const API_KEY = 'YOUR_EXCHANGE_RATE_API_KEY';
+  // Add EXCHANGE_RATE_KEY under Settings → Secrets
+  const API_KEY = secrets.EXCHANGE_RATE_KEY;
   const BASE_CURRENCY = 'USD';
   const TARGET_CURRENCY = 'EUR';
   
@@ -137,7 +137,7 @@ async function fetchAggregatedData() {
   
   // Function to fetch stock price from AlphaVantage
   async function fetchStockPrice(symbol) {
-    const API_KEY = 'YOUR_ALPHA_VANTAGE_API_KEY';
+    const API_KEY = secrets.ALPHA_VANTAGE_KEY;
     const url = \`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=\${symbol}&apikey=\${API_KEY}\`;
     
     const response = await fetch(url);

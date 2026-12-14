@@ -23,6 +23,17 @@ export class SettingsRepository {
     );
   }
 
+  /** Adds or replaces one secret; `undefined` removes it. */
+  public async setSecret(name: string, value: string | undefined): Promise<void> {
+    await db.transaction('rw', db.settings, async () => {
+      const settings = await this.get();
+      const secrets = { ...settings.secrets };
+      if (value === undefined) delete secrets[name];
+      else secrets[name] = value;
+      await this.save({ ...settings, secrets });
+    });
+  }
+
   public async save(settings: ISettings): Promise<ISettings> {
     const row = { ...settings, id: SETTINGS_ID };
     await db.settings.put(row);

@@ -19,6 +19,8 @@ import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
 import { parseYearlyRates } from '@/shared/CurrencyConfig';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
+import { SecretService } from '@/platform/SecretService';
+import { SettingsRepository } from '@/platform/SettingsRepository';
 import { DashboardService } from '@/features/dashboard';
 import { PlanService, validatePlanVersion } from '@/features/plan';
 import { ExpenseService, validateExpense } from '@/features/expense';
@@ -216,8 +218,19 @@ const DUPLICATE_KEYS: Partial<Record<RecordKind, string[]>> = {
   payment: ['loanId', 'date', 'amount'],
 };
 
-/** Script fields never leave the app; the embedded copies are legacy dead weight. */
+/**
+ * Never sent as stored; `list` adds an asset's script back with secrets masked. The embedded copies
+ * are legacy dead weight.
+ */
 const HIDDEN = ['script', 'scriptValue', 'scriptValueUpdatedAt', 'investments', 'sips'];
+
+/** Catches a key still typed into a script; longest first, so no value is half replaced. */
+function maskSecrets(script: unknown, secrets: Record<string, string>): string | undefined {
+  if (typeof script !== 'string' || script.trim() === '') return undefined;
+  return Object.entries(secrets)
+    .sort(([, a], [, b]) => b.length - a.length)
+    .reduce((text, [name, value]) => text.split(value).join(`[${name}]`), script);
+}
 
 function toWire(row: Row): Row {
   return Object.fromEntries(
@@ -311,6 +324,8 @@ export class BridgeService {
   private readonly allocationService = new AllocationPolicyService();
   private readonly currencyService = new CurrencyService();
   private readonly dashboardService = new DashboardService();
+  private readonly secretService = new SecretService();
+  private readonly settingsRepository = new SettingsRepository();
 
   public async handle(method: string, params: unknown): Promise<unknown> {
     const input = (params ?? {}) as { operations: Operation[]; fingerprint?: string };
@@ -324,7 +339,8 @@ export class BridgeService {
       case 'apply':
         return this.apply(input.operations, input.fingerprint);
       case 'backup':
-        return BackupService.exportData();
+        // The relay writes it to disk, where a Claude Code session can read it.
+        return BackupService.exportData({ withoutSecrets: true });
       default:
         throw new Error(`Unknown bridge method "${method}"`);
     }
@@ -363,6 +379,7 @@ export class BridgeService {
       missingRateYears,
       rateGaps,
       yearEndGaps,
+      secretNames: await this.secretService.names(),
       metrics,
       categories,
       upcoming,
@@ -377,9 +394,13 @@ export class BridgeService {
     const spec = KINDS[kind];
     if (!spec) throw new Error(`Unknown record kind "${kind}"`);
     const computed = await this.computedFields(kind);
+    const secrets = (await this.settingsRepository.get()).secrets ?? {};
     const rows = (await readRows())[spec.table]
       .filter(row => parentId === undefined || (row.assetId ?? row.loanId) === parentId)
-      .map((row): Row => ({ ...toWire(row), ...computed.get(row.id as number) }))
+      .map((row): Row => {
+        const script = kind === 'asset' ? maskSecrets(row.script, secrets) : undefined;
+        return { ...toWire(row), ...computed.get(row.id as number), ...(script && { script }) };
+      })
       .filter(row => {
         const day = String(row[spec.dateField] ?? '').slice(0, 10);
         return (!from || day >= from) && (!to || (day !== '' && day <= to));

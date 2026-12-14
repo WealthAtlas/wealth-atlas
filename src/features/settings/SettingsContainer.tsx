@@ -11,6 +11,7 @@ import { settingsSectionFor } from './settingsSections';
 import { ClaudeSettingsContainer } from './ClaudeSettingsContainer';
 import { CurrencySettingsContainer } from './CurrencySettingsContainer';
 import { TargetAllocationSettingsContainer } from './TargetAllocationSettingsContainer';
+import { SecretSettingsContainer } from './SecretSettingsContainer';
 
 export function SettingsContainer() {
   const navigate = useNavigate();
@@ -97,6 +98,8 @@ export function SettingsContainer() {
           <CurrencySettingsContainer />
         ) : section === 'allocation' ? (
           <TargetAllocationSettingsContainer />
+        ) : section === 'secrets' ? (
+          <SecretSettingsContainer />
         ) : section === 'claude' ? (
           <ClaudeSettingsContainer />
         ) : undefined

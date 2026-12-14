@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeValueScript } from '@/platform/ScriptExecutor';
 import { alphaVantageStockTemplate } from './ScriptTemplate';

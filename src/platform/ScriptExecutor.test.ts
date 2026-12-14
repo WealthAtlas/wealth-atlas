@@ -1,11 +1,14 @@
+import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 
 const stored = new Map<string, string>();
 vi.stubGlobal('localStorage', {
   getItem: (key: string) => stored.get(key) ?? null,
   setItem: (key: string, value: string) => void stored.set(key, value),
+  removeItem: (key: string) => void stored.delete(key),
 });
-import { executeValueScript, recentlyFailed } from './ScriptExecutor';
+import { executeValueScript, forgetScriptRuns, recentlyFailed } from './ScriptExecutor';
+import { SecretService } from './SecretService';
 
 describe('executeValueScript', () => {
   it('runs a script whose text is not Latin-1', async () => {
@@ -47,5 +50,34 @@ describe('recentlyFailed', () => {
     fail = false;
     await expect(executeValueScript(flaky)).resolves.toBe(1);
     expect(recentlyFailed(flaky)).toBe(false);
+  });
+});
+
+describe('secrets', () => {
+  const script = `exports.getValue = async function () { return Number(secrets.PRICE_KEY); };`;
+
+  it('hands a saved secret to the script, and a changed one straight away', async () => {
+    const secrets = new SecretService();
+    await secrets.set('PRICE_KEY', 'not a number');
+    await expect(executeValueScript(script)).rejects.toThrow('valid number');
+    expect(recentlyFailed(script)).toBe(true);
+
+    await secrets.set('PRICE_KEY', '7');
+    expect(recentlyFailed(script)).toBe(false);
+    await expect(executeValueScript(script)).resolves.toBe(7);
+
+    await secrets.set('PRICE_KEY', '8');
+    await expect(executeValueScript(script)).resolves.toBe(8);
+    expect(await secrets.names()).toEqual(['PRICE_KEY']);
+
+    await secrets.remove('PRICE_KEY');
+    forgetScriptRuns();
+    await expect(executeValueScript(script)).rejects.toThrow();
+  });
+
+  it('refuses a name a script cannot write, and an empty value', async () => {
+    const secrets = new SecretService();
+    await expect(secrets.set('my key', 'x')).rejects.toThrow('name');
+    await expect(secrets.set('KEY', '  ')).rejects.toThrow('value');
   });
 });
