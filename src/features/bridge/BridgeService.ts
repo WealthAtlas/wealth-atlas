@@ -8,6 +8,7 @@ import {
   validateAsset,
   validateGoal,
   validateInvestment,
+  validateScript,
   validateSIP,
   validateTargetAllocation,
   AllocationPolicyService,
@@ -90,7 +91,7 @@ type FieldType = 'string' | 'number' | 'boolean' | 'day' | 'yearMap';
 interface KindSpec {
   table: string;
   dateField: string;
-  /** The only fields a caller may set. Value scripts are code and are left out on purpose. */
+  /** The only fields a caller may set. An asset's `script` also needs the user's switch. */
   fields: Record<string, FieldType>;
   defaults?: Row;
   validate: (row: Row) => ValidationIssue[];
@@ -120,6 +121,7 @@ const KINDS: Record<RecordKind, KindSpec> = {
       maturityAmount: 'number',
       manualValue: 'number',
       yearEndValues: 'yearMap',
+      script: 'string',
     },
     defaults: { description: '' },
     validate: validator(validateAsset),
@@ -275,20 +277,30 @@ async function snapshot(): Promise<Record<string, Row[]>> {
   return { ...rows, goals };
 }
 
-function diff(before: Record<string, Row[]>, after: Record<string, Row[]>): Change[] {
+function diff(
+  before: Record<string, Row[]>,
+  after: Record<string, Row[]>,
+  secrets: Record<string, string>
+): Change[] {
   return Object.values(KINDS).flatMap(({ table }) => {
+    // A script is shown only where it changes, so the preview says what will run.
+    const wire = (row: Row, other?: Row): Row => {
+      const script = row.script === other?.script ? undefined : maskSecrets(row.script, secrets);
+      return { ...toWire(row), ...(script && { script }) };
+    };
     const old = new Map(before[table].map(row => [row.id as number, row]));
     const changes: Change[] = [];
     for (const row of after[table]) {
       const id = row.id as number;
       const previous = old.get(id);
       old.delete(id);
-      if (!previous) changes.push({ table, type: 'created', id, after: toWire(row) });
+      if (!previous) changes.push({ table, type: 'created', id, after: wire(row) });
       else if (JSON.stringify(previous) !== JSON.stringify(row)) {
-        changes.push({ table, type: 'updated', id, before: toWire(previous), after: toWire(row) });
+        const sides = { before: wire(previous, row), after: wire(row, previous) };
+        changes.push({ table, type: 'updated', id, ...sides });
       }
     }
-    for (const [id, row] of old) changes.push({ table, type: 'deleted', id, before: toWire(row) });
+    for (const [id, row] of old) changes.push({ table, type: 'deleted', id, before: wire(row) });
     return changes;
   });
 }
@@ -326,6 +338,9 @@ export class BridgeService {
   private readonly dashboardService = new DashboardService();
   private readonly secretService = new SecretService();
   private readonly settingsRepository = new SettingsRepository();
+
+  /** Read on every write, so switching it off stops the next one. */
+  constructor(private readonly scriptsAllowed: () => boolean = () => false) {}
 
   public async handle(method: string, params: unknown): Promise<unknown> {
     const input = (params ?? {}) as { operations: Operation[]; fingerprint?: string };
@@ -464,7 +479,8 @@ export class BridgeService {
             break;
           }
         }
-        plan.changes = diff(before, await snapshot());
+        const secrets = (await this.settingsRepository.get()).secrets ?? {};
+        plan.changes = diff(before, await snapshot(), secrets);
         plan.fingerprint = hash(JSON.stringify(plan.changes.map(change => change.before ?? null)));
         // Checked inside the writing transaction, so nothing can slip in after it.
         if (expected !== undefined && expected !== plan.fingerprint) {
@@ -527,6 +543,11 @@ export class BridgeService {
         issues.push({ field, message: 'This field cannot be set' });
         continue;
       }
+      const problem = field === 'script' ? await this.scriptProblem(raw) : undefined;
+      if (problem) {
+        issues.push({ field, message: problem });
+        continue;
+      }
       const value = field.endsWith('Id') ? resolve(raw) : raw;
       if (value === null) {
         values[field] = spec.defaults?.[field];
@@ -580,6 +601,17 @@ export class BridgeService {
       await this.update(kind, row, allocations);
     }
     return [];
+  }
+
+  /** Why this script may not be written; `null` (clear it) passes while the switch is on. */
+  private async scriptProblem(script: unknown): Promise<string | undefined> {
+    if (!this.scriptsAllowed()) {
+      return 'Turn on "Let Claude change value scripts" in Settings → Claude first';
+    }
+    if (typeof script !== 'string') return undefined;
+    const masked = (await this.secretService.names()).find(name => script.includes(`[${name}]`));
+    if (masked) return `[${masked}] is a masked key; write secrets.${masked} instead`;
+    return validateScript(script) ?? undefined;
   }
 
   /** The whole set at once: one share means nothing without the others. */

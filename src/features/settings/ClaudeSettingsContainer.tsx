@@ -19,7 +19,9 @@ export function ClaudeSettingsContainer() {
     <ClaudeSettingsView
       enabled={config.enabled}
       token={config.token}
+      allowScripts={Boolean(config.allowScripts)}
       status={status}
+      onAllowScriptsChange={allowScripts => save({ ...config, allowScripts })}
       onEnabledChange={enabled => save({ ...config, enabled })}
       onTokenChange={token => save({ enabled: false, token })}
     />

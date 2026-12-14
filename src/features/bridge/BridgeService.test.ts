@@ -167,7 +167,7 @@ describe('writing', () => {
     expect(await db.investments.count()).toBe(1);
   });
 
-  it('refuses a script field', async () => {
+  it('refuses a script field unless script changes are switched on', async () => {
     await db.assets.add({ ...asset, id: 1 });
 
     const plan = await bridge.apply([
@@ -176,6 +176,45 @@ describe('writing', () => {
 
     expect(plan.ok).toBe(false);
     expect((await db.assets.get(1))?.script).toBeUndefined();
+  });
+
+  describe('with script changes switched on', () => {
+    const writer = new BridgeService(() => true);
+    const good = 'exports.getValue = async () => Number(secrets.KEY);';
+    const update = (script: unknown): Operation => ({
+      op: 'update',
+      kind: 'asset',
+      id: 1,
+      data: { script },
+    });
+
+    beforeEach(async () => {
+      await db.settings.put({ ...defaultSettings(), secrets: { KEY: '7' } });
+      await db.assets.add({ ...asset, id: 1, script: 'old getValue', scriptValue: 5 });
+    });
+
+    it('writes a script, showing both sides and dropping the old value', async () => {
+      const plan = await writer.preview([update(good)]);
+      expect(plan.changes[0].before?.script).toBe('old getValue');
+      expect(plan.changes[0].after?.script).toBe(good);
+
+      expect((await writer.apply([update(good)])).ok).toBe(true);
+      expect((await db.assets.get(1))?.script).toBe(good);
+      // Run after the write, so the value is the new script's.
+      await vi.waitFor(async () => expect((await db.assets.get(1))?.scriptValue).toBe(7));
+    });
+
+    it('refuses a masked key written back, and a script with no getValue', async () => {
+      for (const script of ["exports.getValue = () => '[KEY]';", 'fetch("x")']) {
+        expect((await writer.apply([update(script)])).ok).toBe(false);
+      }
+      expect((await db.assets.get(1))?.script).toBe('old getValue');
+    });
+
+    it('clears a script with null', async () => {
+      expect((await writer.apply([update(null)])).ok).toBe(true);
+      expect((await db.assets.get(1))?.script).toBeUndefined();
+    });
   });
 
   it('refuses a stale fingerprint', async () => {

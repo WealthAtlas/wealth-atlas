@@ -6,7 +6,7 @@ export type { BridgeConfig, BridgeStatus };
 /** Wires the bridge socket to what it may do, and exposes it to Settings. */
 export class BridgeConnectionService {
   public start(): void {
-    const bridge = new BridgeService();
+    const bridge = new BridgeService(() => BridgeClient.getConfig().allowScripts === true);
     BridgeClient.start((method, params) => bridge.handle(method, params));
   }
 

@@ -6,7 +6,9 @@ import { TextInput } from '@/ui/TextInput';
 export interface ClaudeSettingsViewProps {
   enabled: boolean;
   token: string;
+  allowScripts: boolean;
   status: BridgeStatus;
+  onAllowScriptsChange: (allowScripts: boolean) => void;
   onEnabledChange: (enabled: boolean) => void;
   onTokenChange: (token: string) => void;
 }
@@ -50,6 +52,20 @@ export function ClaudeSettingsView(props: ClaudeSettingsViewProps) {
           }
           label="Allow Claude to connect"
         />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={props.allowScripts}
+              onChange={event => props.onAllowScriptsChange(event.target.checked)}
+            />
+          }
+          label="Let Claude change value scripts"
+        />
+        <Text kind="hint">
+          A script Claude writes runs straight away and can read all your data and secrets, and send
+          them anywhere. Text in a file you import could steer Claude into writing a harmful one.
+          Turn this on only while you need it.
+        </Text>
       </Stack>
     </Paper>
   );

@@ -11,6 +11,7 @@ import { Logger } from '@/shared/Logger';
 const URL = 'ws://127.0.0.1:47615';
 const ENABLED = 'bridge.enabled';
 const TOKEN = 'bridge.token';
+const SCRIPTS = 'bridge.allowScripts';
 const RETRY_MS = 5000;
 /** Close codes sent by `mcp/relay.js`. Neither is worth retrying on its own. */
 const REPLACED = 4000;
@@ -21,6 +22,8 @@ export type BridgeStatus = 'off' | 'connecting' | 'connected' | 'refused' | 'rep
 export interface BridgeConfig {
   enabled: boolean;
   token: string;
+  /** Claude may write asset value scripts, which then run here with the app's data in reach. */
+  allowScripts?: boolean;
 }
 
 type Handler = (method: string, params: unknown) => Promise<unknown>;
@@ -139,12 +142,14 @@ export const BridgeClient = {
     return {
       enabled: localStorage.getItem(ENABLED) === 'true',
       token: localStorage.getItem(TOKEN) ?? '',
+      allowScripts: localStorage.getItem(SCRIPTS) === 'true',
     };
   },
 
-  configure({ enabled, token }: BridgeConfig): void {
+  configure({ enabled, token, allowScripts }: BridgeConfig): void {
     localStorage.setItem(ENABLED, String(enabled));
     localStorage.setItem(TOKEN, token.trim());
+    localStorage.setItem(SCRIPTS, String(Boolean(allowScripts)));
     connect();
   },
 

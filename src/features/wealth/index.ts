@@ -21,6 +21,7 @@ export {
   validateAsset,
   validateGoal,
   validateInvestment,
+  validateScript,
   validateSIP,
   validateTargetAllocation,
 } from './EntityValidators';
