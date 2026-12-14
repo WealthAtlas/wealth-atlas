@@ -1,18 +1,15 @@
-import { Text } from '@/ui/Text';
 import { NumberField } from '@/ui/NumberField';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
+import { ScheduleFields } from '@/ui/ScheduleFields';
 import { validateSIP } from './EntityValidators';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { TrendingUp } from '@mui/icons-material';
-import { Alert, Box, Stack } from '@mui/material';
-import { SelectField } from '@/ui/SelectField';
+import { Stack } from '@mui/material';
 import { IAsset } from './Asset';
 import { ISIP } from './SIP';
-import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
-import { DateField } from '@/ui/DateField';
-import { ScheduleDurationFields } from '@/ui/ScheduleDurationFields';
+import { formatFrequencyPeriod } from '@/shared/Frequency';
 
 export interface SIPFormDialogProps {
   open: boolean;
@@ -46,62 +43,30 @@ export function SIPFormDialog({
       canSubmit={isValid(issues)}
       issues={issues}
       submitLabel="Save"
-      actionsDivider
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Stack spacing={3}>
-        {sip.id !== undefined && (
-          <Alert severity="info">
-            Changes apply from the next instalment. Past records stay as they are.
-          </Alert>
-        )}
-        {/* Start Date */}
-        <DateField
-          label="Start Date"
-          value={sip.startDate}
-          onValueChange={startDate => startDate && onSIPChange({ ...sip, startDate })}
-          required
-          fullWidth
-          errorText={issueFor(issues, 'startDate')}
-          helperText="When the investments begin"
-        />
-
-        {/* Duration: by end date or by number of occurrences */}
-        <ScheduleDurationFields
-          startDate={sip.startDate}
-          endDate={sip.endDate}
-          frequency={sip.frequency}
-          occurrenceNoun="investments"
-          errorText={issueFor(issues, 'endDate')}
-          onEndDateChange={endDate => onSIPChange({ ...sip, endDate })}
-        />
-
-        {/* Frequency */}
-        <SelectField
-          label="Investment Frequency"
-          value={sip.frequency}
-          onValueChange={frequency => onSIPChange({ ...sip, frequency })}
-          options={Object.values(Frequency).map(freq => ({
-            value: freq,
-            label: formatFrequency(freq),
-          }))}
-          required
-          errorText={issueFor(issues, 'frequency')}
-          helperText="How often to invest"
-        />
-
-        {/* Investment Amount and Quantity */}
+      <ScheduleFields
+        schedule={sip}
+        occurrenceNoun="investments"
+        issues={issues}
+        onChange={patch => onSIPChange({ ...sip, ...patch })}
+        summary={
+          sip.price > 0
+            ? `${UIUtils.formatCurrency(sip.price, asset.currency)} ${formatFrequencyPeriod(sip.frequency)}${sip.quantity ? ` (${sip.quantity} units)` : ''}`
+            : undefined
+        }
+      >
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <AmountField
-            label="Investment Amount"
+            label="Amount"
             value={sip.price}
             currency={asset.currency}
+            errorText={issueFor(issues, 'price')}
             onValueChange={price => onSIPChange({ ...sip, price })}
-            helperText="Amount to invest per period"
+            helperText="Invested each time"
           />
-
           <NumberField
             label="Quantity (Optional)"
             decimals={6}
@@ -110,27 +75,7 @@ export function SIPFormDialog({
             helperText="Units bought each time, if fixed"
           />
         </Stack>
-
-        {/* Investment Summary */}
-        {sip.price > 0 && (
-          <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1 }}>
-            <Text kind="muted" gutterBottom>
-              Schedule summary:
-            </Text>
-            <Text fontWeight="medium">
-              {UIUtils.formatCurrency(sip.price, asset.currency)}{' '}
-              {formatFrequencyPeriod(sip.frequency)}
-              {sip.quantity && ` (${sip.quantity} units)`}
-            </Text>
-            {sip.startDate && (
-              <Text kind="muted">
-                Starting from {UIUtils.formatDate(sip.startDate)}
-                {sip.endDate && ` until ${UIUtils.formatDate(sip.endDate)}`}
-              </Text>
-            )}
-          </Box>
-        )}
-      </Stack>
+      </ScheduleFields>
     </FormDialog>
   );
 }

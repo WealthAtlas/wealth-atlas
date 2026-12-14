@@ -75,7 +75,7 @@ export function ExpensesPage(props: ExpensesPageProps) {
       )}
 
       {props.isLoading ? (
-        <Skeleton variant="rounded" height={360} sx={{ borderRadius: 3 }} />
+        <Skeleton height={360} />
       ) : !props.hasExpenses ? (
         <EmptyState title="No expenses yet" actionLabel="Add expense" onAction={props.onAdd}>
           Record what you spend to see monthly totals, the essential share and where it goes.

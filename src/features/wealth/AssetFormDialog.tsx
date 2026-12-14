@@ -48,13 +48,12 @@ export function AssetFormDialog({
 
   return (
     <FormDialog
-      actionsDivider
       open={open}
       title={title}
       subtitle="Configure your asset with valuation model and pricing details"
       canSubmit={isValid(issues)}
       issues={issues}
-      submitLabel="Save Asset"
+      submitLabel="Save"
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}

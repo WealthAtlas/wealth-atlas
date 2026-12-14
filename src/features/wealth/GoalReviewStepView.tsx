@@ -76,11 +76,7 @@ export function GoalReviewStepView({
               <Text>Current Progress</Text>
               <Text sx={{ fontWeight: 'medium' }}>{formatShare(metrics.progressPercentage)}</Text>
             </Box>
-            <LinearProgress
-              variant="determinate"
-              value={metrics.progressPercentage}
-              sx={{ height: 8, borderRadius: 1 }}
-            />
+            <LinearProgress variant="determinate" value={metrics.progressPercentage} />
           </Box>
 
           <Grid container spacing={2}>

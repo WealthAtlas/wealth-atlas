@@ -22,7 +22,6 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
       id: emiToEdit?.id || undefined,
       loanId: emiToEdit?.loanId || loan?.id || 0,
       amount: emiToEdit?.amount || 0,
-      name: emiToEdit?.name || '',
       frequency: emiToEdit?.frequency || Frequency.MONTHLY,
       startDate: emiToEdit?.startDate || new Date(),
       endDate: emiToEdit ? emiToEdit.endDate : new Date(),
@@ -41,7 +40,6 @@ export function EMIFormContainer({ open, loan, emiToEdit, onClose }: EMIFormCont
       const emiEntity = new EMI({
         id: emi.id,
         loanId: emi.loanId!,
-        name: emi.name,
         amount: emi.amount,
         frequency: emi.frequency,
         startDate: emi.startDate,

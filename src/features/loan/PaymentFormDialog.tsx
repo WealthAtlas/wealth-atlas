@@ -39,7 +39,7 @@ export function PaymentFormDialog({
       tag={loan.name}
       canSubmit={isValid(issues)}
       issues={issues}
-      submitLabel="Add Payment"
+      submitLabel="Save"
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}

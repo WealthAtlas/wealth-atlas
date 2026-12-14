@@ -1,18 +1,12 @@
-import { Text } from '@/ui/Text';
 import { FormDialog } from '@/ui/FormDialog';
 import { AmountField } from '@/ui/AmountField';
 import { UIUtils } from '@/ui/UIUtils';
-import { validateEMI } from './EMI';
+import { ScheduleFields } from '@/ui/ScheduleFields';
+import { IEMI, validateEMI } from './EMI';
 import { isValid, issueFor } from '@/shared/ValidationIssue';
 import { Schedule } from '@mui/icons-material';
-import { Alert, Box, Stack } from '@mui/material';
-import { IEMI } from './EMI';
 import { ILoan } from './Loan';
-import { formatFrequency, formatFrequencyPeriod, Frequency } from '@/shared/Frequency';
-import { DateField } from '@/ui/DateField';
-import { TextInput } from '@/ui/TextInput';
-import { SelectField } from '@/ui/SelectField';
-import { ScheduleDurationFields } from '@/ui/ScheduleDurationFields';
+import { formatFrequencyPeriod } from '@/shared/Frequency';
 
 export interface EMIFormDialogProps {
   open: boolean;
@@ -45,96 +39,31 @@ export function EMIFormDialog({
       tag={loan.name}
       canSubmit={isValid(issues)}
       issues={issues}
-      submitLabel="Create EMI Schedule"
-      submittingLabel="Creating..."
+      submitLabel="Save"
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}
     >
-      <Stack spacing={3}>
-        {emi.id !== undefined && (
-          <Alert severity="info">
-            Changes apply from the next instalment. Past records stay as they are.
-          </Alert>
-        )}
-        {/* EMI Name */}
-        <TextInput
-          label="EMI Name"
-          value={emi.name}
-          onChange={e => onEMIChange({ ...emi, name: e.target.value })}
-          errorText={issueFor(issues, 'name')}
-          placeholder="e.g., Home Loan EMI, Car Loan EMI"
-          required
-          fullWidth
-          helperText="Descriptive name for this EMI schedule"
+      <ScheduleFields
+        schedule={emi}
+        occurrenceNoun="EMI payments"
+        issues={issues}
+        onChange={patch => onEMIChange({ ...emi, ...patch })}
+        summary={
+          emi.amount > 0
+            ? `${UIUtils.formatCurrency(emi.amount, loan.currency)} ${formatFrequencyPeriod(emi.frequency)}`
+            : undefined
+        }
+      >
+        <AmountField
+          label="Amount"
+          value={emi.amount}
+          currency={loan.currency}
+          errorText={issueFor(issues, 'amount')}
+          onValueChange={amount => onEMIChange({ ...emi, amount })}
+          helperText="Paid each time"
         />
-
-        {/* Start Date */}
-        <DateField
-          label="Start Date"
-          value={emi.startDate}
-          errorText={issueFor(issues, 'startDate')}
-          onValueChange={startDate => startDate && onEMIChange({ ...emi, startDate })}
-          required
-          fullWidth
-          helperText="When EMI payments begin"
-        />
-
-        {/* Duration: by end date or by number of occurrences */}
-        <ScheduleDurationFields
-          startDate={emi.startDate}
-          endDate={emi.endDate}
-          frequency={emi.frequency}
-          occurrenceNoun="EMI payments"
-          errorText={issueFor(issues, 'endDate')}
-          onEndDateChange={endDate => onEMIChange({ ...emi, endDate })}
-        />
-
-        {/* Frequency and Amount */}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <SelectField
-            label="Payment Frequency"
-            value={emi.frequency}
-            errorText={issueFor(issues, 'frequency')}
-            onValueChange={frequency => onEMIChange({ ...emi, frequency })}
-            emptyLabel="Select Frequency"
-            options={Object.values(Frequency).map(freq => ({
-              value: freq,
-              label: formatFrequency(freq),
-            }))}
-            required
-            helperText="How often EMI payments occur"
-          />
-
-          <AmountField
-            label="EMI Amount"
-            value={emi.amount}
-            currency={loan.currency}
-            errorText={issueFor(issues, 'amount')}
-            onValueChange={amount => onEMIChange({ ...emi, amount })}
-            helperText="Amount to be paid per EMI"
-          />
-        </Stack>
-
-        {/* Amount Display Helper */}
-        {emi.amount > 0 && (
-          <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 1 }}>
-            <Text kind="muted" gutterBottom>
-              EMI Schedule Summary:
-            </Text>
-            <Text fontWeight="medium">
-              {UIUtils.formatCurrency(emi.amount, loan.currency)}{' '}
-              {formatFrequencyPeriod(emi.frequency)}
-            </Text>
-            {emi.startDate && (
-              <Text kind="muted">
-                Starting from {UIUtils.formatDate(emi.startDate)}
-                {emi.endDate && ` until ${UIUtils.formatDate(emi.endDate)}`}
-              </Text>
-            )}
-          </Box>
-        )}
-      </Stack>
+      </ScheduleFields>
     </FormDialog>
   );
 }

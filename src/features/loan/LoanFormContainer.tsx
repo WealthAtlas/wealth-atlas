@@ -31,7 +31,7 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
 
   const { isSubmitting, save } = useSave(onClose, 'loan');
 
-  const title = loanToEdit ? 'Edit Loan' : 'Add New Loan';
+  const title = loanToEdit ? 'Edit loan' : 'Add loan';
 
   return (
     <LoanFormDialog

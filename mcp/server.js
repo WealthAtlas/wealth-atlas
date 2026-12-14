@@ -63,7 +63,7 @@ transaction: assetId, type, quantity, totalAmount (positive; direction is type; 
 sip: assetId, price, quantity, startDate, endDate, frequency
 expense: amount, currency, date, category, isEssential, description
 loan: name, description, principalAmount, currency, startDate
-emi: loanId, name, amount, startDate, endDate, frequency
+emi: loanId, amount, startDate, endDate, frequency
 payment: loanId, amount, date, description
 goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency, allocations [{assetId, percentage}]
 plan (create only; each create saves a new version and the newest is the plan): text (the whole plan, markdown), note (what changed and why)

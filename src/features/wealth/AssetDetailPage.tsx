@@ -73,7 +73,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
   if (props.isLoading) {
     return (
       <PageShell title="" parent={parent}>
-        <Skeleton variant="rounded" height={420} sx={{ borderRadius: 3 }} />
+        <Skeleton height={420} />
       </PageShell>
     );
   }
@@ -265,7 +265,6 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                         variant="determinate"
                         value={maturityProgress}
                         aria-label="Time to maturity elapsed"
-                        sx={{ height: 6, borderRadius: 3 }}
                       />
                       <Text kind="hint">
                         {formatShare(maturityProgress)} of the term has passed

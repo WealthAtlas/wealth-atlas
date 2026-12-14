@@ -56,7 +56,7 @@ export function PlanPage({
     >
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, mb: 4 }}>
         {loading ? (
-          <Skeleton variant="rounded" height={240} />
+          <Skeleton height={240} />
         ) : (
           <Stack spacing={2}>
             <TextInput

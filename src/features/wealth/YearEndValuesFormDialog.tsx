@@ -38,7 +38,6 @@ export function YearEndValuesFormDialog(props: YearEndValuesFormDialogProps) {
       isSubmitting={props.isSubmitting}
       canSubmit={props.error === undefined}
       submitLabel="Save"
-      actionsDivider
       onClose={props.onClose}
       onSubmit={props.onSubmit}
     >

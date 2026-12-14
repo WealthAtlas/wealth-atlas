@@ -8,7 +8,8 @@ don't add one. Use the hooks in `src/ui/` rather than a hand-rolled `useEffect` 
 
 - `useLoaded(load, initial, subject)` — read-only data. Reloads when `load` changes and after a sync
   pull or restore; failures become a notification. Wrap `load` in `useCallback`. Its `loading` is
-  true until the first load settles: render `CardSkeletons`, not the empty state, meanwhile.
+  true until the first load settles: render `CardSkeletons` in a card grid, else a `Skeleton`
+  with only a `height` (the theme sets its shape), not the empty state, meanwhile.
 - `useDraft(open, initial)` — a dialog's editable copy. Resets on open and adopts a reloaded
   `initial` only while untouched, so a pull never clobbers typing.
 - `useSave(onSaved, subject)` — the only way a form writes: a double-submit guard, closes only on
@@ -22,6 +23,16 @@ don't add one. Use the hooks in `src/ui/` rather than a hand-rolled `useEffect` 
 A record with sub-records gets a detail route (`/assets/:id`), not dialogs opened from dialogs; its
 container mounts each form dialog per use (`{form && <XFormContainer open … />}`). Every page renders
 in `PageShell` (one h1, header actions; its `primaryAction` is a FAB on a phone), with no Back button.
+
+**Sharing.** Move a piece into `src/ui/` only when every use must always change together (the
+same unit); lint then bans the raw MUI it replaces. Screens that may need to differ (SIP and EMI
+dialogs, status chips, the asset and loan lists against `RecordTable`) stay separate and share the
+parts underneath. A look that is the same everywhere is a theme default in `AppThemeProvider`, not
+a component or a repeated `sx`. A SIP or EMI form is `ScheduleFields` plus its own amount row;
+neither schedule has a name (its title is the frequency, "Monthly SIP"). A dialog's title is the
+button that opened it ("Add payment", "Edit payment") and its submit says "Save" ("Next" in a
+wizard step). The one exception is a transaction, whose button names the trade ("Sell X") because
+a sell saved as a buy reverses every figure.
 
 **Look.** `AppThemeProvider` follows the OS colour scheme. Never hard-code a colour or use a numbered
 shade other than `grey.*` (`primary.50` renders nothing); tint with `alpha(theme.palette.X.main, n)`

@@ -18,7 +18,6 @@ const BASE: ILoan = {
 const emi = (overrides: Partial<IEMI> = {}): IEMI => ({
   id: 7,
   loanId: 1,
-  name: 'Home EMI',
   amount: 1000,
   frequency: Frequency.MONTHLY,
   startDate: new Date('2020-01-01'),

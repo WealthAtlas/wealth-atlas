@@ -186,12 +186,12 @@ export function GoalFormDialog({
   return (
     <FormDialog
       open={open}
-      title={goal ? 'Edit Goal' : 'Create New Goal'}
+      title={goal ? 'Edit goal' : 'Add goal'}
       {...(goal && { tag: 'Editing' })}
       canSubmit={isValid(stepIssues)}
       issues={stepIssues}
       {...(activeStep > 0 && { onBack: handleBack })}
-      submitLabel={isLastStep ? 'Save Goal' : 'Next'}
+      submitLabel={isLastStep ? 'Save' : 'Next'}
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={isLastStep ? handleSubmit : handleNext}

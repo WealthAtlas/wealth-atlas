@@ -146,11 +146,11 @@ export function DashboardPage({
       <PageShell title="Dashboard" actions={header}>
         <Grid container spacing={3}>
           <Grid size={12}>
-            <Skeleton variant="rounded" height={160} sx={{ borderRadius: 3 }} />
+            <Skeleton height={160} />
           </Grid>
           {[0, 1, 2, 3].map(index => (
             <Grid key={index} size={{ xs: 12, lg: 6 }}>
-              <Skeleton variant="rounded" height={280} sx={{ borderRadius: 3 }} />
+              <Skeleton height={280} />
             </Grid>
           ))}
         </Grid>
@@ -344,7 +344,7 @@ export function DashboardPage({
                         variant="determinate"
                         value={Math.min(goal.progressPercentage, 100)}
                         aria-label={`${goal.name}: ${formatShare(goal.progressPercentage)} funded`}
-                        sx={{ mt: 1, height: 6, borderRadius: 3 }}
+                        sx={{ mt: 1 }}
                       />
                     </Box>
                   ))}

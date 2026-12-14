@@ -13,6 +13,7 @@ import { EMI } from './EMI';
 import { Loan } from './Loan';
 import { Payment } from './Payment';
 import { utcToday } from '@/shared/DateUtils';
+import { formatFrequency } from '@/shared/Frequency';
 import { Edit, EventRepeat } from '@mui/icons-material';
 import {
   Box,
@@ -54,7 +55,7 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
   if (props.isLoading) {
     return (
       <PageShell title="" parent={parent}>
-        <Skeleton variant="rounded" height={420} sx={{ borderRadius: 3 }} />
+        <Skeleton height={420} />
       </PageShell>
     );
   }
@@ -138,7 +139,6 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
               value={repaidShare}
               color="success"
               aria-label="Principal repaid"
-              sx={{ height: 8, borderRadius: 4 }}
             />
             {loan.description && (
               <Text kind="muted" sx={{ mt: 2, maxWidth: '75ch' }}>
@@ -219,7 +219,7 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
                     key={emi.id}
                     noun="EMI"
                     icon={<EventRepeat fontSize="small" color="primary" />}
-                    title={emi.name}
+                    title={`${formatFrequency(emi.frequency)} EMI`}
                     schedule={emi}
                     amount={emi.amount}
                     currency={currency}

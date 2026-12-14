@@ -48,7 +48,7 @@ export function ExpenseFormDialog({
       maxWidth="sm"
       canSubmit={isValid(issues)}
       issues={issues}
-      submitLabel="Save Expense"
+      submitLabel="Save"
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={onSubmit}

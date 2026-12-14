@@ -66,7 +66,7 @@ export function InvestmentFormContainer({
       }
     });
 
-  const title = transactionToEdit ? 'Edit Transaction' : 'Add New Transaction';
+  const title = transactionToEdit ? 'Edit transaction' : 'Add transaction';
 
   return (
     <InvestmentFormDialog

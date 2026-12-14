@@ -57,7 +57,7 @@ export function LoansPage({ isLoading, loans, portfolioMetrics, onOpen, onAdd }:
       <UnratedCurrencyAlert currencies={portfolioMetrics.unratedCurrencies} subject="Loans" />
 
       {isLoading ? (
-        <Skeleton variant="rounded" height={240} sx={{ borderRadius: 3 }} />
+        <Skeleton height={240} />
       ) : (
         loans.length > 0 && <LoanTableView loans={loans} onOpen={onOpen} />
       )}

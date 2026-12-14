@@ -6,7 +6,6 @@ const emi = (id: number | undefined) =>
   new EMI({
     id,
     loanId: 3,
-    name: 'Home EMI',
     amount: 1000,
     frequency: Frequency.MONTHLY,
     startDate: new Date('2026-01-01'),
@@ -23,11 +22,11 @@ describe('EMI occurrences', () => {
     expect(payments.every(payment => payment.emiId === 7)).toBe(true);
   });
 
-  it('carries the loan and the EMI name onto each payment', () => {
+  it('labels each payment as an EMI of its loan', () => {
     const [payment] = emi(7).getPendingOccurrences(new Date('2026-02-15'));
 
     expect(payment.loanId).toBe(3);
-    expect(payment.description).toBe('Home EMI');
+    expect(payment.description).toBe('EMI');
     expect(payment.amount).toBe(1000);
   });
 
@@ -39,7 +38,6 @@ describe('EMI occurrences', () => {
     const payments = new EMI({
       id: 7,
       loanId: 3,
-      name: 'Home EMI',
       amount: 1000,
       frequency: Frequency.MONTHLY,
       startDate: new Date('2020-01-01'),

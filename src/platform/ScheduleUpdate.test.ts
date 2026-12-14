@@ -36,22 +36,19 @@ describe('editing a schedule', () => {
     expect(next.lastGeneratedDate).toBeUndefined();
   });
 
-  it('edits in place when only the end date or name changes', async () => {
-    const emi = { id: 1, loanId: 1, name: 'Home', amount: 100, ...monthly } as IEMI;
+  it('edits in place when only the end date changes', async () => {
+    const emi = { id: 1, loanId: 1, amount: 100, ...monthly } as IEMI;
     await db.emis.add(emi);
     await db.payments.add({ loanId: 1, emiId: 1, date } as never);
 
     await new LoanService().updateEMI({
       ...emi,
-      name: 'House',
       endDate: new Date('2026-06-05'),
       lastGeneratedDate: undefined,
     });
 
     expect(await db.payments.count()).toBe(1);
-    expect(await db.emis.toArray()).toEqual([
-      { ...emi, name: 'House', endDate: new Date('2026-06-05') },
-    ]);
+    expect(await db.emis.toArray()).toEqual([{ ...emi, endDate: new Date('2026-06-05') }]);
   });
 
   it('saves a new amount in place when no instalment is left for it', async () => {
@@ -91,7 +88,7 @@ describe('editing a schedule', () => {
 
   it('does not charge a month twice when the day of the month moves', async () => {
     await db.emis.clear();
-    const emi = { id: 5, loanId: 1, name: 'Car', amount: 100, ...monthly } as IEMI;
+    const emi = { id: 5, loanId: 1, amount: 100, ...monthly } as IEMI;
     await db.emis.add(emi);
 
     await new LoanService().updateEMI({ ...emi, startDate: new Date('2026-01-10') });
@@ -101,7 +98,7 @@ describe('editing a schedule', () => {
 
   it('changes nothing when the new schedule cannot be stored', async () => {
     await db.emis.clear();
-    const emi = { id: 2, loanId: 1, name: 'Car', amount: 100, ...monthly } as IEMI;
+    const emi = { id: 2, loanId: 1, amount: 100, ...monthly } as IEMI;
     await db.emis.add(emi);
 
     // A function cannot be stored, so IndexedDB rejects the write.
@@ -119,7 +116,6 @@ describe('two tabs generating the same instalments', () => {
     const row = {
       id: 9,
       loanId: 1,
-      name: 'EMI',
       amount: 100,
       frequency: 'MONTHLY',
       startDate: new Date('2026-01-05'),

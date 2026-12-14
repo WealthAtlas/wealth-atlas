@@ -81,6 +81,12 @@ function buildTheme(mode: PaletteMode): Theme {
       MuiBottomNavigationAction: { styleOverrides: { root: { minWidth: 0 } } },
       MuiFab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
       MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600 } } },
+      // A loading placeholder takes the shape of the card that replaces it; pages set only height.
+      MuiSkeleton: {
+        defaultProps: { variant: 'rounded' },
+        styleOverrides: { rounded: { borderRadius: 12 } },
+      },
+      MuiLinearProgress: { styleOverrides: { root: { height: 8, borderRadius: 4 } } },
       MuiDialog: { styleOverrides: { paper: { borderRadius: 14 } } },
       // MUI drops the top padding under a title, which cuts the first field's label in half.
       MuiDialogContent: {

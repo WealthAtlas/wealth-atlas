@@ -87,7 +87,7 @@ export function AssetsPage(props: AssetsPageProps) {
       <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Assets" />
 
       {props.isLoading ? (
-        <Skeleton variant="rounded" height={320} sx={{ borderRadius: 3 }} />
+        <Skeleton height={320} />
       ) : !props.hasAssets ? (
         <EmptyState title="No assets yet" actionLabel="Add asset" onAction={props.onAdd}>
           Add a fund, stock, deposit or property to start tracking what you own.

@@ -180,7 +180,6 @@ export function GoalAllocationStepView({
           variant="determinate"
           value={Math.min((total / target) * 100, 100)}
           color={total >= target ? 'success' : 'primary'}
-          sx={{ height: 8, borderRadius: 1 }}
         />
         <Text kind="hint" sx={{ mt: 1, display: 'block' }}>
           {total >= target

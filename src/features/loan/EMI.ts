@@ -4,28 +4,16 @@ import { Payment } from './Payment';
 
 export interface IEMI extends IScheduleBase {
   loanId: number;
-  name: string;
   amount: number;
 }
 
 export class EMI extends AbstractSchedule<Payment> implements IEMI {
   public readonly loanId: number;
-  public readonly name: string;
   public readonly amount: number;
 
-  constructor({
-    id,
-    loanId,
-    name,
-    amount,
-    frequency,
-    startDate,
-    endDate,
-    lastGeneratedDate,
-  }: IEMI) {
+  constructor({ id, loanId, amount, frequency, startDate, endDate, lastGeneratedDate }: IEMI) {
     super({ id, startDate, endDate, frequency, lastGeneratedDate });
     this.loanId = loanId;
-    this.name = name;
     this.amount = amount;
   }
 
@@ -40,7 +28,7 @@ export class EMI extends AbstractSchedule<Payment> implements IEMI {
       emiId: this.id,
       date: date,
       amount: this.amount,
-      description: this.name,
+      description: 'EMI',
       loanId: this.loanId,
     });
   }
@@ -49,9 +37,6 @@ export class EMI extends AbstractSchedule<Payment> implements IEMI {
 export function validateEMI(emi: IEMI): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
-  if (!emi.name || emi.name.trim() === '') {
-    issues.push({ field: 'name', message: 'Name is required' });
-  }
   if (!isPositiveNumber(emi.amount)) {
     issues.push({ field: 'amount', message: 'Amount must be greater than 0' });
   }

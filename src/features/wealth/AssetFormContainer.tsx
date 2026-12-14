@@ -155,7 +155,7 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
     setScriptTestResult(null);
   };
 
-  const title = assetToEdit ? 'Edit Asset' : 'Add New Asset';
+  const title = assetToEdit ? 'Edit asset' : 'Add asset';
 
   return (
     <AssetFormDialog

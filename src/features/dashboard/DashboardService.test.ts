@@ -85,7 +85,6 @@ function loan(currency: Currency, emiAmount: number): Loan {
   const emi: IEMI = {
     id: 1,
     loanId: 1,
-    name: 'EMI',
     amount: emiAmount,
     frequency: Frequency.MONTHLY,
     startDate: new Date('2020-01-01'),
@@ -494,7 +493,6 @@ describe('computeUpcomingInstalments', () => {
         {
           id: 3,
           loanId: 2,
-          name: 'EMI',
           amount: 300,
           frequency: Frequency.MONTHLY,
           startDate: new Date('2026-06-05'),

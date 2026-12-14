@@ -46,7 +46,6 @@ function loan(
   const emi: IEMI = {
     id: 1,
     loanId: 1,
-    name: 'EMI',
     amount: emiAmount,
     frequency: Frequency.MONTHLY,
     startDate: new Date('2020-01-01'),

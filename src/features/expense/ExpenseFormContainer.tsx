@@ -52,7 +52,7 @@ export function ExpenseFormContainer({ open, expenseToEdit, onClose }: ExpenseFo
       }
     });
 
-  const title = expenseToEdit ? 'Edit Expense' : 'Add Expense';
+  const title = expenseToEdit ? 'Edit expense' : 'Add expense';
 
   return (
     <ExpenseFormDialog

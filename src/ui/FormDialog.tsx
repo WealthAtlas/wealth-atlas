@@ -30,11 +30,8 @@ export interface FormDialogProps {
   /** A wizard's step back. */
   onBack?: () => void;
   submitLabel: string;
-  submittingLabel?: string;
   submitIcon?: ReactNode;
   submitColor?: ButtonProps['color'];
-  /** Rules off the buttons, for a form long enough to scroll under them. */
-  actionsDivider?: boolean;
   onClose: () => void;
   onSubmit: () => void;
   children: ReactNode;
@@ -52,10 +49,8 @@ export function FormDialog({
   issues,
   onBack,
   submitLabel,
-  submittingLabel = 'Saving...',
   submitIcon,
   submitColor = 'primary',
-  actionsDivider = false,
   onClose,
   onSubmit,
   children,
@@ -95,8 +90,9 @@ export function FormDialog({
           flexWrap: 'wrap',
           p: 2.5,
           pb: 'calc(20px + env(safe-area-inset-bottom))',
-          pt: actionsDivider ? 2.5 : 1.5,
-          borderTop: actionsDivider ? 1 : 0,
+          // Ruled off on every form, so content scrolling under the buttons reads the same.
+          pt: 2.5,
+          borderTop: 1,
           borderColor: 'divider',
         }}
       >
@@ -129,7 +125,7 @@ export function FormDialog({
           size="large"
           sx={{ minWidth: 140 }}
         >
-          {isSubmitting ? submittingLabel : submitLabel}
+          {isSubmitting ? 'Saving...' : submitLabel}
         </Button>
       </DialogActions>
     </Dialog>

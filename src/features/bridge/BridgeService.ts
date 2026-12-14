@@ -170,7 +170,7 @@ const KINDS: Record<RecordKind, KindSpec> = {
   emi: {
     table: 'emis',
     dateField: 'startDate',
-    fields: { loanId: 'number', name: 'string', amount: 'number', ...schedule },
+    fields: { loanId: 'number', amount: 'number', ...schedule },
     validate: validator(validateEMI),
   },
   payment: {
