@@ -246,41 +246,17 @@ describe('validateTargetAllocation', () => {
 });
 
 describe('validateGoalAllocations', () => {
-  const other = (assetId: number, allocationPercentage: number, goalId = 2) => ({
-    id: undefined,
-    goalId,
-    assetId,
-    allocationPercentage,
+  it('accepts any share in (0, 100]: other goals may claim the same asset too', () => {
+    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 80 }]))).toBe(true);
+    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 100 }]))).toBe(true);
   });
 
-  it('accepts an allocation that fits in what other goals leave free', () => {
-    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 40 }], [other(1, 60)]))).toBe(
-      true
-    );
-  });
-
-  it('accepts thirds that only miss 100 by float noise', () => {
-    const issues = validateGoalAllocations(
-      [{ assetId: 1, percentage: 33.34 }],
-      [other(1, 33.33), other(1, 33.33, 3)]
-    );
-    expect(isValid(issues)).toBe(true);
-  });
-
-  it('refuses an asset claimed past 100% across goals and says what is left', () => {
-    const issues = validateGoalAllocations(
-      [{ assetId: 1, percentage: 50 }],
-      [other(1, 60)],
-      () => 'Index Fund'
-    );
+  it('refuses a share outside (0, 100] and names the asset', () => {
+    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 0 }]))).toBe(false);
+    const issues = validateGoalAllocations([{ assetId: 1, percentage: 101 }], () => 'Index Fund');
     expect(issueFor(issues, 'allocationPercentage')).toBe(
-      'Index Fund is already 60% allocated to other goals; at most 40% is left'
+      'Allocation of Index Fund must be more than 0% and at most 100%'
     );
-  });
-
-  it('refuses a share outside (0, 100]', () => {
-    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 0 }], []))).toBe(false);
-    expect(isValid(validateGoalAllocations([{ assetId: 1, percentage: 101 }], []))).toBe(false);
   });
 });
 

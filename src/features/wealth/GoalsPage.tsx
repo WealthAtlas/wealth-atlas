@@ -6,7 +6,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { Currency } from '@/shared/Currency';
 import { Goal } from './Goal';
-import { GoalProgress } from './GoalService';
+import { GoalProgress, GoalShare } from './GoalService';
 import { GoalView } from './GoalView';
 
 import { Grid } from '@mui/material';
@@ -14,7 +14,7 @@ import { UIUtils } from '@/ui/UIUtils';
 
 export interface GoalsPageProps {
   isLoading: boolean;
-  goals: { goal: Goal; progress: GoalProgress }[];
+  goals: { goal: Goal; progress: GoalProgress; shares: Map<number, GoalShare[]> }[];
   goalMetrics: {
     totalTargetAmount: number;
     totalInflationAdjustedTarget: number;
@@ -69,11 +69,12 @@ export function GoalsPage({
 
       <Grid container spacing={3}>
         {isLoading && <CardSkeletons wide count={2} />}
-        {goals.map(({ goal, progress }) => (
+        {goals.map(({ goal, progress, shares }) => (
           <Grid key={goal.id} size={{ xs: 12, lg: 6 }}>
             <GoalView
               goal={goal}
               progress={progress}
+              shares={shares}
               onEdit={() => onEdit(goal)}
               onDelete={() => onDelete(goal)}
             />

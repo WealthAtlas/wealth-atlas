@@ -19,6 +19,7 @@ export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContain
   const { converter, currencies } = useCurrency();
   const { notify } = useNotification();
   const [availableAssets, setAvailableAssets] = useState<Asset[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const goalService = React.useMemo(() => new GoalService(), []);
   const assetService = React.useMemo(() => new AssetService(), []);
 
@@ -26,11 +27,12 @@ export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContain
     try {
       const assets = await assetService.getAssets();
       setAvailableAssets(assets);
+      setGoals(await goalService.getAllGoals(assets));
     } catch (error) {
       Logger.error('Failed to load assets:', error);
-      notify('Could not load your assets to allocate', 'error');
+      notify('Could not load your assets and goals to allocate', 'error');
     }
-  }, [assetService, notify]);
+  }, [assetService, goalService, notify]);
 
   useEffect(() => {
     if (open) {
@@ -55,6 +57,7 @@ export function GoalFormContainer({ goalToEdit, open, onClose }: GoalFormContain
       currencies={currencies}
       goal={goalToEdit}
       availableAssets={availableAssets}
+      goals={goals}
       converter={converter}
       open={open}
       isSubmitting={isSubmitting}

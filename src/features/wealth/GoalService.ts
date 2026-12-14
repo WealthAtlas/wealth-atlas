@@ -8,6 +8,7 @@ import { Allocation } from './Allocation';
 import { Goal, IGoal } from './Goal';
 import { AssetService } from './AssetService';
 import { validateGoalAllocations } from './EntityValidators';
+import { formatShare } from '@/shared/NumberFormat';
 
 /**
  * Progress for one goal, every figure in the goal's own currency.
@@ -209,6 +210,56 @@ export function computeGoalProgress(goal: Goal, converter: CurrencyConverter): G
   };
 }
 
+/** One other goal's claim on an asset: its share, and that share's value today. */
+export interface GoalShare {
+  goalName: string;
+  percentage: number;
+  /** Today's value of the share, in the currency asked for, at today's rate. */
+  value: number;
+}
+
+/** Every asset's shares in the goals other than `excludeGoalId`, by asset id. */
+export function sharesByAsset(
+  goals: Goal[],
+  excludeGoalId: number | undefined,
+  converter: CurrencyConverter,
+  currency: Currency
+): Map<number, GoalShare[]> {
+  const shares = new Map<number, GoalShare[]>();
+  goals
+    .filter(goal => goal.id !== excludeGoalId)
+    .forEach(goal =>
+      goal.allocations.forEach(({ assetId, asset, allocationPercentage }) => {
+        const value = ((asset.getValue() || 0) * allocationPercentage) / 100;
+        shares.set(assetId, [
+          ...(shares.get(assetId) ?? []),
+          {
+            goalName: goal.name,
+            percentage: allocationPercentage,
+            value: converter.convert(value, asset.currency, currency),
+          },
+        ]);
+      })
+    );
+  return shares;
+}
+
+/** Percent of an asset claimed by a goal holding `own` and by `shares`; over 100 double-counts. */
+export function totalShare(own: number, shares: GoalShare[]): number {
+  // Rounded so 33.33 + 33.33 + 33.34 is not over 100 by float noise.
+  return Math.round((own + shares.reduce((sum, share) => sum + share.percentage, 0)) * 100) / 100;
+}
+
+/** "School 60% (₹6L), Marriage 20% (₹2L)": the other goals counting on an asset. */
+export function describeShares(shares: GoalShare[], money?: (amount: number) => string): string {
+  return shares
+    .map(
+      share =>
+        `${share.goalName} ${formatShare(share.percentage)}${money ? ` (${money(share.value)})` : ''}`
+    )
+    .join(', ');
+}
+
 export function computeGoalPortfolioTotals(
   goals: Goal[],
   converter: CurrencyConverter
@@ -221,8 +272,18 @@ export function computeGoalPortfolioTotals(
     (sum, goal) => sum + converter.toBase(goal.getInflationAdjustedTarget(), goal.currency),
     0
   );
-  const totalCurrentValue = goals.reduce(
-    (sum, goal) => sum + allocatedValue(goal, converter, converter.getBaseCurrency()),
+  // Each asset counts once, at most all of it: Plan A and Plan B may both claim 80% of one fund.
+  const claimed = new Map<number, { asset: Asset; percentage: number }>();
+  goals.forEach(goal =>
+    goal.allocations.forEach(({ assetId, asset, allocationPercentage }) => {
+      const sum = (claimed.get(assetId)?.percentage ?? 0) + allocationPercentage;
+      claimed.set(assetId, { asset, percentage: sum });
+    })
+  );
+  const totalCurrentValue = [...claimed.values()].reduce(
+    (sum, { asset, percentage }) =>
+      sum +
+      converter.toBase(((asset.getValue() || 0) * Math.min(percentage, 100)) / 100, asset.currency),
     0
   );
 
@@ -256,7 +317,7 @@ export class GoalService {
   ): Promise<Goal> {
     // One transaction: a half-saved goal would be created a second time on retry.
     const createdGoal = await withTransaction(async () => {
-      await this.checkAllocations(undefined, assetAllocations);
+      await this.checkAllocations(assetAllocations);
       const created = await this.goalRepository.create(goal);
       await this.createAllocations(created.id!, assetAllocations);
       return created;
@@ -265,20 +326,15 @@ export class GoalService {
     return await this.toGoal(createdGoal, await this.assetsById());
   }
 
-  /** Refuses allocations that would claim more than all of an asset across goals. */
+  /** Refuses unknown assets and shares outside (0, 100]; other goals may share the asset. */
   private async checkAllocations(
-    goalId: number | undefined,
     assetAllocations: { assetId: number; percentage: number }[]
   ): Promise<void> {
-    const others = (await this.assetGoalAllocationRepository.getAll()).filter(
-      allocation => allocation.goalId !== goalId
-    );
     const names = await this.assetService.getAssetNames();
     const unknown = assetAllocations.find(allocation => !names.has(allocation.assetId));
     if (unknown) throw new Error(`No asset with id ${String(unknown.assetId)}`);
     const issues = validateGoalAllocations(
       assetAllocations,
-      others,
       assetId => names.get(assetId) ?? `asset ${assetId}`
     );
     if (issues.length > 0) throw new Error(issues.map(issue => issue.message).join('; '));
@@ -351,7 +407,7 @@ export class GoalService {
     };
 
     const goal = await withTransaction(async () => {
-      await this.checkAllocations(goalId, assetAllocations);
+      await this.checkAllocations(assetAllocations);
       const saved = await this.goalRepository.update(updatedGoal);
       // Delete existing allocations and create new ones
       await this.assetGoalAllocationRepository.deleteByGoal(goalId);

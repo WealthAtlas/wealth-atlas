@@ -32,7 +32,11 @@ export function TextInput({
       slotProps={{
         ...slotProps,
         ...(select && {
-          select: { MenuProps: { disablePortal: true }, onClose: () => setLeft(true) },
+          select: {
+            ...(slotProps?.select as object | undefined),
+            MenuProps: { disablePortal: true },
+            onClose: () => setLeft(true),
+          },
         }),
       }}
     />

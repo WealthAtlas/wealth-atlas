@@ -77,6 +77,11 @@ assets' own IRR compounded with their drift, weighted by allocated value and flo
 market-priced asset under a year old at its valuation date (`Asset.getReturnSince`) counts at 0, never
 at its IRR: that IRR is a plain return, not a yearly rate.
 
+Goals may share an asset past 100% in all (Plan A and Plan B lean on one fund); only each share is
+held to (0, 100]. `sharesByAsset` tells the form and the card which other goals use an asset, and they
+warn above 100%. Each goal still counts its full share; the portfolio "Allocated today" total counts
+each asset once, capped at 100%.
+
 ## Target allocation
 
 `AllocationDrift.ts` compares each asset class's actual share with its intended share, over the

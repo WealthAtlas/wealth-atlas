@@ -4,7 +4,12 @@ import { useNotification } from '@/ui/NotificationContext';
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useLoaded } from '@/ui/useLoaded';
 import { Goal } from './Goal';
-import { computeGoalPortfolioTotals, computeGoalProgress, GoalService } from './GoalService';
+import {
+  computeGoalPortfolioTotals,
+  computeGoalProgress,
+  GoalService,
+  sharesByAsset,
+} from './GoalService';
 import { Logger } from '@/shared/Logger';
 import React, { useCallback, useState } from 'react';
 import { GoalFormContainer } from './GoalFormContainer';
@@ -45,7 +50,11 @@ export function GoalsContainer() {
     () =>
       [...goals]
         .sort((a, b) => a.maturityDate.getTime() - b.maturityDate.getTime())
-        .map(goal => ({ goal, progress: computeGoalProgress(goal, converter) })),
+        .map(goal => ({
+          goal,
+          progress: computeGoalProgress(goal, converter),
+          shares: sharesByAsset(goals, goal.id, converter, goal.currency),
+        })),
     [goals, converter]
   );
 

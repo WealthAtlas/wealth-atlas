@@ -14,6 +14,7 @@ import {
   computeGoalProgress,
   goalStatus,
   monthlySavingFor,
+  sharesByAsset,
 } from './GoalService';
 
 const USD_RATE = 88;
@@ -67,6 +68,8 @@ function asset(overrides: Partial<IAsset> = {}): Asset {
 
 function goal(
   overrides: {
+    id?: number;
+    name?: string;
     targetAmount?: number;
     currency?: Currency;
     inflationRate?: number;
@@ -75,6 +78,8 @@ function goal(
   } = {}
 ): Goal {
   const {
+    id = 1,
+    name = 'Test Goal',
     targetAmount = 100000,
     currency = Currency.INR,
     inflationRate = 0,
@@ -83,8 +88,8 @@ function goal(
   } = overrides;
 
   return new Goal({
-    id: 1,
-    name: 'Test Goal',
+    id,
+    name,
     targetAmount,
     maturityDate,
     inflationRate,
@@ -95,7 +100,7 @@ function goal(
         new Allocation({
           id: index + 1,
           assetId: allocation.asset.id!,
-          goalId: 1,
+          goalId: id,
           allocationPercentage: allocation.percentage,
           asset: allocation.asset,
         })
@@ -246,6 +251,22 @@ describe('computeGoalPortfolioTotals', () => {
     );
   });
 
+  it('counts an asset shared past 100% once, and shares under 100% in full', () => {
+    const fund = asset();
+    const value = fund.getValue()!;
+    const twoGoals = (first: number, second: number) =>
+      computeGoalPortfolioTotals(
+        [
+          goal({ id: 1, allocations: [{ asset: fund, percentage: first }] }),
+          goal({ id: 2, allocations: [{ asset: fund, percentage: second }] }),
+        ],
+        converter()
+      ).totalCurrentValue;
+
+    expect(twoGoals(80, 80)).toBeCloseTo(value, 0);
+    expect(twoGoals(30, 40)).toBeCloseTo(value * 0.7, 0);
+  });
+
   it('averages years to maturity across goals', () => {
     const totals = computeGoalPortfolioTotals(
       [
@@ -392,5 +413,33 @@ describe('a goal funded in another currency', () => {
   it('assumes no drift for an asset in the goal’s currency', () => {
     const progress = computeGoalProgress(goal(), rates);
     expect(progress.drifts).toEqual([]);
+  });
+});
+
+describe('sharesByAsset', () => {
+  it("lists each asset's other goals with their share and its value today, converted", () => {
+    const usdFund = asset({ id: 7, currency: Currency.USD });
+    const goals = [
+      goal({ id: 1, name: 'Medical college', allocations: [{ asset: usdFund, percentage: 80 }] }),
+      goal({
+        id: 2,
+        name: 'Engineering college',
+        allocations: [{ asset: usdFund, percentage: 60 }],
+      }),
+      goal({ id: 3, name: 'School', allocations: [{ asset: usdFund, percentage: 10 }] }),
+    ];
+
+    const shares = sharesByAsset(goals, 1, converter({ USD: USD_RATE }), Currency.INR);
+
+    expect(shares.get(7)).toEqual([
+      { goalName: 'Engineering college', percentage: 60, value: expect.any(Number) },
+      { goalName: 'School', percentage: 10, value: expect.any(Number) },
+    ]);
+    expect(shares.get(7)![0]!.value).toBeCloseTo(usdFund.getValue()! * 0.6 * USD_RATE, 0);
+  });
+
+  it('is empty for an asset no other goal uses', () => {
+    const shares = sharesByAsset([goal({ id: 1 })], 1, converter(), Currency.INR);
+    expect(shares.size).toBe(0);
   });
 });

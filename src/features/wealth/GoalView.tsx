@@ -3,7 +3,14 @@ import { RowActions } from '@/ui/RowActions';
 import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
 import { Goal } from './Goal';
-import { GoalProgress, GoalStatus, describeDrift } from './GoalService';
+import {
+  GoalProgress,
+  GoalShare,
+  GoalStatus,
+  describeDrift,
+  describeShares,
+  totalShare,
+} from './GoalService';
 import {
   Box,
   Card,
@@ -31,12 +38,14 @@ export interface GoalViewProps {
   goal: Goal;
   /** Every amount in it is in the goal's currency; the assets funding it are converted. */
   progress: GoalProgress;
+  /** Its assets' shares in other goals, valued today in this goal's currency. */
+  shares: Map<number, GoalShare[]>;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 /** One goal: where it is projected to land against what it will cost by then. */
-export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
+export function GoalView({ goal, progress, shares, onEdit, onDelete }: GoalViewProps) {
   const money = (amount: number) => UIUtils.formatValue(amount, progress.currency);
   const status = STATUS[progress.status];
   const years = progress.yearsToMaturity;
@@ -105,16 +114,39 @@ export function GoalView({ goal, progress, onEdit, onDelete }: GoalViewProps) {
 
         {goal.allocations.length > 0 && (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
-            {goal.allocations.map(allocation => (
-              <Chip
-                key={allocation.assetId}
-                size="small"
-                variant="outlined"
-                label={`${allocation.asset.name} ${formatShare(allocation.allocationPercentage)}`}
-              />
-            ))}
+            {goal.allocations.map(allocation => {
+              const others = shares.get(allocation.assetId);
+              const over = !!others && totalShare(allocation.allocationPercentage, others) > 100;
+              return (
+                <Chip
+                  key={allocation.assetId}
+                  size="small"
+                  variant="outlined"
+                  color={over ? 'warning' : others ? 'info' : 'default'}
+                  label={`${allocation.asset.name} ${formatShare(allocation.allocationPercentage)}`}
+                />
+              );
+            })}
           </Box>
         )}
+
+        {goal.allocations.flatMap(allocation => {
+          const others = shares.get(allocation.assetId);
+          if (!others) return [];
+          const total = totalShare(allocation.allocationPercentage, others);
+          return (
+            <Text
+              key={allocation.assetId}
+              kind="hint"
+              display="block"
+              color={total > 100 ? 'warning.main' : undefined}
+              sx={{ mt: 1 }}
+            >
+              {allocation.asset.name}: also {describeShares(others, money)}
+              {total > 100 && ` · ${formatShare(total)} across goals`}
+            </Text>
+          );
+        })}
       </CardContent>
     </Card>
   );

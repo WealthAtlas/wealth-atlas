@@ -6,7 +6,7 @@ import { useDraft } from '@/ui/useDraft';
 import { Asset } from './Asset';
 import { Allocation } from './Allocation';
 import { Goal, IGoal } from './Goal';
-import { computeGoalProgress, projectedAssetValue } from './GoalService';
+import { computeGoalProgress, projectedAssetValue, sharesByAsset } from './GoalService';
 import { Currency } from '@/shared/Currency';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { Step, StepLabel, Stepper } from '@mui/material';
@@ -18,6 +18,8 @@ import { useEffect, useMemo, useState } from 'react';
 export interface GoalFormDialogProps {
   goal?: Goal;
   availableAssets: Asset[];
+  /** Every saved goal, this one included; the allocation step says which others use each asset. */
+  goals: Goal[];
   /** Codes the user has configured; the picker offers these. */
   currencies: Currency[];
   /**
@@ -58,6 +60,7 @@ const draftFrom = (goal: Goal): GoalDraft => ({
 export function GoalFormDialog({
   goal,
   availableAssets,
+  goals,
   currencies,
   converter,
   open,
@@ -120,6 +123,10 @@ export function GoalFormDialog({
     ]
   );
   const valueAtMaturity = (asset: Asset) => projectedAssetValue(asset, preview, converter);
+  const otherShares = useMemo(
+    () => sharesByAsset(goals, goal?.id, converter, currency),
+    [goals, goal?.id, converter, currency]
+  );
 
   const progressMetrics = useMemo((): GoalMetrics => {
     const progress = computeGoalProgress(preview, converter);
@@ -213,6 +220,7 @@ export function GoalFormDialog({
           currency={currency}
           availableAssets={availableAssets}
           valueAtMaturity={valueAtMaturity}
+          otherShares={otherShares}
           onChange={allocations => updateDraft({ allocations })}
         />
       )}
