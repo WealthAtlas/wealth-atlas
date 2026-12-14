@@ -14,13 +14,18 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
   cost and price per unit stay in the own currency, so they compare with the price.
 - `Goal.inflationRate`: a **fraction** (`0.06`); `GoalFormDialog` converts at the edge.
 - `Allocation.allocationPercentage`: percent of that asset's value.
-- `Investment.totalAmount`, `quantity`: never negative; the direction is `type` (BUY/SELL). A zero
+- `Investment.totalAmount`, `quantity`: never negative; the direction is `type`. A zero
   `totalAmount` is a BUY with units > 0 (split, bonus): it adds units and nothing to IRR or invested.
   Date it on the ex-date: a per-unit script price older than it is scaled by the ratio
   (`splitFactor`), so a later date would scale a post-split price again. Forms may take a price per
   unit to fill in a manual or year-end value; only the total is stored.
 - `RECEIVED` (gift, inheritance) is money in at its value that day: it counts for IRR, value, the
   timeline and portfolio XIRR, but never as Invested; gain is measured from invested + received.
+- `DIVIDEND` is cash paid out, gross (the tax bracket is unknown), with no units. It never touches units, cost or value:
+  `getSignedAmount()` is 0 and only return code reads `getCashFlow()`. It counts in the holding's
+  Gain, Return % and IRR and the portfolio XIRR, not in the portfolio Gain total (spent, like a
+  sale's realised gain) nor in `getGrowthRate()` (back-projection and goals). A reinvested one is a dividend
+  plus a BUY.
 - Invested (and received) is the cost of what is **still held**: with units recorded, a sell
   removes the average cost of the units sold and `getRealisedGain` keeps the rest; without units,
   buys − sells floored at 0. Gain and Return % are unrealised, on what is held.

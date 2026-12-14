@@ -103,7 +103,7 @@ export function computePortfolioIRR(
   const transactions = assets.flatMap(asset =>
     asset.getInvestments(today, false).map(investment => ({
       date: investment.date,
-      amount: converter.toBase(investment.getSignedAmount(), asset.currency, investment.date),
+      amount: converter.toBase(investment.getCashFlow(), asset.currency, investment.date),
     }))
   );
   const value = assets.reduce(
@@ -158,7 +158,7 @@ export function computeMonthlyInvestmentData(
   assets.forEach(asset => {
     asset.getInvestments(today, false).forEach(investment => {
       // A gift is not a month's saving; the timeline still counts it as capital in.
-      if (investment.isReceived()) return;
+      if (investment.isReceived() || investment.isDividend()) return;
       const key = monthKey(investment.date);
       // Net flow: a sell takes money out of the month, as in the timeline.
       const amount = converter.toBase(

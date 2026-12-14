@@ -24,7 +24,14 @@ export function InvestmentView({
   onDelete,
 }: InvestmentViewProps) {
   const isSell = investment.type === InvestmentType.SELL;
-  const label = isSell ? 'Sell' : investment.isReceived() ? 'Received' : 'Buy';
+  const isIncome = investment.isReceived() || investment.isDividend();
+  const label = isSell
+    ? 'Sell'
+    : investment.isReceived()
+      ? 'Received'
+      : investment.isDividend()
+        ? 'Dividend'
+        : 'Buy';
   const hasUnits = investment.quantity !== undefined && investment.quantity > 0;
 
   return (
@@ -34,7 +41,7 @@ export function InvestmentView({
         <Chip
           label={label}
           size="small"
-          color={isSell ? 'error' : investment.isReceived() ? 'info' : 'success'}
+          color={isSell ? 'error' : isIncome ? 'info' : 'success'}
           variant="outlined"
         />
         {investment.sipId !== undefined && (

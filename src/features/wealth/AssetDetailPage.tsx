@@ -160,6 +160,12 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       label: 'Received',
       value: UIUtils.formatValue(received, figureCurrency),
     });
+  const dividends = primary ? primary.dividends : asset.getDividends();
+  if (dividends > 0)
+    stats.push({
+      label: 'Dividends received',
+      value: UIUtils.formatValue(dividends, figureCurrency),
+    });
   const realised = primary ? primary.realised : asset.getRealisedGain();
   if (realised && Math.round(realised) !== 0)
     stats.push({
@@ -310,8 +316,8 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                 actionLabel="Add transaction"
                 onAction={props.onAddInvestment}
               >
-                Record a buy, sell or gift received to track what this holding cost and what it
-                returns.
+                Record a buy, sell, dividend or gift received to track what this holding cost and
+                what it returns.
               </EmptyState>
             ) : (
               <>
@@ -321,6 +327,8 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
                       `${summary.buys} ${summary.buys === 1 ? 'buy' : 'buys'} for ${UIUtils.formatCurrency(summary.bought, currency)}`,
                     summary.sells > 0 &&
                       `${summary.sells} ${summary.sells === 1 ? 'sell' : 'sells'} for ${UIUtils.formatCurrency(summary.sold, currency)}`,
+                    summary.dividends > 0 &&
+                      `${summary.dividends} ${summary.dividends === 1 ? 'dividend' : 'dividends'} of ${UIUtils.formatCurrency(summary.dividendTotal, currency)}`,
                     summary.receipts > 0 &&
                       `${UIUtils.formatCurrency(summary.received, currency)} received as gift or inheritance`,
                   ]

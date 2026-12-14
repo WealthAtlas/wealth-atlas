@@ -699,6 +699,7 @@ export class BridgeService {
               value: asset.getValue(),
               invested: asset.getTotalInvestedAmount(),
               received: asset.getTotalReceivedAmount(),
+              dividends: asset.getDividends(),
               profitLoss: asset.getProfitLoss(),
               irr: asset.getIRR(),
               // In the primary currency, cost at each payment's year rate: currency movement included.

@@ -93,7 +93,7 @@ export function monthlySavingFor(
 
 /** A market price under a year old says little about the return to expect; a stated rate does. */
 function expectedReturn(asset: Asset): number | undefined {
-  return asset.getReturnSince() ? 0 : asset.getIRR();
+  return asset.getReturnSince() ? 0 : asset.getGrowthRate();
 }
 
 function allocatedReturn(goal: Goal, converter: CurrencyConverter): number {

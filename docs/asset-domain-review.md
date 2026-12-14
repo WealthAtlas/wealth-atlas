@@ -25,9 +25,10 @@ every item below is judged by:
    2026-12-10 by `docs/yearly-currency-rates.md`). Cost converts at each payment's yearly average
    rate, value at today's; the own-currency IRR is kept beside it and is what back-projection and
    goals grow by. This replaced "own currency only, value at today's rate, no history".
-4. **Income paid out is out of scope.** A dividend or interest payment that lands in a bank account
-   gets spent unless reinvested. Reinvested income is a BUY; accumulating funds carry it in the
-   price. So no income transaction type.
+4. **Dividends count in the return** (superseded 2026-12-14, #56). A `DIVIDEND` is cash paid out,
+   gross: in the holding's Gain, Return % and IRR, never in units, cost or value. A reinvested one is a
+   dividend plus a BUY. Interest and coupons stay out of scope; accumulating funds carry income in
+   the price.
 5. **Allocation should answer "how much is in equity, debt, gold, property".** The instrument
    (fund, ETF, policy) is a label, not the bucket.
 
@@ -205,9 +206,7 @@ empty, and 0 is a real value (written off).
 
 ## Dropped after the review of purpose
 
-- **Income transaction type** (was P1): income paid out is spent; reinvested income is a BUY
-  (principle 4). Distributing funds such as HUKX will show a slightly lower return than their
-  total return, which is acceptable for a "what is it worth" app.
+- **Income transaction type** (was P1): dropped then, built later as `DIVIDEND` (principle 4).
 - **FX-aware returns / `baseAmount` per transaction** (was P1): done another way, with yearly
   average rates converted on read rather than a stored amount per transaction (principle 3).
 

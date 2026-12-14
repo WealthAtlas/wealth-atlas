@@ -59,7 +59,7 @@ const operations = z
 const FIELDS = `Dates are YYYY-MM-DD. update merges data over the record; null clears a field.
 Fields by kind:
 asset: name, description, category (free label), assetClass (Equity | Debt | Cash | Real Estate | Gold | Crypto | Other; what allocation and drift group by), excludeFromAllocation (true for land, jewellery: kept out of allocation, still in net worth; an asset created without assetClass shows it as guessed until saved in the app), account (where it is held, e.g. Zerodha, Vanguard ISA, NRE FD; reuse an existing spelling), currency, isin (funds and listed securities only), valueModel (MARKET_BASED | FIXED_INCOME | MATURITY_BASED), interestRate (percent), maturityDate, maturityAmount, manualValue (on MATURITY_BASED: the surrender value today, which then replaces the maturity curve), yearEndValues {"2024": 590000} (worth on 31 Dec of each closed year, own currency; merged over the stored years, a year set to null is removed; not for FIXED_INCOME; list_records' missingYearEnds and get_overview's yearEndGaps list the gaps)
-transaction: assetId, type, quantity, totalAmount (positive; direction is type; 0 only on a buy with quantity, for a split or bonus), date
+transaction: assetId, type, quantity, totalAmount (positive; direction is type; 0 only on a buy with quantity, for a split or bonus; a dividend takes no quantity), date
 sip: assetId, price, quantity, startDate, endDate, frequency
 expense: amount, currency, date, category, isEssential, description
 loan: name, description, principalAmount, currency, startDate
@@ -69,7 +69,7 @@ goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency
 plan (create only; each create saves a new version and the newest is the plan): text (the whole plan, markdown), note (what changed and why)
 targetAllocation (update only, no id): targets [{category (an assetClass value), targetPercent 0-100, bandPercent (optional, default 5)}]; replaces the whole list, total at most 100, [] clears it
 currencyRates (update only, no id): code (a configured currency, not the rate currency), byYear {"2023": 102.68} (each closed year's average, in units of get_overview's rateCurrency per one unit of code); merged over the stored years; get_overview's missingRateYears lists the gaps
-Values: type buy | sell | received (gifted or inherited, amount = its value that day; kept out of invested). frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
+Values: type buy | sell | received (gifted or inherited, amount = its value that day; kept out of invested) | dividend (cash paid out, gross, before tax; counts in the holding's gain and IRR, never in units, invested or value; a reinvested one is a dividend plus a buy). frequency DAILY | WEEKLY | BIWEEKLY | MONTHLY | QUARTERLY | SEMI_ANNUALLY | ANNUALLY. currency is an ISO code (INR).
 Editing a schedule (sip or emi) never changes rows already generated: a new amount, frequency or startDate ends it at its last instalment and creates a second schedule from the next one. To fix past rows, edit them, or delete the schedule (which removes them) and create it again.`;
 
 const server = new McpServer({ name: 'wealth-atlas', version: '1.0.0' });

@@ -124,7 +124,13 @@ export function validateInvestment(investment: IInvestment): ValidationIssue[] {
     issues.push({ field: 'date', message: 'A valid date is required' });
   }
   if (!Object.values(InvestmentType).includes(investment.type)) {
-    issues.push({ field: 'type', message: 'Transaction type must be buy, sell or received' });
+    issues.push({
+      field: 'type',
+      message: 'Transaction type must be buy, sell, received or dividend',
+    });
+  }
+  if (investment.type === InvestmentType.DIVIDEND && isPositiveNumber(investment.quantity)) {
+    issues.push({ field: 'quantity', message: 'A dividend records no units' });
   }
   if (investment.quantity !== undefined && investment.quantity < 0) {
     issues.push({

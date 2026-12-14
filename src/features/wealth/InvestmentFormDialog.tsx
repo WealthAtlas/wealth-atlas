@@ -13,6 +13,7 @@ import { IInvestment, InvestmentType } from './Investment';
 import {
   TrendingUp as BuyIcon,
   CardGiftcard as ReceivedIcon,
+  Payments as DividendIcon,
   AccountBalance as InvestmentIcon,
   Timeline as QuantityIcon,
   TrendingDown as SellIcon,
@@ -63,14 +64,24 @@ export function InvestmentFormDialog({
   const type = investment.type || InvestmentType.BUY;
   const isSell = type === InvestmentType.SELL;
   const isReceived = type === InvestmentType.RECEIVED;
-  const color = isSell ? 'error' : isReceived ? 'info' : 'success';
-  const TypeIcon = isSell ? SellIcon : isReceived ? ReceivedIcon : BuyIcon;
+  const isDividend = type === InvestmentType.DIVIDEND;
+  const color = isSell ? 'error' : isReceived || isDividend ? 'info' : 'success';
+  const TypeIcon = isSell
+    ? SellIcon
+    : isReceived
+      ? ReceivedIcon
+      : isDividend
+        ? DividendIcon
+        : BuyIcon;
 
   const issues = validateInvestment(investment);
   const units = investment.quantity ?? 0;
   const fromPrice = priceEntry.unitPrice > 0;
   // Before any units are typed an empty amount is just an unfilled form, not an error.
-  const amountIssue = units > 0 ? issueFor(issues, 'totalAmount') : undefined;
+  const amountIssue =
+    units > 0 || (isDividend && investment.totalAmount !== 0)
+      ? issueFor(issues, 'totalAmount')
+      : undefined;
 
   return (
     <FormDialog
@@ -80,7 +91,11 @@ export function InvestmentFormDialog({
       tag={asset.name}
       canSubmit={isValid(issues)}
       issues={issues}
-      submitLabel={`${isSell ? 'Sell' : isReceived ? 'Record received' : 'Buy'} ${asset.name}`}
+      submitLabel={
+        isDividend
+          ? 'Record dividend'
+          : `${isSell ? 'Sell' : isReceived ? 'Record received' : 'Buy'} ${asset.name}`
+      }
       // Uncoloured, so it takes the button text colour and not its background.
       submitIcon={<TypeIcon />}
       submitColor={color}
@@ -140,6 +155,16 @@ export function InvestmentFormDialog({
                     </Stack>
                   }
                 />
+                <FormControlLabel
+                  value={InvestmentType.DIVIDEND}
+                  control={<Radio color="info" />}
+                  label={
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                      <DividendIcon sx={{ color: 'info.main', fontSize: 20 }} />
+                      <Text>Dividend</Text>
+                    </Stack>
+                  }
+                />
               </RadioGroup>
             </FormControl>
           </CardContent>
@@ -158,52 +183,56 @@ export function InvestmentFormDialog({
             fullWidth
           />
 
-          <NumberField
-            label="Quantity / Units"
-            decimals={6}
-            value={investment.quantity}
-            onValueChange={quantity =>
-              onTransactionChange({ ...investment, quantity: quantity || undefined })
-            }
-            prefix={<QuantityIcon color="action" />}
-            errorText={issueFor(issues, 'quantity')}
-            helperText={
-              units > 0 && investment.totalAmount > 0 && !fromPrice
-                ? `${formatMoney(investment.totalAmount / units, asset.currency)} per unit`
-                : 'Optional for a lump sum'
-            }
-            fullWidth
-          />
-        </Stack>
-
-        {/* Optional: let the total be worked out from a price per unit */}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <NumberField
-            label="Price per unit (optional)"
-            decimals={4}
-            value={priceEntry.unitPrice || undefined}
-            onValueChange={unitPrice =>
-              onPriceEntryChange({ ...priceEntry, unitPrice: unitPrice ?? 0 })
-            }
-            prefix={getCurrencySymbol(asset.currency)}
-            locale={inputLocale(asset.currency)}
-            helperText="Fills in the total from the units"
-            fullWidth
-          />
-          {fromPrice && (
-            <AmountField
-              label="Fees"
-              required={false}
-              value={priceEntry.fees}
-              currency={asset.currency}
-              onValueChange={fees => onPriceEntryChange({ ...priceEntry, fees })}
-              helperText={isSell ? 'Taken off what the sale brings in' : 'Added to the cost'}
+          {!isDividend && (
+            <NumberField
+              label="Quantity / Units"
+              decimals={6}
+              value={investment.quantity}
+              onValueChange={quantity =>
+                onTransactionChange({ ...investment, quantity: quantity || undefined })
+              }
+              prefix={<QuantityIcon color="action" />}
+              errorText={issueFor(issues, 'quantity')}
+              helperText={
+                units > 0 && investment.totalAmount > 0 && !fromPrice
+                  ? `${formatMoney(investment.totalAmount / units, asset.currency)} per unit`
+                  : 'Optional for a lump sum'
+              }
+              fullWidth
             />
           )}
         </Stack>
 
+        {/* Optional: let the total be worked out from a price per unit */}
+        {!isDividend && (
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <NumberField
+              label="Price per unit (optional)"
+              decimals={4}
+              value={priceEntry.unitPrice || undefined}
+              onValueChange={unitPrice =>
+                onPriceEntryChange({ ...priceEntry, unitPrice: unitPrice ?? 0 })
+              }
+              prefix={getCurrencySymbol(asset.currency)}
+              locale={inputLocale(asset.currency)}
+              helperText="Fills in the total from the units"
+              fullWidth
+            />
+            {fromPrice && (
+              <AmountField
+                label="Fees"
+                required={false}
+                value={priceEntry.fees}
+                currency={asset.currency}
+                onValueChange={fees => onPriceEntryChange({ ...priceEntry, fees })}
+                helperText={isSell ? 'Taken off what the sale brings in' : 'Added to the cost'}
+              />
+            )}
+          </Stack>
+        )}
+
         <AmountField
-          label="Total Amount"
+          label={isDividend ? 'Dividend amount' : 'Total Amount'}
           value={investment.totalAmount}
           currency={asset.currency}
           disabled={fromPrice}
@@ -212,11 +241,13 @@ export function InvestmentFormDialog({
           helperText={
             fromPrice
               ? `Price × units ${isSell ? '−' : '+'} fees`
-              : isReceived
-                ? 'Its value on the day you received it — not counted as invested'
-                : isSell
-                  ? 'What the sale brought in, after fees'
-                  : 'Total paid, including fees. 0 with units for a split or bonus'
+              : isDividend
+                ? 'The declared amount, before tax'
+                : isReceived
+                  ? 'Its value on the day you received it — not counted as invested'
+                  : isSell
+                    ? 'What the sale brought in, after fees'
+                    : 'Total paid, including fees. 0 with units for a split or bonus'
           }
         />
       </Stack>

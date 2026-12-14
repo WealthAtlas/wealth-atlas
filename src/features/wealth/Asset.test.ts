@@ -359,7 +359,16 @@ describe('Asset detail figures', () => {
         tx(InvestmentType.SELL, 1, 70),
         tx(InvestmentType.RECEIVED, 1, 40),
       ])
-    ).toEqual({ buys: 2, sells: 1, receipts: 1, bought: 150, sold: 70, received: 40 });
+    ).toEqual({
+      buys: 2,
+      sells: 1,
+      receipts: 1,
+      bought: 150,
+      sold: 70,
+      received: 40,
+      dividends: 0,
+      dividendTotal: 0,
+    });
   });
 });
 

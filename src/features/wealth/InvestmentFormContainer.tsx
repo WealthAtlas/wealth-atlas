@@ -78,7 +78,13 @@ export function InvestmentFormContainer({
       asset={asset}
       onClose={onClose}
       onSubmit={handleSubmit}
-      onTransactionChange={next => setInvestment(withPrice(next, priceEntry))}
+      onTransactionChange={next => {
+        if (next.type !== InvestmentType.DIVIDEND)
+          return setInvestment(withPrice(next, priceEntry));
+        // Units and a price typed before switching would otherwise block Save or set the total.
+        setPriceEntry({ unitPrice: 0, fees: 0 });
+        setInvestment({ ...next, quantity: undefined });
+      }}
       onPriceEntryChange={entry => {
         setPriceEntry(entry);
         setInvestment(withPrice(investment, entry));

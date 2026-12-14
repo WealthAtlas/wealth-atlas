@@ -4,6 +4,8 @@ export enum InvestmentType {
   SELL = 'sell',
   /** Gifted or inherited: money in at its value that day, but not money the user put in. */
   RECEIVED = 'received',
+  /** Cash paid out to the user, gross (before tax): counts in the return, never in units, cost or value. */
+  DIVIDEND = 'dividend',
 }
 
 export interface IInvestment {
@@ -48,14 +50,24 @@ export class Investment implements IInvestment {
     return this.type === InvestmentType.RECEIVED;
   }
 
-  /** Total value with direction applied: negative for sells. */
+  public isDividend(): boolean {
+    return this.type === InvestmentType.DIVIDEND;
+  }
+
+  /** Money put into the holding: negative for sells, 0 for a dividend, which leaves it as it was. */
   public getSignedAmount(): number {
+    if (this.isDividend()) return 0;
     return this.isSell() ? -this.totalAmount : this.totalAmount;
+  }
+
+  /** The return calculation's flow: a dividend is money back to the user, like a sell. */
+  public getCashFlow(): number {
+    return this.isDividend() ? -this.totalAmount : this.getSignedAmount();
   }
 
   /** Quantity with direction applied: negative for sells. */
   public getSignedQuantity(): number {
-    if (this.quantity === undefined) return 0;
+    if (this.quantity === undefined || this.isDividend()) return 0;
     return this.isSell() ? -this.quantity : this.quantity;
   }
 
@@ -94,6 +106,8 @@ export interface TransactionSummary {
   sold: number;
   /** Value of what was gifted or inherited, on the day it came. */
   received: number;
+  dividends: number;
+  dividendTotal: number;
 }
 
 export function summariseTransactions(investments: Investment[]): TransactionSummary {
@@ -104,11 +118,16 @@ export function summariseTransactions(investments: Investment[]): TransactionSum
     bought: 0,
     sold: 0,
     received: 0,
+    dividends: 0,
+    dividendTotal: 0,
   };
   for (const investment of investments) {
     if (investment.type === InvestmentType.BUY) {
       summary.buys++;
       summary.bought += investment.totalAmount;
+    } else if (investment.isDividend()) {
+      summary.dividends++;
+      summary.dividendTotal += investment.totalAmount;
     } else if (investment.isReceived()) {
       summary.receipts++;
       summary.received += investment.totalAmount;

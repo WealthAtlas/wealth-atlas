@@ -45,6 +45,7 @@ export interface PrimaryFigures {
   invested: number;
   received: number;
   realised: number | undefined;
+  dividends: number;
   profitLoss: number | undefined;
   returnPercent: number | undefined;
   irr: number | undefined;
@@ -78,6 +79,7 @@ export class Asset implements IAsset {
   private readonly investments: Investment[];
   private readonly sips: SIP[];
   private irr: { value: number | undefined } | undefined;
+  private growthRate?: { value: number | undefined };
   private primaryIrr: { converter: CurrencyConverter; value: number | undefined } | undefined;
   private readonly assetClassGuessed: boolean;
 
@@ -176,6 +178,13 @@ export class Asset implements IAsset {
     return this.tracksQuantity() ? this.heldCost(undefined, false, converter).realised : undefined;
   }
 
+  /** Dividends paid to date, net as received. */
+  public getDividends(converter?: CurrencyConverter): number {
+    return this.getInvestments(new Date(), false)
+      .filter(tx => tx.isDividend())
+      .reduce((total, tx) => total + this.paid(tx.totalAmount, tx.date, converter), 0);
+  }
+
   /** An amount paid on `date`: in the primary currency at that year's rate, or as is without a converter. */
   private paid(amount: number, date: Date, converter: CurrencyConverter | undefined): number {
     return converter ? converter.toBase(amount, this.currency, date) : amount;
@@ -204,6 +213,7 @@ export class Asset implements IAsset {
     let realised = 0;
     for (const tx of this.getInvestments(till, includeFuture)) {
       const quantity = tx.quantity ?? 0;
+      if (tx.isDividend()) continue;
       const amount = this.paid(tx.totalAmount, tx.date, converter);
       if (!tx.isSell()) {
         if (tx.isReceived()) received += amount;
@@ -293,7 +303,7 @@ export class Asset implements IAsset {
     const value = this.getValue();
     if (value === undefined) return undefined;
     const now = converter ? converter.toBase(value, this.currency) : value;
-    return now - this.getCostBasis(converter);
+    return now - this.getCostBasis(converter) + this.getDividends(converter);
   }
 
   public getValue(): number | undefined {
@@ -337,8 +347,8 @@ export class Asset implements IAsset {
         const investments = this.getInvestments(date, includeFutureInvestments);
         // No transactions at all: the recorded value is the whole story. Some, but
         // none yet by `date`: nothing was held then, so 0 (not today's value).
-        if (this.investments.length === 0) return this.getMarketValue();
-        if (investments.length === 0) return 0;
+        if (this.investments.every(tx => tx.isDividend())) return this.getMarketValue();
+        if (investments.every(tx => tx.isDividend())) return 0;
         // Every unit sold by `date`: worth nothing, whatever the cash flows sum to.
         if (
           this.tracksQuantity() &&
@@ -365,7 +375,7 @@ export class Asset implements IAsset {
         const between = this.valueBetweenKnownPoints(date);
         if (between !== undefined) return between;
 
-        const irr = this.getIRR();
+        const irr = this.getGrowthRate();
         if (irr === undefined) return undefined;
         return IRRCalculator.getInstance().calculateFutureValueOnIRR(
           investments.map(toCashFlow),
@@ -481,7 +491,10 @@ export class Asset implements IAsset {
    * closed or matured asset stops the year before it closed: that year-end is 0 or the payout.
    */
   public getMissingYearEnds(today: Date): number[] {
-    const dates = this.getInvestments(today, false).map(tx => tx.date);
+    // A dividend can arrive after the last unit is sold; it doesn't extend the holding.
+    const dates = this.getInvestments(today, false)
+      .filter(tx => !tx.isDividend())
+      .map(tx => tx.date);
     if (!this.tracksYearEnds() || dates.length === 0) return [];
     let last = today.getUTCFullYear() - 1;
     const status = this.getStatus(today);
@@ -646,8 +659,32 @@ export class Asset implements IAsset {
    * the iterative solver.
    */
   public getIRR(): number | undefined {
-    if (!this.irr) this.irr = { value: this.solveIRR() };
+    if (!this.irr) this.irr = { value: this.solveIRR(true) };
     return this.irr.value;
+  }
+
+  /**
+   * The IRR without dividends: what the holding itself grows by. Back-projection and goals use it,
+   * since a dividend paid out is not in the value and must not compound into it.
+   */
+  public getGrowthRate(): number | undefined {
+    if (!this.investments.some(tx => tx.isDividend())) return this.getIRR();
+    if (!this.growthRate) this.growthRate = { value: this.solveIRR(false) };
+    return this.growthRate.value;
+  }
+
+  /**
+   * The flows an IRR measured to `till` is solved from. A dividend paid after `till` still counts,
+   * dated at `till`: an old recorded value would otherwise lose it.
+   */
+  private returnFlows(till: Date, withDividends: boolean) {
+    return this.getInvestments(new Date(), false)
+      .filter(tx => (tx.isDividend() ? withDividends : tx.date <= till))
+      .map(tx => ({
+        date: tx.date > till ? till : tx.date,
+        paidOn: tx.date,
+        amount: tx.getCashFlow(),
+      }));
   }
 
   /**
@@ -664,6 +701,7 @@ export class Asset implements IAsset {
       invested: this.getTotalInvestedAmount(undefined, false, converter),
       received: this.getTotalReceivedAmount(undefined, false, converter),
       realised: this.getRealisedGain(converter),
+      dividends: this.getDividends(converter),
       profitLoss: this.getProfitLoss(converter),
       returnPercent: this.getReturnPercent(converter),
       irr: this.getPrimaryIRR(converter),
@@ -692,20 +730,20 @@ export class Asset implements IAsset {
     const value = market ? this.getMarketValue() : this.getValue();
     // No value, or worth nothing: the own IRR already says what that means (0, or a total loss).
     if (value === undefined || value === 0) return this.getIRR();
-    const flows = this.getInvestments(horizon, false);
+    const flows = this.returnFlows(horizon, true);
     // Under a year the solver gives the plain return, not a yearly rate: keep the own one.
     if (flows.length === 0 || addUtcYears(flows[0].date, 1) > horizon) return this.getIRR();
     return IRRCalculator.getInstance().calculateIRR({
-      transactions: flows.map(tx => ({
-        date: tx.date,
-        amount: converter.toBase(tx.getSignedAmount(), this.currency, tx.date),
+      transactions: flows.map(flow => ({
+        date: flow.date,
+        amount: converter.toBase(flow.amount, this.currency, flow.paidOn),
       })),
       value: converter.toBase(value, this.currency, horizon),
       valueUpdatedOn: horizon,
     });
   }
 
-  private solveIRR(): number | undefined {
+  private solveIRR(withDividends: boolean): number | undefined {
     switch (this.valueModel) {
       case ValueModel.MARKET_BASED: {
         // No price yet: valued at cost. Worth 0 while still held: a total loss.
@@ -717,7 +755,7 @@ export class Asset implements IAsset {
         // the older, smaller value fit at -100% and zero the asset.
         const valuedOn = this.getMarketValueDate() ?? new Date();
         return IRRCalculator.getInstance().calculateIRR({
-          transactions: this.cashFlows(valuedOn, false),
+          transactions: this.returnFlows(valuedOn, withDividends),
           value,
           valueUpdatedOn: valuedOn,
         });
@@ -725,7 +763,7 @@ export class Asset implements IAsset {
       case ValueModel.MATURITY_BASED:
         if (this.maturityAmount === undefined || this.maturityDate === undefined) return undefined;
         return IRRCalculator.getInstance().calculateIRR({
-          transactions: this.cashFlows(new Date(), false),
+          transactions: this.returnFlows(new Date(), withDividends),
           value: this.maturityAmount ?? 0,
           valueUpdatedOn: this.maturityDate ?? new Date(),
           wholeFirstYear: false,
