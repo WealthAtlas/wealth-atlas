@@ -32,12 +32,17 @@ Uses the `wealth-atlas` MCP tools.
    - Ask whether any of it may be needed within two years; that part goes to liquid/debt, untilted.
    - Plain split: close the target gaps as in step 6.
    - `get_fund` each proxy for its `signals`: `trend` (`average10m`, `percentFromAverage`,
-     `aboveTrend`), `fromPeakPercent`, `rolling3yPositivePercent`. For equity, search the web for the
-     Nifty P/E and its historical range, and cite it.
-   - Tilt each target, in total within the band: below trend −5; equity P/E in the top fifth of its
-     history −5; a one-line macro thesis (war, rates, a sector shift) ±5. Removed weight goes to
-     classes above trend, else to liquid/debt. Split the lump to close gaps against the tilted
-     targets; choose funds as in step 5.
+     `aboveTrend`), `fromPeakPercent`, `rolling3yPositivePercent`. For each equity class, search the
+     web for its own index's P/E and historical range (Nifty for Indian equity, S&P 500 for US), and
+     cite it.
+   - Tilt the targets in this order, so the same signals always give the same split:
+     1. Per class, add up its reasons: below trend −5; its index's P/E in the top fifth of its
+        history −5; a one-line macro thesis (war, rates, a sector shift) ±5.
+     2. Cap each class's sum at ±10 and its target at 0.
+     3. The targets must still total 100: give the freed weight to classes above trend in proportion
+        to their targets, none past +10 in total; the rest goes to liquid/debt, which alone may pass
+        +10. A net excess (more raised than cut) comes out of liquid/debt.
+   - Split the lump to close gaps against the tilted targets; choose funds as in step 5.
    - Present the recommendation first, then a table per class (target, trend, from peak, rolling
      3-year, P/E for equity, tilt and its reason), the tilted and the plain split.
    - Once the user decides, append the deploy to the plan's "Deploy log" (`wealth-record`'s plan
