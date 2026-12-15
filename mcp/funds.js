@@ -79,5 +79,44 @@ export function summariseFund({ meta, data }) {
           : null,
     },
     maxDrawdown5yPercent: percent(drawdown),
+    signals: signals(navs),
+  };
+}
+
+/** Trend, distance from peak and 3-year consistency, for timing a lump; navs oldest first. */
+function signals(navs) {
+  const latest = navs.at(-1).nav;
+  // Last NAV of each calendar month; a month without a NAV is absent, never zero.
+  const monthEnd = new Map();
+  for (const { t, nav } of navs) {
+    const date = new Date(t);
+    monthEnd.set(date.getUTCFullYear() * 12 + date.getUTCMonth(), nav);
+  }
+
+  const lastTen = [...monthEnd.values()].slice(-10);
+  const average10m = lastTen.reduce((sum, nav) => sum + nav, 0) / lastTen.length;
+  const trend =
+    lastTen.length < 10
+      ? null
+      : {
+          average10m,
+          percentFromAverage: percent(latest / average10m - 1),
+          aboveTrend: latest > average10m,
+        };
+
+  let windows = 0;
+  let gains = 0;
+  for (const [month, nav] of monthEnd) {
+    const start = monthEnd.get(month - 36);
+    if (start === undefined) continue;
+    windows++;
+    if (nav > start) gains++;
+  }
+
+  const peak = Math.max(...navs.map(point => point.nav));
+  return {
+    trend,
+    fromPeakPercent: percent(latest / peak - 1) || 0, // || 0: a new high reads 0, not -0
+    rolling3yPositivePercent: windows < 12 ? null : percent(gains / windows),
   };
 }

@@ -128,7 +128,7 @@ server.registerTool(
   'get_fund',
   {
     description:
-      'One mutual fund scheme from AMFI NAVs (mfapi.in): category, fund house, latest NAV and its date, trailing returns (6m and 1y absolute, longer ones CAGR, in percent) and max drawdown over 5 years. No expense ratio, AUM, holdings or manager: search the web for those.',
+      'One mutual fund scheme from AMFI NAVs (mfapi.in): category, fund house, latest NAV and its date, trailing returns (6m and 1y absolute, longer ones CAGR, in percent), max drawdown over 5 years, and signals: the mean of the last 10 month-end NAVs and how far the latest NAV is from it in percent (trend, null under 10 months), percent below the all-time high, and the share of 3-year month-end windows with a gain (null under 12 windows). No expense ratio, AUM, holdings or manager: search the web for those.',
     inputSchema: z.object({ schemeCode: z.number().int().positive() }),
     annotations: readOnly,
   },

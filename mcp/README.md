@@ -20,7 +20,8 @@ whether you are prompted. Allow-list `apply_changes` only if you want writes wit
 ## Fund data
 
 `search_funds` and `get_fund` read Indian mutual fund NAVs from [mfapi.in](https://www.mfapi.in/)
-(free, no key) and need no app tab. `get_fund` reports trailing returns and 5-year max drawdown;
+(free, no key) and need no app tab. `get_fund` reports trailing returns, 5-year max drawdown and timing
+signals (10-month trend, distance from the all-time high, share of 3-year windows with a gain);
 expense ratio, AUM and holdings are not in that data.
 
 ## Undo
