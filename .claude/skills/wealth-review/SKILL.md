@@ -24,7 +24,25 @@ Uses the `wealth-atlas` MCP tools.
 6. For "what do I invest this month": read the plan's targets and the overview's drift, ask the
    amount available, then split it to close the gaps. Judge each chosen fund as in step 5, and name a
    better fund in the same category when one clearly is.
-7. Lead with a recommendation and its reason. You are not a licensed adviser; say so when
+7. For a lump to invest ("I have ₹X"), the seasonal deploy: step 6, tilted by timing signals.
+   - If the plan has no "Seasonal deploy" section, propose one first (`wealth-record`'s plan rule):
+     the band, ±10 percentage points per target category, never below 0, and one proxy fund
+     (scheme code) per category. Defaults: Nifty 50 → 120716, gold → 119788, US → 148381,
+     liquid/debt → 143269. Ask for any category without one.
+   - Ask whether any of it may be needed within two years; that part goes to liquid/debt, untilted.
+   - Plain split: close the target gaps as in step 6.
+   - `get_fund` each proxy for its `signals`: `trend` (`average10m`, `percentFromAverage`,
+     `aboveTrend`), `fromPeakPercent`, `rolling3yPositivePercent`. For equity, search the web for the
+     Nifty P/E and its historical range, and cite it.
+   - Tilt each target, in total within the band: below trend −5; equity P/E in the top fifth of its
+     history −5; a one-line macro thesis (war, rates, a sector shift) ±5. Removed weight goes to
+     classes above trend, else to liquid/debt. Split the lump to close gaps against the tilted
+     targets; choose funds as in step 5.
+   - Present the recommendation first, then a table per class (target, trend, from peak, rolling
+     3-year, P/E for equity, tilt and its reason), the tilted and the plain split.
+   - Once the user decides, append the deploy to the plan's "Deploy log" (`wealth-record`'s plan
+     rule): date, amount, signals, tilted split, plain split, macro thesis.
+8. Lead with a recommendation and its reason. You are not a licensed adviser; say so when
    recommending. Prefer closing an allocation gap with new money over selling.
-8. When the user decides something, or part of the plan no longer holds, offer to rewrite the plan:
+9. When the user decides something, or part of the plan no longer holds, offer to rewrite the plan:
    follow `wealth-record`'s plan rule.
