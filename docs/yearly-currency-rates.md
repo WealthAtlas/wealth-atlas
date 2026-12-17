@@ -2,7 +2,7 @@
 
 Decided 2026-12-10. Generic by design: nothing assumes a country, a currency or a rate provider;
 INR and GBP below are examples only. Replaces the rule "no historical exchange rates; only value is converted, at
-today's rate" (`docs/asset-domain-review.md`, `CurrencyConverter`).
+today's rate" (`CurrencyConverter`).
 
 ## The rule
 
@@ -127,7 +127,7 @@ Figures in the primary currency, both IRRs per asset, and the `currencyRates` ki
 5. Loans: paid and interest by year.
 6. Expenses: combined total, lint, docs.
 
-Then `docs/asset-domain-review.md`, the converter's comments and the `wealth-*` skills.
+Then the converter's comments and the `wealth-*` skills.
 
 **Tests (domain only):** year lookup and the interpolation (gap, before first, after last, no
 data); buy in 2020, partial sell in 2023, in a non-rate currency; primary-currency IRR against

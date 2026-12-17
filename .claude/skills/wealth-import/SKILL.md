@@ -12,7 +12,7 @@ connect (`mcp/README.md`) and stop.
    trade once: exports overlap and copies are common (match on trade id). Note the periods no file
    covers.
 2. `list_records` for what it may touch (assets, loans, and expenses or transactions in the same date
-   range). Reuse existing assets, loans and category spellings.
+   range). Reuse existing assets, loans, asset classes and expense categories.
 3. Holdings files: reconcile before writing (below).
 4. Map rows to operations. Every amount and date must come from the file; ask about anything you
    would have to guess (currency, which asset, whether a debit is an expense or a transfer). A new

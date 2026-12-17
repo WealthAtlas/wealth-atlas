@@ -35,11 +35,11 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 `Asset.getStatus(on)` is Active, Matured (fixed-income or maturity-based past `maturityDate`) or
 Closed (market-priced, every recorded unit sold, or sold with a 0 value): computed, never stored.
 
-`assetClass` is what allocation and the assets list group by: one of the classes the user manages in
-Settings, required, and `Other` on a row with none. It does **not** pick the model. An old row may
+`assetClass` is what allocation and the optional assets-list grouping use (the list is ungrouped by
+default): one of the classes the user manages in Settings, required, and `Other` on a row with none. It does **not** pick the model. An old row may
 still hold a retired `category`; nothing reads it. `excludeFromAllocation` (land, jewellery) keeps a holding out
 of drift and the dashboard allocation chart, never out of net worth. `account` (free text, trimmed
-on read) only groups the assets list; the form suggests the spellings already in use.
+on read) is an optional grouping of the assets list; the form suggests the spellings already in use.
 
 - **MARKET_BASED** — the newer of `manualValue` and `scriptValue`. A script value is a _per-unit_
   price × `getCurrentHoldings()` when the asset records quantities, else a whole-position value;
