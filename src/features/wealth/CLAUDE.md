@@ -36,10 +36,9 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 Closed (market-priced, every recorded unit sold, or sold with a 0 value): computed, never stored.
 
 `category` is a free label (the form suggests the old built-ins) and does **not** pick the model;
-on a new asset it only suggests one (`defaultValueModel`: Fixed Deposit → Fixed income) and a class
-until the user chooses. `assetClass` (`src/shared/AssetClass.ts`, closed) is what allocation groups
-by; a row saved before it existed reads as `assetClassForCategory(category)` and
-`isAssetClassGuessed()` until saved. `excludeFromAllocation` (land, jewellery) keeps a holding out
+on a new asset it only suggests one (`defaultValueModel`: Fixed Deposit → Fixed income).
+`assetClass` is what allocation groups by: one of the classes the user manages in Settings, required,
+and `Other` on a row with none. `excludeFromAllocation` (land, jewellery) keeps a holding out
 of drift and the dashboard allocation chart, never out of net worth. `account` (free text, trimmed
 on read) only groups the assets list; the form suggests the spellings already in use.
 
@@ -89,17 +88,18 @@ each asset once, capped at 100%.
 
 ## Target allocation
 
-`AllocationDrift.ts` compares each asset class's actual share with its intended share, over the
-holdings not marked `excludeFromAllocation`, inside a
-tolerance band; the dashboard drift card is built from it. The policy is
-`ISettings.targetAllocation`, a field on the settings singleton rather than a table: the shares only
-mean something as a set, and `settings` already syncs. `Goal.allocations` is a different thing
-(earmarking part of an asset for a goal). Three rules: **no default is shipped** (a 60/40 would read
-as advice); **empty is a real state**, distinct from on target; and **a 0% target is meaningful**, so
-`normaliseTargetAllocation` tests for `undefined`, not falsiness. A target's key is still
-`category`, holding an `AssetClass`; one saved against an old category reads as its class, summed
-per class. `validateTargetAllocation` rejects
-a set over 100%; under 100% is allowed and reported as `untargeted`.
+`ISettings.targetAllocation` is the list of asset classes, each with its target if it has one: one
+list, so the two cannot disagree. Read it through `assetClassesOf` (an unedited, empty list reads as
+the built-in names, with no targets) and write it through `AllocationPolicyService.saveAssetClasses`.
+`validateAssetClasses` holds every rule: no duplicates, at most 100% in all (less is allowed and
+reported as `untargeted`), and no class missing that an asset still uses. There is no rename: add the
+new class, move the assets, remove the old one.
+
+`AllocationDrift.ts` compares each class's actual share with its target, over the holdings not marked
+`excludeFromAllocation`, inside a tolerance band; the dashboard drift card is built from it. **No
+default target is shipped** (a 60/40 would read as advice), and **a 0% target is meaningful**, so test
+for `undefined`, not falsiness. `Goal.allocations` is a different thing (earmarking part of an asset
+for a goal).
 
 ## Module
 

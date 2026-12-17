@@ -47,8 +47,9 @@ A fund or listed security gets its `isin` (12 characters, upper case, from the s
 factsheet; for an Indian fund, `get_fund` returns it). Land, jewellery and deposits have none: leave
 it unset rather than invent one.
 
-A new asset gets an `assetClass` (Equity, Debt, Cash, Real Estate, Gold, Crypto, Other): what it is
-exposed to, not its wrapper (a UK pension in index funds is Equity, EPF is Debt). Land and personal
-jewellery also get `excludeFromAllocation: true`: still in net worth, out of the target allocation.
+A new asset needs an `assetClass`, one of the user's own (`list_records` `targetAllocation` names
+them; they manage the list in Settings → Target allocation): what it is exposed to, not its wrapper
+(a UK pension in index funds is Equity, EPF is Debt). Land and personal jewellery also get
+`excludeFromAllocation: true`: still in net worth, out of the target allocation.
 Set `account` (Zerodha, Vanguard ISA, NRE FD) when the user names where it is held, spelled as an
 existing asset spells it: the list groups by that exact text.

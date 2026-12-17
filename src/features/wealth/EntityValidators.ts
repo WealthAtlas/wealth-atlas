@@ -1,10 +1,10 @@
 import { IAsset } from './Asset';
-import { AssetClass, isAssetClass } from '@/shared/AssetClass';
 import { IInvestment, InvestmentType } from './Investment';
 import { ISIP } from './SIP';
 import { ValueModel } from './ValueModel';
 import { IGoal } from './Goal';
-import { ICategoryTarget } from '@/shared/Settings';
+import { IAssetClass } from '@/shared/Settings';
+import { round } from '@/shared/MoneyFormat';
 import { validateSchedule } from '@/shared/AbstractSchedule';
 import {
   isPositiveNumber,
@@ -30,8 +30,8 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
   if (!asset.category) {
     issues.push({ field: 'category', message: 'Category is required' });
   }
-  if (asset.assetClass !== undefined && !isAssetClass(asset.assetClass)) {
-    issues.push({ field: 'assetClass', message: 'Unknown asset class' });
+  if (!asset.assetClass) {
+    issues.push({ field: 'assetClass', message: 'Asset class is required' });
   }
   validateCurrency(asset.currency, issues);
   if (asset.isin !== undefined && !isIsin(asset.isin)) {
@@ -180,72 +180,60 @@ export function validateGoal(goal: IGoal): ValidationIssue[] {
 }
 
 /**
- * The target allocation, validated as a whole rather than row by row: the
- * shares only mean anything relative to each other, so "does this add up" is
- * the rule that matters and it cannot be checked one entry at a time.
- *
- * An empty allocation is valid — it is the state of having no policy yet, not a
- * broken one.
+ * The asset classes and their targets, validated as a whole: the shares only mean anything relative
+ * to each other, and a class an asset still uses (`inUse`) cannot be left out.
  */
-export function validateTargetAllocation(targets: ICategoryTarget[]): ValidationIssue[] {
+export function validateAssetClasses(
+  classes: IAssetClass[],
+  inUse: readonly string[]
+): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
-  const known = new Set<string>(Object.values(AssetClass));
+  const isPercent = (value: unknown) => typeof value === 'number' && value >= 0 && value <= 100;
   const seen = new Set<string>();
 
-  targets.forEach(target => {
-    if (!target.category) {
-      issues.push({ field: 'category', message: 'Every target needs an asset class' });
-      return;
-    }
-    if (!known.has(target.category)) {
+  for (const { category, targetPercent, bandPercent } of classes) {
+    if (typeof category !== 'string' || category === '' || category !== category.trim()) {
       issues.push({
         field: 'category',
-        message: `"${target.category}" is not an asset class`,
+        message: 'Every asset class needs a name, with no spaces around it',
       });
+      continue;
     }
-    if (seen.has(target.category)) {
-      issues.push({
-        field: 'category',
-        message: `"${target.category}" has more than one target`,
-      });
+    const key = category.toLowerCase();
+    if (seen.has(key)) {
+      issues.push({ field: 'category', message: `"${category}" is listed more than once` });
     }
-    seen.add(target.category);
-
-    if (
-      typeof target.targetPercent !== 'number' ||
-      !Number.isFinite(target.targetPercent) ||
-      target.targetPercent < 0 ||
-      target.targetPercent > 100
-    ) {
+    seen.add(key);
+    if (targetPercent !== undefined && !isPercent(targetPercent)) {
       issues.push({
         field: 'targetPercent',
-        message: `Target for "${target.category}" must be between 0 and 100`,
+        message: `Target for "${category}" must be between 0 and 100`,
       });
     }
-
-    if (
-      target.bandPercent !== undefined &&
-      (!Number.isFinite(target.bandPercent) || target.bandPercent < 0 || target.bandPercent > 100)
-    ) {
+    if (bandPercent !== undefined && !isPercent(bandPercent)) {
       issues.push({
         field: 'bandPercent',
-        message: `Band for "${target.category}" must be between 0 and 100`,
+        message: `Band for "${category}" must be between 0 and 100`,
       });
     }
-  });
+  }
 
-  const total = targets.reduce(
-    (sum, target) => sum + (Number.isFinite(target.targetPercent) ? target.targetPercent : 0),
-    0
-  );
-
-  // Over 100 is impossible to hold and would make every drift wrong. Under 100
-  // is allowed but flagged: a policy covering 80% of the portfolio leaves the
-  // rest undirected, which is a decision worth seeing rather than an error.
-  if (targets.length > 0 && Math.round(total * 100) / 100 > 100) {
+  // Under 100 is allowed: the rest of the portfolio is undirected, which the screen shows.
+  const total = round(classes.reduce((sum, { targetPercent }) => sum + (targetPercent ?? 0), 0));
+  if (total > 100) {
     issues.push({
       field: 'targetPercent',
-      message: `Targets add up to ${Math.round(total * 100) / 100}%, which is more than 100%`,
+      message: `Targets add up to ${total}%, which is more than 100%`,
+    });
+  }
+
+  const listed = new Set(classes.map(({ category }) => category));
+  for (const name of new Set(inUse)) {
+    if (listed.has(name)) continue;
+    const count = inUse.filter(used => used === name).length;
+    issues.push({
+      field: 'category',
+      message: `"${name}" is still used by ${count} ${count === 1 ? 'asset' : 'assets'}: keep it on the list, or move them to another class first`,
     });
   }
 

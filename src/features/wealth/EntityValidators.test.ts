@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { IAsset } from './Asset';
-import { AssetClass } from '@/shared/AssetClass';
 import { IInvestment, InvestmentType } from './Investment';
 import { ValueModel } from './ValueModel';
 import { Currency } from '@/shared/Currency';
+import { IAssetClass } from '@/shared/Settings';
 import {
   validateGoalAllocations,
   validateAsset,
   validateInvestment,
-  validateTargetAllocation,
+  validateAssetClasses,
   validateScript,
   isIsin,
 } from './EntityValidators';
@@ -18,6 +18,7 @@ const MARKET_ASSET: IAsset = {
   id: 1,
   name: 'Nifty 50 Index',
   description: '',
+  assetClass: 'Equity',
   category: 'Index Fund',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
@@ -48,11 +49,11 @@ describe('validateAsset', () => {
     );
   });
 
-  it('accepts a row with no asset class, and rejects one outside the list', () => {
-    expect(validateAsset({ ...MARKET_ASSET, assetClass: AssetClass.EQUITY })).toEqual([]);
-    expect(
-      issueFor(validateAsset({ ...MARKET_ASSET, assetClass: 'Stamps' as AssetClass }), 'assetClass')
-    ).toBe('Unknown asset class');
+  it('requires an asset class, whatever its name', () => {
+    expect(validateAsset({ ...MARKET_ASSET, assetClass: 'Pension' })).toEqual([]);
+    expect(issueFor(validateAsset({ ...MARKET_ASSET, assetClass: undefined }), 'assetClass')).toBe(
+      'Asset class is required'
+    );
   });
 
   it('takes year-end values only for closed years, as a number of 0 or more', () => {
@@ -173,75 +174,51 @@ describe('validateInvestment', () => {
   });
 });
 
-describe('validateTargetAllocation', () => {
-  it('accepts an empty allocation, which is the state of having no policy', () => {
-    expect(validateTargetAllocation([])).toEqual([]);
-  });
+describe('validateAssetClasses', () => {
+  const messages = (classes: IAssetClass[], inUse: string[] = []) =>
+    validateAssetClasses(classes, inUse).map(issue => issue.message);
 
-  it('accepts targets that add up to 100', () => {
-    const issues = validateTargetAllocation([
-      { category: AssetClass.EQUITY, targetPercent: 60, bandPercent: 5 },
-      { category: AssetClass.DEBT, targetPercent: 40 },
-    ]);
-
-    expect(issues).toEqual([]);
+  it('accepts any names, with or without a target, up to 100% in all', () => {
+    expect(
+      messages([
+        { category: 'Equity', targetPercent: 60, bandPercent: 5 },
+        { category: 'Pension', targetPercent: 40 },
+        { category: 'Crypto', targetPercent: 0 },
+        { category: 'Art' },
+      ])
+    ).toEqual([]);
   });
 
   it('rejects targets adding up to more than 100, which cannot be held', () => {
-    const issues = validateTargetAllocation([
-      { category: AssetClass.EQUITY, targetPercent: 80 },
-      { category: AssetClass.DEBT, targetPercent: 50 },
-    ]);
-
-    expect(issues.some(issue => issue.message.includes('more than 100%'))).toBe(true);
-  });
-
-  it('allows an allocation that covers less than the whole portfolio', () => {
-    // A policy over part of the portfolio is a real choice, not an error: the
-    // rest is simply undirected, which `untargeted` reports.
-    const issues = validateTargetAllocation([{ category: AssetClass.EQUITY, targetPercent: 50 }]);
-
-    expect(issues).toEqual([]);
-  });
-
-  it('rejects a category the app does not know', () => {
-    const issues = validateTargetAllocation([{ category: 'Beanie Babies', targetPercent: 10 }]);
-
-    expect(issues).toEqual([
-      { field: 'category', message: '"Beanie Babies" is not an asset class' },
-    ]);
-  });
-
-  it('rejects the same category twice, which would make the drift ambiguous', () => {
-    const issues = validateTargetAllocation([
-      { category: AssetClass.GOLD, targetPercent: 10 },
-      { category: AssetClass.GOLD, targetPercent: 20 },
-    ]);
-
-    expect(issues.some(issue => issue.message.includes('more than one target'))).toBe(true);
-  });
-
-  it('rejects a percentage outside 0-100', () => {
     expect(
-      validateTargetAllocation([{ category: AssetClass.GOLD, targetPercent: -1 }])
-    ).toHaveLength(1);
-    expect(
-      validateTargetAllocation([{ category: AssetClass.GOLD, targetPercent: 101 }])
-    ).toHaveLength(2); // out of range, and over the 100% total
+      messages([
+        { category: 'Equity', targetPercent: 80 },
+        { category: 'Debt', targetPercent: 50 },
+      ])
+    ).toEqual(['Targets add up to 130%, which is more than 100%']);
   });
 
-  it('accepts a deliberate zero target', () => {
-    const issues = validateTargetAllocation([{ category: AssetClass.CRYPTO, targetPercent: 0 }]);
-
-    expect(issues).toEqual([]);
-  });
-
-  it('rejects an unusable band', () => {
-    const issues = validateTargetAllocation([
-      { category: AssetClass.GOLD, targetPercent: 10, bandPercent: 200 },
+  it('rejects a missing name, and the same name in another case', () => {
+    expect(messages([{ category: '' }])).toHaveLength(1);
+    expect(messages([{ category: ' Gold' }])).toHaveLength(1);
+    expect(messages([{ category: 'Gold' }, { category: 'gold' }])).toEqual([
+      '"gold" is listed more than once',
     ]);
+  });
 
-    expect(issues.some(issue => issue.field === 'bandPercent')).toBe(true);
+  it('rejects a percentage outside 0-100, or sent as text', () => {
+    expect(messages([{ category: 'Gold', targetPercent: -1 }])).toHaveLength(1);
+    expect(messages([{ category: 'Gold', targetPercent: NaN }])).toHaveLength(1);
+    expect(messages([{ category: 'Gold', targetPercent: '60' as unknown as number }])).toHaveLength(
+      1
+    );
+    expect(messages([{ category: 'Gold', targetPercent: 10, bandPercent: 200 }])).toHaveLength(1);
+  });
+
+  it('refuses to drop a class an asset still uses', () => {
+    expect(messages([{ category: 'Equity' }], ['Equity', 'Gold', 'Gold'])).toEqual([
+      '"Gold" is still used by 2 assets: keep it on the list, or move them to another class first',
+    ]);
   });
 });
 

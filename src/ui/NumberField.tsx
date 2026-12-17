@@ -1,5 +1,5 @@
 import { InputAdornment } from '@mui/material';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { formatNumberText, formatTypedText, parseNumberText, syncNumberText } from './AmountText';
 import { TextInput, TextInputProps } from './TextInput';
 
@@ -35,8 +35,16 @@ export function NumberField({
 }: NumberFieldProps) {
   const [text, setText] = useState(() => formatNumberText(value, decimals, locale));
 
+  // Typed text is kept while it reads as the value; a form may store a cleared field as 0. A value
+  // that arrives any other way is shown as it is, so a saved 0 is not left blank.
+  const typing = useRef(false);
+
   useEffect(() => {
-    setText(current => syncNumberText(current, value, decimals, locale));
+    setText(current =>
+      typing.current
+        ? syncNumberText(current, value, decimals, locale)
+        : formatNumberText(value, decimals, locale)
+    );
   }, [value, decimals, locale]);
 
   return (
@@ -57,9 +65,13 @@ export function NumberField({
         input.value = typed.text;
         input.setSelectionRange(typed.caret, typed.caret);
         setText(typed.text);
+        typing.current = true;
         onValueChange(parsed.value);
       }}
-      onBlur={() => setText(formatNumberText(value, decimals, locale))}
+      onBlur={() => {
+        typing.current = false;
+        setText(formatNumberText(value, decimals, locale));
+      }}
       slotProps={{
         ...slotProps,
         input: {

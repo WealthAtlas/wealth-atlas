@@ -17,6 +17,8 @@ export interface AssetFormDialogProps {
   currencies: Currency[];
   /** Accounts other assets already name, suggested as the user types. */
   accounts: string[];
+  /** The classes managed in Settings. */
+  assetClasses: string[];
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: () => void;
@@ -34,6 +36,7 @@ export function AssetFormDialog({
   title,
   currencies,
   accounts,
+  assetClasses,
   asset,
   isSubmitting,
   onClose,
@@ -63,6 +66,7 @@ export function AssetFormDialog({
           asset={asset}
           currencies={currencies}
           accounts={accounts}
+          assetClasses={assetClasses}
           onAssetChange={onAssetChange}
         />
         <AssetValuationSection

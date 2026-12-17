@@ -1,23 +1,18 @@
 import { SettingsRepository } from '@/platform/SettingsRepository';
+import { withTransaction } from '@/platform/database';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
-import { ICategoryTarget, normaliseTargetAllocation } from '@/shared/Settings';
+import { assetClassesOf, IAssetClass, ICategoryTarget } from '@/shared/Settings';
 import { AllocationDrift, computeAllocationDrift } from './AllocationDrift';
 import { summariseIssues } from '@/shared/ValidationIssue';
-import { validateTargetAllocation } from './EntityValidators';
+import { validateAssetClasses } from './EntityValidators';
 import { AssetService } from './AssetService';
 
 /**
- * The user's intended allocation, and how far the portfolio has drifted from it.
+ * The user's asset classes, the share intended for each, and how far the portfolio has drifted.
  *
- * Owns a piece of the settings singleton rather than a table of its own: the
- * shares are only meaningful as a set, so they are read and written whole. That
- * also means the allocation travels through sync and backup with everything
- * else in Settings, and that `db.settings` was already in the auto-sync hook
- * list — no new table to register.
- *
- * Writes are validated and rejected, not silently corrected. A target set that
- * adds up to 130% would make every drift figure wrong, and the app would
- * then show those figures as fact.
+ * Owns a piece of the settings singleton rather than a table of its own: the shares are only
+ * meaningful as a set, so they are read and written whole. A list that breaks a rule is refused,
+ * not corrected: targets adding up to 130% would make every drift figure wrong.
  */
 export class AllocationPolicyService {
   private readonly settingsRepository: SettingsRepository;
@@ -28,25 +23,36 @@ export class AllocationPolicyService {
     this.assetService = new AssetService();
   }
 
-  /** Empty until the user sets a policy — which is a state, not a failure. */
-  public async getTargetAllocation(): Promise<ICategoryTarget[]> {
-    const settings = await this.settingsRepository.get();
-    return normaliseTargetAllocation(settings.targetAllocation);
+  public async getAssetClasses(): Promise<IAssetClass[]> {
+    return assetClassesOf(await this.settingsRepository.get());
   }
 
-  /**
-   * Replaces the whole allocation. Partial updates are not offered on purpose:
-   * changing one category's share changes what every other share means.
-   */
-  public async saveTargetAllocation(targets: ICategoryTarget[]): Promise<ICategoryTarget[]> {
-    const normalised = normaliseTargetAllocation(targets);
-    const issues = validateTargetAllocation(normalised);
-    if (issues.length > 0) {
-      throw new Error(`Target allocation is not valid — ${summariseIssues(issues)}`);
-    }
+  /** The classes that have a target. Empty until the user sets one, which is a state, not a failure. */
+  public async getTargetAllocation(): Promise<ICategoryTarget[]> {
+    return (await this.getAssetClasses()).filter(
+      (entry): entry is ICategoryTarget => entry.targetPercent !== undefined
+    );
+  }
 
-    await this.settingsRepository.patch({ targetAllocation: normalised });
-    return normalised;
+  /** The class of every asset, one entry per asset: what `validateAssetClasses` checks against. */
+  public async getClassesInUse(): Promise<string[]> {
+    return (await this.assetService.getAssets()).map(asset => asset.assetClass);
+  }
+
+  /** Replaces the whole list: changing one class's share changes what every other share means. */
+  public async saveAssetClasses(classes: IAssetClass[]): Promise<void> {
+    await withTransaction(async () => {
+      const issues = validateAssetClasses(classes, await this.getClassesInUse());
+      if (issues.length > 0) throw new Error(summariseIssues(issues));
+      await this.settingsRepository.patch({
+        // Field by field: the bridge passes on whatever it was sent.
+        targetAllocation: classes.map(({ category, targetPercent, bandPercent }) => ({
+          category,
+          ...(targetPercent !== undefined && { targetPercent }),
+          ...(bandPercent !== undefined && { bandPercent }),
+        })),
+      });
+    });
   }
 
   /**

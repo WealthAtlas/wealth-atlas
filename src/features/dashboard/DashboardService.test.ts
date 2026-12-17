@@ -1,4 +1,3 @@
-import { AssetClass } from '@/shared/AssetClass';
 import { describe, expect, it } from 'vitest';
 import { Asset, IAsset } from '@/features/wealth/Asset';
 import { Investment, InvestmentType } from '@/features/wealth/Investment';
@@ -34,6 +33,7 @@ const ASSET: IAsset = {
   name: 'Test Asset',
   description: '',
   category: 'Stock',
+  assetClass: 'Equity',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
   interestRate: undefined,
@@ -170,8 +170,8 @@ describe('computeDashboardMetrics', () => {
 describe('computeAssetClassData', () => {
   it('weighs classes by their converted value', () => {
     const rates = converter({ [Currency.USD]: USD_RATE });
-    const inr = asset({ currency: Currency.INR, assetClass: AssetClass.EQUITY });
-    const usd = asset({ currency: Currency.USD, assetClass: AssetClass.DEBT });
+    const inr = asset({ currency: Currency.INR, assetClass: 'Equity' });
+    const usd = asset({ currency: Currency.USD, assetClass: 'Debt' });
 
     const [first, second] = computeAssetClassData([inr, usd], rates);
 
@@ -544,7 +544,7 @@ describe('computeDashboard', () => {
   });
 
   it('leaves holdings kept out of allocation off the allocation chart, and says what they are worth', () => {
-    const land = asset({ assetClass: AssetClass.REAL_ESTATE, excludeFromAllocation: true });
+    const land = asset({ assetClass: 'Real Estate', excludeFromAllocation: true });
     const dashboard = computeDashboard({ ...input, assets: [asset(), land] }, converter({}));
 
     expect(dashboard.categories.map(entry => entry.label)).toEqual(['Equity']);

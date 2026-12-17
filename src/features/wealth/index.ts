@@ -23,7 +23,7 @@ export {
   validateInvestment,
   validateScript,
   validateSIP,
-  validateTargetAllocation,
+  validateAssetClasses,
 } from './EntityValidators';
 export type { IAllocation } from './Allocation';
 export type { IAsset } from './Asset';

@@ -4,7 +4,6 @@ import { Currency } from '@/shared/Currency';
 import { Asset, IAsset, needsScriptExecution } from './Asset';
 import { Investment, InvestmentType, summariseTransactions } from './Investment';
 import { ValueModel } from './ValueModel';
-import { AssetClass } from '@/shared/AssetClass';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 
 const BASE: IAsset = {
@@ -829,17 +828,13 @@ describe('a sell recorded without units on an asset that records units', () => {
 
 describe('asset class', () => {
   it('keeps the class the row records', () => {
-    const asset = new Asset({ ...BASE, assetClass: AssetClass.DEBT, investments: [], sips: [] });
+    const asset = new Asset({ ...BASE, assetClass: 'Debt', investments: [], sips: [] });
 
-    expect(asset.assetClass).toBe(AssetClass.DEBT);
-    expect(asset.isAssetClassGuessed()).toBe(false);
+    expect(asset.assetClass).toBe('Debt');
   });
 
-  it('guesses it from the category for a row saved before classes existed', () => {
-    const asset = new Asset({ ...BASE, category: 'Index Fund', investments: [], sips: [] });
-
-    expect(asset.assetClass).toBe(AssetClass.EQUITY);
-    expect(asset.isAssetClassGuessed()).toBe(true);
+  it('reads a row with no class as Other', () => {
+    expect(assetWith([]).assetClass).toBe('Other');
   });
 
   it('counts toward allocation unless left out', () => {

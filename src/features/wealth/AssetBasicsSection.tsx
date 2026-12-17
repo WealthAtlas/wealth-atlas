@@ -5,7 +5,6 @@ import { SelectField } from '@/ui/SelectField';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { issueFor } from '@/shared/ValidationIssue';
 import { AssetCategory } from '@/shared/AssetCategory';
-import { AssetClass } from '@/shared/AssetClass';
 import { Currency } from '@/shared/Currency';
 import { IAsset } from './Asset';
 import { validateAsset } from './EntityValidators';
@@ -22,7 +21,8 @@ export function AssetBasicsSection({
   currencies,
   onAssetChange,
   accounts,
-}: AssetSectionProps & { currencies: Currency[]; accounts: string[] }) {
+  assetClasses,
+}: AssetSectionProps & { currencies: Currency[]; accounts: string[]; assetClasses: string[] }) {
   const issues = validateAsset(asset);
   const isinIssue = issueFor(issues, 'isin');
   return (
@@ -121,11 +121,8 @@ export function AssetBasicsSection({
         value={asset.assetClass ?? ''}
         errorText={issueFor(issues, 'assetClass')}
         onValueChange={assetClass => onAssetChange({ ...asset, assetClass })}
-        options={Object.values(AssetClass).map(assetClass => ({
-          value: assetClass,
-          label: assetClass,
-        }))}
-        helperText="Used by target allocation"
+        options={assetClasses.map(name => ({ value: name, label: name }))}
+        helperText="Used by target allocation; managed in Settings"
       />
 
       <FormControlLabel

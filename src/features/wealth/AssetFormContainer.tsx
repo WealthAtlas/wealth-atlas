@@ -1,11 +1,12 @@
 import { useDraft } from '@/ui/useDraft';
 import { useSave } from '@/ui/useSave';
+import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetFormDialog } from './AssetFormDialog';
 import { Asset, IAsset } from './Asset';
 import { defaultValueModel, ValueModel } from './ValueModel';
-import { assetClassForCategory } from '@/shared/AssetClass';
+import { AllocationPolicyService } from './AllocationPolicyService';
 import { AssetService } from './AssetService';
 import React, { useCallback, useEffect, useState } from 'react';
 import { scriptTemplates } from './ScriptTemplate';
@@ -47,16 +48,14 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
 
   const [asset, setAsset] = useDraft(open, initialAsset);
 
-  // A new asset's value model and class follow its category until the user picks one.
+  // A new asset's value model follows its category until the user picks one.
   const [valueModelChosen, setValueModelChosen] = useState(false);
-  const [assetClassChosen, setAssetClassChosen] = useState(false);
   // A price per unit typed for the current value; never stored, only fills in the total.
   const [unitPrice, setUnitPrice] = useState<number | undefined>(undefined);
   const unitsHeld = assetToEdit?.getCurrentHoldings();
   useEffect(() => {
     if (open) {
       setValueModelChosen(false);
-      setAssetClassChosen(false);
       setUnitPrice(undefined);
     }
   }, [open]);
@@ -77,11 +76,6 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
     } else if (!assetToEdit && !valueModelChosen && next.category !== asset.category) {
       next = { ...next, valueModel: defaultValueModel(next.category) };
     }
-    if (next.assetClass !== asset.assetClass) {
-      setAssetClassChosen(true);
-    } else if (!assetToEdit && !assetClassChosen && next.category !== asset.category) {
-      next = { ...next, assetClass: assetClassForCategory(next.category) };
-    }
     setAsset(next);
   };
 
@@ -93,7 +87,18 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
     [],
     'accounts'
   );
+  const allocationService = React.useMemo(() => new AllocationPolicyService(), []);
+  const [assetClasses] = useLoaded(
+    useCallback(
+      async () => (await allocationService.getAssetClasses()).map(c => c.category),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [allocationService, open]
+    ),
+    [],
+    'asset classes'
+  );
 
+  const { notify } = useNotification();
   const { isSubmitting, save } = useSave(onClose, 'asset');
 
   const testScript = async () => {
@@ -155,26 +160,34 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
     setScriptTestResult(null);
   };
 
+  const handleSubmit = () => {
+    // A sync may have taken the class off the list while this form was open.
+    if (!assetClasses.includes(asset.assetClass ?? '')) {
+      notify(`"${asset.assetClass}" is not one of your asset classes; choose another`, 'error');
+      return;
+    }
+    void save(async () => {
+      if (assetToEdit) {
+        await assetService.updateAsset(asset);
+      } else {
+        await assetService.createAsset(asset);
+      }
+    });
+  };
+
   const title = assetToEdit ? 'Edit asset' : 'Add asset';
 
   return (
     <AssetFormDialog
       currencies={currencies}
       accounts={accounts}
+      assetClasses={assetClasses}
       open={open}
       title={title}
       asset={asset}
       isSubmitting={isSubmitting}
       onClose={onClose}
-      onSubmit={() =>
-        save(async () => {
-          if (assetToEdit) {
-            await assetService.updateAsset(asset);
-          } else {
-            await assetService.createAsset(asset);
-          }
-        })
-      }
+      onSubmit={handleSubmit}
       onAssetChange={handleAssetChange}
       unitsHeld={unitsHeld}
       unitPrice={unitPrice}

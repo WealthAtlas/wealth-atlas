@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Asset, IAsset } from './Asset';
-import { AssetClass } from '@/shared/AssetClass';
 import { Investment, InvestmentType } from './Investment';
 import { ValueModel } from './ValueModel';
 import { Currency } from '@/shared/Currency';
@@ -59,7 +58,7 @@ function asset(overrides: Partial<IAsset> & { invested: number }): Asset {
  */
 let nextId = 1;
 function holding(
-  assetClass: AssetClass,
+  assetClass: string,
   value: number,
   currency: Currency = Currency.INR,
   excludeFromAllocation = false
@@ -78,16 +77,16 @@ function holding(
 describe('computeAllocationDrift', () => {
   it('calls an underweight category a buy and an overweight one a sell', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 700000), holding(AssetClass.DEBT, 300000)],
+      [holding('Equity', 700000), holding('Debt', 300000)],
       [
-        { category: AssetClass.EQUITY, targetPercent: 60 },
-        { category: AssetClass.DEBT, targetPercent: 40 },
+        { category: 'Equity', targetPercent: 60 },
+        { category: 'Debt', targetPercent: 40 },
       ],
       converter()
     );
 
-    const stock = drift.rows.find(row => row.category === AssetClass.EQUITY);
-    const debt = drift.rows.find(row => row.category === AssetClass.DEBT);
+    const stock = drift.rows.find(row => row.category === 'Equity');
+    const debt = drift.rows.find(row => row.category === 'Debt');
 
     expect(stock?.actualPercent).toBe(70);
     expect(stock?.driftPercent).toBe(10);
@@ -101,30 +100,30 @@ describe('computeAllocationDrift', () => {
 
   it('holds while the drift is inside the band', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 630000), holding(AssetClass.DEBT, 370000)],
+      [holding('Equity', 630000), holding('Debt', 370000)],
       [
-        { category: AssetClass.EQUITY, targetPercent: 60, bandPercent: 5 },
-        { category: AssetClass.DEBT, targetPercent: 40, bandPercent: 5 },
+        { category: 'Equity', targetPercent: 60, bandPercent: 5 },
+        { category: 'Debt', targetPercent: 40, bandPercent: 5 },
       ],
       converter()
     );
 
     expect(drift.rows.every(row => row.action === 'hold')).toBe(true);
     // Still reported, so the user sees a small drift rather than nothing.
-    expect(drift.rows.find(row => row.category === AssetClass.EQUITY)?.driftPercent).toBe(3);
+    expect(drift.rows.find(row => row.category === 'Equity')?.driftPercent).toBe(3);
   });
 
   it('reports a targeted category that is held not at all', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 1000000)],
+      [holding('Equity', 1000000)],
       [
-        { category: AssetClass.EQUITY, targetPercent: 80 },
-        { category: AssetClass.GOLD, targetPercent: 20 },
+        { category: 'Equity', targetPercent: 80 },
+        { category: 'Gold', targetPercent: 20 },
       ],
       converter()
     );
 
-    const gold = drift.rows.find(row => row.category === AssetClass.GOLD);
+    const gold = drift.rows.find(row => row.category === 'Gold');
 
     expect(gold).toBeDefined();
     expect(gold?.currentValue).toBe(0);
@@ -134,35 +133,35 @@ describe('computeAllocationDrift', () => {
 
   it('lists held categories the policy never mentions instead of ignoring them', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 800000), holding(AssetClass.CRYPTO, 200000)],
-      [{ category: AssetClass.EQUITY, targetPercent: 100 }],
+      [holding('Equity', 800000), holding('Crypto', 200000)],
+      [{ category: 'Equity', targetPercent: 100 }],
       converter()
     );
 
     expect(drift.untargeted).toEqual([
-      { category: AssetClass.CRYPTO, actualPercent: 20, currentValue: 200000 },
+      { category: 'Crypto', actualPercent: 20, currentValue: 200000 },
     ]);
   });
 
   it('orders the largest absolute drift first', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 900000), holding(AssetClass.DEBT, 100000)],
+      [holding('Equity', 900000), holding('Debt', 100000)],
       [
-        { category: AssetClass.DEBT, targetPercent: 20 },
-        { category: AssetClass.EQUITY, targetPercent: 50 },
+        { category: 'Debt', targetPercent: 20 },
+        { category: 'Equity', targetPercent: 50 },
       ],
       converter()
     );
 
-    expect(drift.rows[0].category).toBe(AssetClass.EQUITY);
+    expect(drift.rows[0].category).toBe('Equity');
   });
 
   it('converts foreign holdings and passes on the currencies it could not rate', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 1000, Currency.USD), holding(AssetClass.GOLD, 88000)],
+      [holding('Equity', 1000, Currency.USD), holding('Gold', 88000)],
       [
-        { category: AssetClass.EQUITY, targetPercent: 50 },
-        { category: AssetClass.GOLD, targetPercent: 50 },
+        { category: 'Equity', targetPercent: 50 },
+        { category: 'Gold', targetPercent: 50 },
       ],
       converter({ USD: USD_RATE })
     );
@@ -174,23 +173,23 @@ describe('computeAllocationDrift', () => {
 
   it('reports an unrated currency, whose holdings counted as zero', () => {
     const drift = computeAllocationDrift(
-      [holding(AssetClass.EQUITY, 1000, Currency.GBP), holding(AssetClass.GOLD, 50000)],
+      [holding('Equity', 1000, Currency.GBP), holding('Gold', 50000)],
       [
-        { category: AssetClass.EQUITY, targetPercent: 50 },
-        { category: AssetClass.GOLD, targetPercent: 50 },
+        { category: 'Equity', targetPercent: 50 },
+        { category: 'Gold', targetPercent: 50 },
       ],
       converter()
     );
 
     expect(drift.unratedCurrencies).toContain(Currency.GBP);
     // The GBP holding vanished from the total, so equity looks absent.
-    expect(drift.rows.find(row => row.category === AssetClass.EQUITY)?.currentValue).toBe(0);
+    expect(drift.rows.find(row => row.category === 'Equity')?.currentValue).toBe(0);
   });
 
   it('reports zero shares rather than dividing by an empty portfolio', () => {
     const drift = computeAllocationDrift(
       [],
-      [{ category: AssetClass.EQUITY, targetPercent: 60 }],
+      [{ category: 'Equity', targetPercent: 60 }],
       converter()
     );
 
@@ -202,13 +201,13 @@ describe('computeAllocationDrift', () => {
   it('leaves out holdings excluded from allocation, and reports what they were worth', () => {
     const drift = computeAllocationDrift(
       [
-        holding(AssetClass.EQUITY, 600000),
-        holding(AssetClass.DEBT, 400000),
-        holding(AssetClass.REAL_ESTATE, 5000000, Currency.INR, true),
+        holding('Equity', 600000),
+        holding('Debt', 400000),
+        holding('Real Estate', 5000000, Currency.INR, true),
       ],
       [
-        { category: AssetClass.EQUITY, targetPercent: 60 },
-        { category: AssetClass.DEBT, targetPercent: 40 },
+        { category: 'Equity', targetPercent: 60 },
+        { category: 'Debt', targetPercent: 40 },
       ],
       converter()
     );

@@ -3,104 +3,82 @@ import { useNotification } from '@/ui/NotificationContext';
 import { TargetAllocationRow, TargetAllocationSettingsView } from './TargetAllocationSettingsView';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSavedDraft } from '@/ui/useSavedDraft';
-import { AssetClass } from '@/shared/AssetClass';
-import { ICategoryTarget } from '@/shared/Settings';
+import { IAssetClass } from '@/shared/Settings';
 import {
   AllocationDrift,
   DriftRow,
   AllocationPolicyService,
-  validateTargetAllocation,
+  validateAssetClasses,
 } from '@/features/wealth';
 import { Logger } from '@/shared/Logger';
+import { round } from '@/shared/MoneyFormat';
 import { useCallback, useMemo, useState } from 'react';
 
-/** One draft row per asset class, so a class is left out by clearing its field. */
-type Draft = Record<string, { targetPercent: string; bandPercent: string }>;
+/** A class as typed: a blank target keeps it out of the policy, a blank band uses the default. */
+type Draft = { category: string; targetPercent: string; bandPercent: string }[];
 
-function emptyDraft(): Draft {
-  return Object.fromEntries(
-    Object.values(AssetClass).map(category => [category, { targetPercent: '', bandPercent: '' }])
-  );
-}
+const NO_DRAFT: Draft = [];
 
-function toDraft(targets: ICategoryTarget[]): Draft {
-  const draft = emptyDraft();
-  targets.forEach(target => {
-    draft[target.category] = {
-      // A 0% target is deliberate and must survive the round trip, so this
-      // checks for undefined rather than falsiness.
-      targetPercent: String(target.targetPercent),
-      bandPercent: target.bandPercent === undefined ? '' : String(target.bandPercent),
-    };
-  });
-  return draft;
+function toDraft(classes: IAssetClass[]): Draft {
+  return classes.map(({ category, targetPercent, bandPercent }) => ({
+    category,
+    targetPercent: String(targetPercent ?? ''),
+    bandPercent: String(bandPercent ?? ''),
+  }));
 }
 
 function isSameDraft(a: Draft, b: Draft): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-const EMPTY = { targets: [] as ICategoryTarget[], drift: undefined as AllocationDrift | undefined };
-
-/** Empty target means "not part of the policy"; a blank band means "use the default". */
-function toTargets(draft: Draft): ICategoryTarget[] {
-  return Object.entries(draft)
-    .filter(([, fields]) => fields.targetPercent.trim() !== '')
-    .map(([category, fields]) => {
-      const band = Number(fields.bandPercent);
-      return {
-        category,
-        targetPercent: Number(fields.targetPercent),
-        ...(fields.bandPercent.trim() === '' || !Number.isFinite(band)
-          ? {}
-          : { bandPercent: band }),
-      };
-    });
+function toClasses(draft: Draft): IAssetClass[] {
+  return draft.map(({ category, targetPercent, bandPercent }) => ({
+    category,
+    ...(targetPercent !== '' && { targetPercent: Number(targetPercent) }),
+    ...(targetPercent !== '' && bandPercent !== '' && { bandPercent: Number(bandPercent) }),
+  }));
 }
+
+const EMPTY = { inUse: [] as string[], drift: undefined as AllocationDrift | undefined };
 
 export function TargetAllocationSettingsContainer() {
   const { converter, baseCurrency } = useCurrency();
   const { notify } = useNotification();
   const service = useMemo(() => new AllocationPolicyService(), []);
 
-  // The saved policy and the drift measured against it load together; the
-  // editor works on a draft of the policy alone.
+  // What the list is checked and measured against; the editor works on a draft of the list alone.
   const [saved, reload] = useLoaded(
-    useCallback(async () => {
-      const targets = await service.getTargetAllocation();
-      return { targets, drift: await service.getDrift(converter) };
-    }, [service, converter]),
+    useCallback(
+      async () => ({
+        inUse: await service.getClassesInUse(),
+        drift: await service.getDrift(converter),
+      }),
+      [service, converter]
+    ),
     EMPTY,
     'target allocation'
   );
   const { draft, setDraft, isDirty, revert, reloadAndReset } = useSavedDraft(
-    useCallback(async () => toDraft(await service.getTargetAllocation()), [service]),
-    useMemo(() => emptyDraft(), []),
-    'target allocation',
+    useCallback(async () => toDraft(await service.getAssetClasses()), [service]),
+    NO_DRAFT,
+    'asset classes',
     isSameDraft
   );
-  const drift = saved.drift;
-  const hasSavedPolicy = saved.targets.length > 0;
+  const { drift, inUse } = saved;
+  const [newClass, setNewClass] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const targets = useMemo(() => toTargets(draft), [draft]);
+  const classes = useMemo(() => toClasses(draft), [draft]);
 
-  // Validated on every keystroke so an over-100 total is visible before saving
-  // rather than only after the write is refused.
+  // Checked on every change, so a problem is visible before saving rather than after a refusal.
   const issues = useMemo(
-    () => (isDirty ? validateTargetAllocation(targets).map(issue => issue.message) : []),
-    [isDirty, targets]
+    () => (isDirty ? validateAssetClasses(classes, inUse).map(issue => issue.message) : []),
+    [isDirty, classes, inUse]
   );
 
   const totalPercent = useMemo(
-    () =>
-      Math.round(
-        targets.reduce(
-          (sum, target) => sum + (Number.isFinite(target.targetPercent) ? target.targetPercent : 0),
-          0
-        ) * 100
-      ) / 100,
-    [targets]
+    () => round(classes.reduce((sum, { targetPercent }) => sum + (targetPercent ?? 0), 0)),
+    [classes]
   );
 
   const driftByCategory = useMemo(() => {
@@ -118,30 +96,38 @@ export function TargetAllocationSettingsContainer() {
 
   const rows: TargetAllocationRow[] = useMemo(
     () =>
-      Object.values(AssetClass).map(category => ({
-        category,
-        targetPercent: draft[category]?.targetPercent ?? '',
-        bandPercent: draft[category]?.bandPercent ?? '',
-        actualPercent: actualByCategory.get(category),
-        drift: driftByCategory.get(category),
+      draft.map(entry => ({
+        ...entry,
+        actualPercent: actualByCategory.get(entry.category),
+        drift: driftByCategory.get(entry.category),
       })),
     [draft, actualByCategory, driftByCategory]
   );
 
   const onChange = useCallback(
-    (category: string, field: 'targetPercent' | 'bandPercent', value: string) => {
-      setDraft(current => ({
-        ...current,
-        [category]: { ...current[category], [field]: value },
-      }));
-    },
+    (category: string, field: 'targetPercent' | 'bandPercent', value: string) =>
+      setDraft(current =>
+        current.map(entry => (entry.category === category ? { ...entry, [field]: value } : entry))
+      ),
     [setDraft]
   );
+
+  const onAdd = () => {
+    setDraft(current => [
+      ...current,
+      { category: newClass.trim(), targetPercent: '', bandPercent: '' },
+    ]);
+    setNewClass('');
+  };
+
+  const canAdd =
+    newClass.trim() !== '' &&
+    !draft.some(entry => entry.category.toLowerCase() === newClass.trim().toLowerCase());
 
   const onSave = useCallback(async () => {
     setIsSaving(true);
     try {
-      await service.saveTargetAllocation(targets);
+      await service.saveAssetClasses(classes);
       await Promise.all([reloadAndReset(), reload()]);
       notify('Target allocation saved', 'success');
     } catch (error) {
@@ -150,7 +136,7 @@ export function TargetAllocationSettingsContainer() {
     } finally {
       setIsSaving(false);
     }
-  }, [service, targets, reloadAndReset, reload, notify]);
+  }, [service, classes, reloadAndReset, reload, notify]);
 
   return (
     <TargetAllocationSettingsView
@@ -159,9 +145,16 @@ export function TargetAllocationSettingsContainer() {
       issues={issues}
       isDirty={isDirty}
       isSaving={isSaving}
-      hasSavedPolicy={hasSavedPolicy}
+      hasSavedPolicy={drift !== undefined}
       currency={baseCurrency}
       onChange={onChange}
+      newClass={newClass}
+      canAdd={canAdd}
+      onNewClassChange={setNewClass}
+      onAdd={onAdd}
+      onRemove={category =>
+        setDraft(current => current.filter(entry => entry.category !== category))
+      }
       onSave={onSave}
       onRevert={revert}
     />

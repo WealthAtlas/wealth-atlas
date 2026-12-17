@@ -3,14 +3,14 @@ import { emitDatabaseReplaced } from '@/platform/databaseEvents';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { isoDate, parseIsoDay } from '@/shared/DateUtils';
 import { Logger } from '@/shared/Logger';
-import { ICategoryTarget, normaliseTargetAllocation, SETTINGS_ID } from '@/shared/Settings';
+import { assetClassesOf, IAssetClass, ISettings, SETTINGS_ID } from '@/shared/Settings';
 import {
   validateAsset,
   validateGoal,
   validateInvestment,
   validateScript,
   validateSIP,
-  validateTargetAllocation,
+  validateAssetClasses,
   AllocationPolicyService,
   AssetService,
   computeGoalProgress,
@@ -256,7 +256,8 @@ function hash(text: string): string {
 /** Every table. Of the settings, only the target allocation ever leaves the app. */
 async function readRows(): Promise<Record<string, Row[]>> {
   const rows = (await readAllTables()) as Record<string, Row[]>;
-  const targets = normaliseTargetAllocation(rows.settings[0]?.targetAllocation);
+  const settings = rows.settings[0] as unknown as ISettings | undefined;
+  const targets = assetClassesOf(settings ?? { targetAllocation: [] });
   return { ...rows, settings: [{ id: SETTINGS_ID, targets }] };
 }
 
@@ -588,6 +589,13 @@ export class BridgeService {
         issues.push({ field, message: `No record with id ${String(row[field])}` });
       }
     }
+    if (kind === 'asset' && 'assetClass' in values) {
+      const classes = (await this.allocationService.getAssetClasses()).map(c => c.category);
+      if (!classes.includes(row.assetClass as string)) {
+        const message = `Not one of the asset classes: ${classes.join(', ')}`;
+        issues.push({ field: 'assetClass', message });
+      }
+    }
     if (issues.length > 0) return issues;
 
     if (op === 'create') {
@@ -618,12 +626,12 @@ export class BridgeService {
   private async setTargetAllocation(op: Operation['op'], data: Row): Promise<ValidationIssue[]> {
     const { targets, ...others } = data;
     if (op !== 'update' || !Array.isArray(targets) || Object.keys(others).length > 0) {
-      const message = 'Only update with data.targets, the whole list; [] clears it';
+      const message = 'Only update with data.targets, the whole list';
       return [{ field: 'targets', message }];
     }
-    // Validated as sent: saving would silently drop or clamp a bad entry.
-    const issues = validateTargetAllocation(targets as ICategoryTarget[]);
-    if (issues.length === 0) await this.allocationService.saveTargetAllocation(targets);
+    const classes = targets as IAssetClass[];
+    const issues = validateAssetClasses(classes, await this.allocationService.getClassesInUse());
+    if (issues.length === 0) await this.allocationService.saveAssetClasses(classes);
     return issues;
   }
 

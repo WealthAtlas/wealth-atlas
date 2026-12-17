@@ -29,6 +29,7 @@ const asset = {
   name: 'Fund',
   description: '',
   category: 'Mutual Fund',
+  assetClass: 'Equity',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
   interestRate: undefined,
@@ -143,7 +144,13 @@ describe('writing', () => {
         op: 'create',
         kind: 'asset',
         ref: 'a',
-        data: { name: 'Gold', category: 'Gold', currency: 'INR', valueModel: 'MARKET_BASED' },
+        data: {
+          name: 'Gold',
+          category: 'Gold',
+          assetClass: 'Gold',
+          currency: 'INR',
+          valueModel: 'MARKET_BASED',
+        },
       },
       {
         op: 'create',
@@ -406,7 +413,7 @@ describe('target allocation', () => {
 
   it.each<[string, Operation]>([
     ['over 100%', set([{ category: 'Equity', targetPercent: 130 }])],
-    ['an unknown class', set([{ category: 'Shares', targetPercent: 10 }])],
+    ['a class listed twice', set([{ category: 'Gold' }, { category: 'gold' }])],
     ['a percent as text', set([{ category: 'Equity', targetPercent: '60' }])],
     ['no list at all', set(undefined)],
     ['another setting', { op: 'update', kind: 'targetAllocation', data: { baseCurrency: 'USD' } }],
@@ -418,6 +425,35 @@ describe('target allocation', () => {
     expect((await db.settings.get(1))?.targetAllocation).toEqual([
       { category: 'Cash', targetPercent: 5 },
     ]);
+  });
+});
+
+describe('asset classes', () => {
+  const classes = (...names: string[]): Operation => ({
+    op: 'update',
+    kind: 'targetAllocation',
+    data: { targets: names.map(category => ({ category })) },
+  });
+  const move = (assetClass: string): Operation => ({
+    op: 'update',
+    kind: 'asset',
+    id: 1,
+    data: { assetClass },
+  });
+
+  beforeEach(async () => {
+    await db.assets.add({ ...asset, id: 1 });
+  });
+
+  it('refuses an asset class that is not on the list, and takes it once added', async () => {
+    expect((await bridge.apply([move('Pension')])).ok).toBe(false);
+    expect((await bridge.apply([classes('Equity', 'Pension'), move('Pension')])).ok).toBe(true);
+    expect((await db.assets.get(1))?.assetClass).toBe('Pension');
+  });
+
+  it('refuses to remove a class in use, and removes it once its assets have moved', async () => {
+    expect((await bridge.apply([classes('Debt')])).ok).toBe(false);
+    expect((await bridge.apply([move('Debt'), classes('Debt')])).ok).toBe(true);
   });
 });
 

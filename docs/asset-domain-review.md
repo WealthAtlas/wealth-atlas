@@ -123,6 +123,8 @@ one Sundaram fund in each, an LIC endowment as "Fixed Deposit".
   confirm" chip until saved. Drift, the settings form and the dashboard allocation chart group by
   class over the holdings not excluded; the dashboard says what the excluded ones are worth. Old
   category targets read as their class, summed. The bridge reads and writes both fields.
+  Since replaced: the classes are a list the user manages in Settings
+  (`docs/superpowers/specs/2026-12-17-managed-asset-classes-design.md`).
 
 ### 6. Show how old every value is, and label young returns honestly
 - List and detail show "as of 28 Aug" under the value, in a warning colour past 90 days. The date

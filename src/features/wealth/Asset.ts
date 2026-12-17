@@ -4,7 +4,6 @@ import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { ValueModel } from './ValueModel';
 import { addUtcYears, utcDay } from '@/shared/DateUtils';
-import { AssetClass, assetClassForCategory } from '@/shared/AssetClass';
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { segmentValue, ValuePoint } from '@/shared/ModifiedDietz';
 
@@ -14,8 +13,8 @@ export interface IAsset {
   description: string;
   /** A free label (Index Fund, ISA, Pension…); `assetClass` is what allocation reads. */
   category: string;
-  /** Absent on a row saved before classes existed: read as `assetClassForCategory(category)`. */
-  assetClass?: AssetClass;
+  /** One of the user's classes (`assetClassesOf`). Absent only on an old row: reads as `Other`. */
+  assetClass?: string;
   /** Kept out of target allocation and drift (inherited land, jewellery); still in net worth. */
   excludeFromAllocation?: boolean;
   /** Where it is held, as the user names it ("Zerodha", "Vanguard ISA", "NRE FD"); only groups the list. */
@@ -61,7 +60,7 @@ export class Asset implements IAsset {
   public readonly name: string;
   public readonly description: string;
   public readonly category: string;
-  public readonly assetClass: AssetClass;
+  public readonly assetClass: string;
   public readonly excludeFromAllocation: boolean;
   public readonly account: string | undefined;
   public readonly currency: Currency;
@@ -81,7 +80,6 @@ export class Asset implements IAsset {
   private irr: { value: number | undefined } | undefined;
   private growthRate?: { value: number | undefined };
   private primaryIrr: { converter: CurrencyConverter; value: number | undefined } | undefined;
-  private readonly assetClassGuessed: boolean;
 
   constructor({
     id,
@@ -110,8 +108,7 @@ export class Asset implements IAsset {
     this.name = name;
     this.description = description;
     this.category = category;
-    this.assetClassGuessed = assetClass === undefined;
-    this.assetClass = assetClass ?? assetClassForCategory(category);
+    this.assetClass = assetClass ?? 'Other';
     this.excludeFromAllocation = excludeFromAllocation ?? false;
     this.account = account?.trim() || undefined;
     this.currency = currency;
@@ -133,11 +130,6 @@ export class Asset implements IAsset {
   /** Whether stored year-ends mean anything: a fixed-income value is already exact. */
   public tracksYearEnds(): boolean {
     return this.valueModel !== ValueModel.FIXED_INCOME;
-  }
-
-  /** True until the user saves a class: this one was read from the category. */
-  public isAssetClassGuessed(): boolean {
-    return this.assetClassGuessed;
   }
 
   // Business methods to compute portfolio metrics.

@@ -1,5 +1,4 @@
 import { Currency, DEFAULT_CURRENCIES } from './Currency';
-import { LEGACY_CATEGORY_CLASS } from './AssetClass';
 
 /**
  * One category's intended share of the portfolio.
@@ -16,10 +15,7 @@ import { LEGACY_CATEGORY_CLASS } from './AssetClass';
  * considered it.
  */
 export interface ICategoryTarget {
-  /**
-   * An `AssetClass` value. Kept under its old name: a policy saved before classes holds an old
-   * category here, which `normaliseTargetAllocation` reads as its class.
-   */
+  /** The asset class's name, as `IAsset.assetClass` holds it. */
   category: string;
   /** Intended share of total portfolio value, 0-100. */
   targetPercent: number;
@@ -30,6 +26,12 @@ export interface ICategoryTarget {
    */
   bandPercent?: number;
 }
+
+/** One of the user's asset classes. Without a `targetPercent` it is not part of the policy. */
+export type IAssetClass = Omit<ICategoryTarget, 'targetPercent'> & { targetPercent?: number };
+
+/** What a user who has never edited the list has. */
+const DEFAULT_ASSET_CLASSES = ['Equity', 'Debt', 'Cash', 'Real Estate', 'Gold', 'Crypto', 'Other'];
 
 /**
  * App-level preferences that belong to the user's data rather than to a device,
@@ -62,10 +64,10 @@ export interface ISettings {
    */
   currencies: Currency[];
   /**
-   * The intended allocation, empty until the user sets one. Empty is a real
-   * state, not a missing value: with no policy there is no drift to report.
+   * The asset classes, each with its target if it has one: the one list of both. Read it through
+   * `assetClassesOf`, since empty means the user has never edited it.
    */
-  targetAllocation: ICategoryTarget[];
+  targetAllocation: IAssetClass[];
   /**
    * API keys a value or rate script reads as `secrets.NAME`, so the script text holds none and can
    * be shown to Claude. Names leave the app over the bridge; values never do.
@@ -103,51 +105,9 @@ export function validateSecretName(name: string): string | undefined {
     : 'A name uses letters, digits and underscores, and does not start with a digit';
 }
 
-/** Percent fields are stored to two decimals; anything finer is noise. */
-function normalisePercent(value: unknown, max: number): number | undefined {
-  const numeric = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(numeric) || numeric < 0) return undefined;
-  return Math.round(Math.min(numeric, max) * 100) / 100;
-}
-
-/**
- * Keeps the entries that can be stored, drops the rest, and keeps one entry per
- * class. Used on every write and every read, so a row from either path has the same shape.
- *
- * A target saved against an old category (Index Fund, Stock…) is read as its asset class, and
- * targets landing on one class are summed, keeping the tightest band.
- *
- * Deliberately not a validator: an unknown label is kept as it is, because dropping it here
- * would silently discard a target the user had set. `validateTargetAllocation` says so out loud.
- */
-export function normaliseTargetAllocation(value: unknown): ICategoryTarget[] {
-  if (!Array.isArray(value)) return [];
-
-  const byCategory = new Map<string, ICategoryTarget>();
-
-  for (const entry of value) {
-    if (typeof entry !== 'object' || entry === null) continue;
-    const source = entry as Record<string, unknown>;
-
-    const label = typeof source.category === 'string' ? source.category.trim() : '';
-    if (label === '') continue;
-    const category = LEGACY_CATEGORY_CLASS[label] ?? label;
-
-    const targetPercent = normalisePercent(source.targetPercent, 100);
-    if (targetPercent === undefined) continue;
-
-    const bandPercent = normalisePercent(source.bandPercent, 100);
-    const previous = byCategory.get(category);
-    const bands = [previous?.bandPercent, bandPercent].filter(band => band !== undefined);
-
-    byCategory.set(category, {
-      category,
-      targetPercent: normalisePercent((previous?.targetPercent ?? 0) + targetPercent, 100)!,
-      ...(bands.length === 0 ? {} : { bandPercent: Math.min(...bands) }),
-    });
-  }
-
-  return Array.from(byCategory.values());
+export function assetClassesOf(settings: Pick<ISettings, 'targetAllocation'>): IAssetClass[] {
+  const classes = settings.targetAllocation ?? [];
+  return classes.length > 0 ? classes : DEFAULT_ASSET_CLASSES.map(category => ({ category }));
 }
 
 /**
