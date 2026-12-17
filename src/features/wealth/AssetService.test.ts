@@ -19,7 +19,6 @@ const ASSET: IAsset = {
   id: 1,
   name: 'Test Asset',
   description: '',
-  category: 'Stock',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
   interestRate: undefined,

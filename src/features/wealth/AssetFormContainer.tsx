@@ -5,7 +5,7 @@ import { useLoaded } from '@/ui/useLoaded';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetFormDialog } from './AssetFormDialog';
 import { Asset, IAsset } from './Asset';
-import { defaultValueModel, ValueModel } from './ValueModel';
+import { ValueModel } from './ValueModel';
 import { AllocationPolicyService } from './AllocationPolicyService';
 import { AssetService } from './AssetService';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -26,7 +26,6 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       id: assetToEdit?.id,
       name: assetToEdit?.name || '',
       description: assetToEdit?.description || '',
-      category: assetToEdit?.category || '',
       assetClass: assetToEdit?.assetClass,
       // The entity reads an absent flag as false; keep it absent so an unedited save stays a no-op.
       excludeFromAllocation: assetToEdit?.excludeFromAllocation || undefined,
@@ -48,16 +47,11 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
 
   const [asset, setAsset] = useDraft(open, initialAsset);
 
-  // A new asset's value model follows its category until the user picks one.
-  const [valueModelChosen, setValueModelChosen] = useState(false);
   // A price per unit typed for the current value; never stored, only fills in the total.
   const [unitPrice, setUnitPrice] = useState<number | undefined>(undefined);
   const unitsHeld = assetToEdit?.getCurrentHoldings();
   useEffect(() => {
-    if (open) {
-      setValueModelChosen(false);
-      setUnitPrice(undefined);
-    }
+    if (open) setUnitPrice(undefined);
   }, [open]);
 
   const handleUnitPriceChange = (price: number | undefined) => {
@@ -68,15 +62,6 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
         manualValue: round(price * unitsHeld),
         manualValueUpdatedAt: new Date(),
       });
-  };
-
-  const handleAssetChange = (next: IAsset) => {
-    if (next.valueModel !== asset.valueModel) {
-      setValueModelChosen(true);
-    } else if (!assetToEdit && !valueModelChosen && next.category !== asset.category) {
-      next = { ...next, valueModel: defaultValueModel(next.category) };
-    }
-    setAsset(next);
   };
 
   const assetService = React.useMemo(() => new AssetService(), []);
@@ -188,7 +173,7 @@ export function AssetFormContainer({ open, assetToEdit, onClose }: AssetFormCont
       isSubmitting={isSubmitting}
       onClose={onClose}
       onSubmit={handleSubmit}
-      onAssetChange={handleAssetChange}
+      onAssetChange={setAsset}
       unitsHeld={unitsHeld}
       unitPrice={unitPrice}
       onUnitPriceChange={handleUnitPriceChange}

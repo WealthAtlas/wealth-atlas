@@ -11,8 +11,6 @@ export interface IAsset {
   id: number | undefined;
   name: string;
   description: string;
-  /** A free label (Index Fund, ISA, Pension…); `assetClass` is what allocation reads. */
-  category: string;
   /** One of the user's classes (`assetClassesOf`). Absent only on an old row: reads as `Other`. */
   assetClass?: string;
   /** Kept out of target allocation and drift (inherited land, jewellery); still in net worth. */
@@ -59,7 +57,6 @@ export class Asset implements IAsset {
   public readonly id: number | undefined;
   public readonly name: string;
   public readonly description: string;
-  public readonly category: string;
   public readonly assetClass: string;
   public readonly excludeFromAllocation: boolean;
   public readonly account: string | undefined;
@@ -85,7 +82,6 @@ export class Asset implements IAsset {
     id,
     name,
     description,
-    category,
     assetClass,
     excludeFromAllocation,
     account,
@@ -107,7 +103,6 @@ export class Asset implements IAsset {
     this.id = id;
     this.name = name;
     this.description = description;
-    this.category = category;
     this.assetClass = assetClass ?? 'Other';
     this.excludeFromAllocation = excludeFromAllocation ?? false;
     this.account = account?.trim() || undefined;

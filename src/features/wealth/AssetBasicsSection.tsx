@@ -4,7 +4,6 @@ import { TextInput } from '@/ui/TextInput';
 import { SelectField } from '@/ui/SelectField';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { issueFor } from '@/shared/ValidationIssue';
-import { AssetCategory } from '@/shared/AssetCategory';
 import { Currency } from '@/shared/Currency';
 import { IAsset } from './Asset';
 import { validateAsset } from './EntityValidators';
@@ -15,7 +14,7 @@ export interface AssetSectionProps {
   onAssetChange: (asset: IAsset) => void;
 }
 
-/** Name, description, ISIN (market-priced assets), category, asset class and currency. */
+/** Name, description, ISIN (market-priced assets), asset class and currency. */
 export function AssetBasicsSection({
   asset,
   currencies,
@@ -71,22 +70,14 @@ export function AssetBasicsSection({
       )}
 
       <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-        {/* Free text: a label of the user's own (ISA, NRE FD) is kept, the built-ins are suggestions. */}
-        <Autocomplete
-          freeSolo
-          disablePortal
-          fullWidth
-          options={Object.values(AssetCategory)}
-          inputValue={asset.category}
-          onInputChange={(_, category) => onAssetChange({ ...asset, category })}
-          renderInput={params => (
-            <TextInput
-              {...params}
-              label="Category"
-              errorText={issueFor(issues, 'category')}
-              required
-            />
-          )}
+        <SelectField
+          required
+          label="Asset class"
+          value={asset.assetClass ?? ''}
+          errorText={issueFor(issues, 'assetClass')}
+          onValueChange={assetClass => onAssetChange({ ...asset, assetClass })}
+          options={assetClasses.map(name => ({ value: name, label: name }))}
+          helperText="Used by target allocation; managed in Settings"
         />
 
         <CurrencySelect
@@ -112,17 +103,6 @@ export function AssetBasicsSection({
         renderInput={params => (
           <TextInput {...params} label="Account (Optional)" helperText="e.g. Zerodha, NRE FD" />
         )}
-      />
-
-      <SelectField
-        required
-        sx={{ mt: 2 }}
-        label="Asset class"
-        value={asset.assetClass ?? ''}
-        errorText={issueFor(issues, 'assetClass')}
-        onValueChange={assetClass => onAssetChange({ ...asset, assetClass })}
-        options={assetClasses.map(name => ({ value: name, label: name }))}
-        helperText="Used by target allocation; managed in Settings"
       />
 
       <FormControlLabel

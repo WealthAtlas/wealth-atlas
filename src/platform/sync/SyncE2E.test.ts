@@ -152,7 +152,6 @@ function asset(name: string) {
   return {
     name,
     description: '',
-    category: 'Gold',
     currency: 'INR',
     valueModel: ValueModel.MARKET_BASED,
     interestRate: undefined,

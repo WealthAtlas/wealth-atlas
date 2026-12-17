@@ -32,7 +32,6 @@ const ASSET: IAsset = {
   id: 1,
   name: 'Test Asset',
   description: '',
-  category: 'Stock',
   assetClass: 'Equity',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
@@ -183,10 +182,7 @@ describe('computeAssetClassData', () => {
   });
 
   it('drops a class whose only asset has no rate', () => {
-    const categories = computeAssetClassData(
-      [asset({ currency: Currency.GBP, category: 'Fund' })],
-      converter({})
-    );
+    const categories = computeAssetClassData([asset({ currency: Currency.GBP })], converter({}));
 
     expect(categories).toEqual([]);
   });

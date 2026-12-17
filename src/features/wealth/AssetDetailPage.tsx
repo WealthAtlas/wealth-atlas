@@ -196,8 +196,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
       parent={parent}
       subtitle={
         <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1 }}>
-          <Chip size="small" label={asset.category} />
-          <Chip size="small" variant="outlined" label={asset.assetClass} />
+          <Chip size="small" label={asset.assetClass} />
           {asset.excludeFromAllocation && (
             <Chip size="small" variant="outlined" label="Not in allocation" />
           )}

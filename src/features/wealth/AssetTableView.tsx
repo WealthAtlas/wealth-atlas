@@ -33,7 +33,7 @@ export interface AssetSort {
 }
 
 export interface AssetGroup {
-  /** The category or account the group shares; empty for an ungrouped list, which has no heading. */
+  /** The asset class or account the group shares; empty for an ungrouped list, which has no heading. */
   name: string;
   assets: Asset[];
   /** The group's value in the base currency. */

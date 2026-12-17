@@ -9,6 +9,7 @@ const ASKS: Record<string, string> = {
   principalAmount: 'Enter the amount borrowed',
   targetAmount: 'Enter a target amount',
   category: 'Choose a category',
+  assetClass: 'Choose an asset class',
   interestRate: 'Enter an interest rate',
   maturityAmount: 'Enter the maturity amount',
   maturityDate: 'Choose a date',

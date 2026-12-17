@@ -24,20 +24,21 @@ import {
 import { TextInput } from '@/ui/TextInput';
 import { UIUtils } from '@/ui/UIUtils';
 
-export type AssetGrouping = 'none' | 'category' | 'account';
+export type AssetGrouping = 'none' | 'assetClass' | 'account';
 
 export interface AssetsPageProps {
   isLoading: boolean;
-  /** Whether any asset exists, before the search and category filter. */
+  /** Whether any asset exists, before the search and asset class filter. */
   hasAssets: boolean;
   groups: AssetGroup[];
   portfolioMetrics: AssetPortfolioTotals;
-  categories: string[];
-  /** Empty for every category. */
-  category: string;
+  /** The classes in use, offered as filters. */
+  assetClasses: string[];
+  /** Empty for every class. */
+  assetClass: string;
   search: string;
   sort: AssetSort;
-  onCategoryChange: (category: string) => void;
+  onAssetClassChange: (assetClass: string) => void;
   groupBy: AssetGrouping;
   /** Offered only once some asset names an account. */
   canGroupByAccount: boolean;
@@ -129,13 +130,13 @@ export function AssetsPage(props: AssetsPageProps) {
               sx={{ minWidth: { md: 280 } }}
             />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {['', ...props.categories].map(category => (
+              {['', ...props.assetClasses].map(assetClass => (
                 <Chip
-                  key={category || 'all'}
-                  label={category || 'All'}
-                  color={props.category === category ? 'primary' : 'default'}
-                  variant={props.category === category ? 'filled' : 'outlined'}
-                  onClick={() => props.onCategoryChange(category)}
+                  key={assetClass || 'all'}
+                  label={assetClass || 'All'}
+                  color={props.assetClass === assetClass ? 'primary' : 'default'}
+                  variant={props.assetClass === assetClass ? 'filled' : 'outlined'}
+                  onClick={() => props.onAssetClassChange(assetClass)}
                 />
               ))}
             </Box>
@@ -150,7 +151,7 @@ export function AssetsPage(props: AssetsPageProps) {
               sx={{ flexShrink: 0 }}
             >
               <ToggleButton value="none">No groups</ToggleButton>
-              <ToggleButton value="category">By category</ToggleButton>
+              <ToggleButton value="assetClass">By asset class</ToggleButton>
               {props.canGroupByAccount && <ToggleButton value="account">By account</ToggleButton>}
             </ToggleButtonGroup>
             {props.closedCount > 0 && (
@@ -168,7 +169,7 @@ export function AssetsPage(props: AssetsPageProps) {
 
           {props.groups.length === 0 ? (
             <EmptyState title="No matching assets">
-              Nothing matches that search in this category.
+              Nothing matches that search in this asset class.
             </EmptyState>
           ) : (
             <AssetTableView

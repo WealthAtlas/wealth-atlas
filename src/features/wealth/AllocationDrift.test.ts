@@ -21,7 +21,6 @@ function asset(overrides: Partial<IAsset> & { invested: number }): Asset {
     id: 1,
     name: 'Holding',
     description: '',
-    category: 'Index Fund',
     currency: Currency.INR,
     valueModel: ValueModel.FIXED_INCOME,
     interestRate: 0,

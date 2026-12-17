@@ -33,7 +33,6 @@ async function seed() {
     id: 1,
     name: 'Index fund',
     description: '',
-    category: 'Mutual Fund',
     currency: Currency.INR,
     valueModel: ValueModel.MARKET_BASED,
     interestRate: undefined,

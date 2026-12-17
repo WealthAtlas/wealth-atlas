@@ -169,7 +169,8 @@ Deposit maps to Fixed income; no policy category exists), 17, 18 (`findPossibleD
     toggle. No new field.
 12. **Splits and bonus units:** allow a zero-amount BUY that only adds units (validator only).
 13. **Category picker loses unknown values:** Autocomplete with free text (goes with 5). **Done**
-    with 5; the `AssetCategory` enum stays as the suggestion list.
+    with 5; the `AssetCategory` enum stays as the suggestion list. Removed with the category
+    itself on 2026-12-17: the asset class is the one grouping.
 14. **Price × units + fees entry** in the transaction form, filling in the total.
 15. **Detail page:** average cost and current price per unit, realised gain (from 8).
 16. **Default the value model from the category** (Policy → Maturity, FD → Fixed income).

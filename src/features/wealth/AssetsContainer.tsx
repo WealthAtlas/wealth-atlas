@@ -38,7 +38,7 @@ export function AssetsContainer() {
   const assetService = useMemo(() => new AssetService(), []);
   const [showAddAsset, setShowAddAsset] = useState(false);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [assetClass, setAssetClass] = useState('');
   const [sort, setSort] = useState<AssetSort>({ key: 'value', direction: 'desc' });
   const [showClosed, setShowClosed] = useState(false);
   const [groupBy, setGroupBy] = useState<AssetGrouping>('none');
@@ -83,8 +83,8 @@ export function AssetsContainer() {
   );
   const primary = useCallback((asset: Asset) => figures.get(asset), [figures]);
 
-  const categories = useMemo(
-    () => [...new Set(assets.map(asset => asset.category))].sort(),
+  const assetClasses = useMemo(
+    () => [...new Set(assets.map(asset => asset.assetClass))].sort(),
     [assets]
   );
 
@@ -97,7 +97,7 @@ export function AssetsContainer() {
     const sign = sort.direction === 'asc' ? 1 : -1;
     const visible = assets
       .filter(asset => showClosed || !closed.has(asset))
-      .filter(asset => !category || asset.category === category)
+      .filter(asset => !assetClass || asset.assetClass === assetClass)
       .filter(
         asset =>
           !needle ||
@@ -113,7 +113,7 @@ export function AssetsContainer() {
     for (const asset of visible) {
       const name = {
         none: '',
-        category: asset.category,
+        assetClass: asset.assetClass,
         account: asset.account ?? 'No account',
       }[grouping];
       byName.set(name, [...(byName.get(name) ?? []), asset]);
@@ -125,7 +125,7 @@ export function AssetsContainer() {
         totalValue: computeAssetPortfolioTotals(members, converter).totalValue,
       }))
       .sort((a, b) => b.totalValue - a.totalValue);
-  }, [assets, closed, showClosed, category, search, sort, converter, figures, grouping]);
+  }, [assets, closed, showClosed, assetClass, search, sort, converter, figures, grouping]);
 
   const onSort = useCallback(
     (key: AssetSortKey) =>
@@ -145,11 +145,11 @@ export function AssetsContainer() {
         groups={groups}
         primary={primary}
         portfolioMetrics={portfolioMetrics}
-        categories={categories}
-        category={category}
+        assetClasses={assetClasses}
+        assetClass={assetClass}
         search={search}
         sort={sort}
-        onCategoryChange={setCategory}
+        onAssetClassChange={setAssetClass}
         groupBy={grouping}
         canGroupByAccount={canGroupByAccount}
         onGroupByChange={setGroupBy}

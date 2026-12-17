@@ -28,7 +28,6 @@ const expense = (data: Record<string, unknown> = {}): Operation => ({
 const asset = {
   name: 'Fund',
   description: '',
-  category: 'Mutual Fund',
   assetClass: 'Equity',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
@@ -146,7 +145,6 @@ describe('writing', () => {
         ref: 'a',
         data: {
           name: 'Gold',
-          category: 'Gold',
           assetClass: 'Gold',
           currency: 'INR',
           valueModel: 'MARKET_BASED',

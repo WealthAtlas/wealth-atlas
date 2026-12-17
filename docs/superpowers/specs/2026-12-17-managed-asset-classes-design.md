@@ -31,6 +31,14 @@ Before release, save the class each asset reads as today onto its row, and drop 
 (no asset uses it). Both are ordinary bridge writes, so no migration code ships. A backup older than
 that restores its unclassified assets as `Other`.
 
+## Category removed (same day)
+
+`Asset.category` (a free label) and the `AssetCategory` suggestions are gone: the asset class is the
+one grouping, for the list's filter and groups as well. In the live data the label only added
+"Mutual Funds" against "Index Fund", inconsistently. Its one other job, starting a Fixed Deposit on
+the Fixed income model, goes with it: a new asset starts at Market value. A category already on a row
+is ignored, not rewritten. Expenses keep their category.
+
 ## Not included
 
 Rename (add the new class, move the assets, remove the old one: one batch through Claude),

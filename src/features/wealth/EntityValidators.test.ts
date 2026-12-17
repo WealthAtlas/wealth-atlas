@@ -19,7 +19,6 @@ const MARKET_ASSET: IAsset = {
   name: 'Nifty 50 Index',
   description: '',
   assetClass: 'Equity',
-  category: 'Index Fund',
   currency: Currency.INR,
   valueModel: ValueModel.MARKET_BASED,
   interestRate: undefined,

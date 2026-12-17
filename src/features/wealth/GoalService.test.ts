@@ -35,7 +35,6 @@ const ASSET: IAsset = {
   id: 1,
   name: 'Test Asset',
   description: '',
-  category: 'Debt',
   currency: Currency.INR,
   valueModel: ValueModel.MATURITY_BASED,
   interestRate: undefined,

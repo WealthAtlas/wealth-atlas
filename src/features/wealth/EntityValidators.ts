@@ -27,9 +27,6 @@ export function validateAsset(asset: IAsset): ValidationIssue[] {
   if (!asset.name || asset.name.trim() === '') {
     issues.push({ field: 'name', message: 'Name is required' });
   }
-  if (!asset.category) {
-    issues.push({ field: 'category', message: 'Category is required' });
-  }
   if (!asset.assetClass) {
     issues.push({ field: 'assetClass', message: 'Asset class is required' });
   }

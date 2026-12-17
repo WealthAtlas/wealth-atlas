@@ -35,10 +35,9 @@ constructors truncate calendar dates with `utcDay`; `*UpdatedAt`/`createdAt` sta
 `Asset.getStatus(on)` is Active, Matured (fixed-income or maturity-based past `maturityDate`) or
 Closed (market-priced, every recorded unit sold, or sold with a 0 value): computed, never stored.
 
-`category` is a free label (the form suggests the old built-ins) and does **not** pick the model;
-on a new asset it only suggests one (`defaultValueModel`: Fixed Deposit → Fixed income).
-`assetClass` is what allocation groups by: one of the classes the user manages in Settings, required,
-and `Other` on a row with none. `excludeFromAllocation` (land, jewellery) keeps a holding out
+`assetClass` is what allocation and the assets list group by: one of the classes the user manages in
+Settings, required, and `Other` on a row with none. It does **not** pick the model. An old row may
+still hold a retired `category`; nothing reads it. `excludeFromAllocation` (land, jewellery) keeps a holding out
 of drift and the dashboard allocation chart, never out of net worth. `account` (free text, trimmed
 on read) only groups the assets list; the form suggests the spellings already in use.
 

@@ -7,7 +7,8 @@ description: Use when the user asks to add, correct or delete an expense, holdin
 
 Uses the `wealth-atlas` MCP tools.
 
-1. `list_records` to find the record, its parent's id, and the category spellings already in use.
+1. `list_records` to find the record, its parent's id, and, for an expense, the
+   category spellings already in use.
 2. One clear addition or fix: you may `apply_changes` directly, then say what changed.
 3. Deletes, several records, or anything ambiguous: `preview_changes`, show old and new values and
    what a delete takes with it, ask, then `apply_changes` with the fingerprint.

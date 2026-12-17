@@ -161,7 +161,6 @@ describe('the Dexie hooks', () => {
     const id = await db.assets.add({
       name: 'Gold',
       description: '',
-      category: 'Gold',
       currency: 'INR',
       valueModel: ValueModel.MARKET_BASED,
       manualValue: 100,

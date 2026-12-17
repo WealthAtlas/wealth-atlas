@@ -29,7 +29,6 @@ function holding(extra: Investment[], price = 110, currency = Currency.INR): Ass
     id: 1,
     name: 'Payer',
     description: '',
-    category: 'Stock',
     currency,
     valueModel: ValueModel.MARKET_BASED,
     interestRate: undefined,
