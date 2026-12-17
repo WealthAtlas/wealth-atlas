@@ -27,6 +27,8 @@ let puts = 0;
  * from the outside any other way.
  */
 let insideThePushGap: (() => void) | undefined;
+/** The same gap for first-time setup: between reading the database and the POST landing. */
+let insideThePostGap: (() => void) | undefined;
 vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
   requests++;
   const path = url.replace('https://sync.test', '');
@@ -38,6 +40,8 @@ vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
   });
 
   if (path === '/data' && init?.method === 'POST') {
+    insideThePostGap?.();
+    insideThePostGap = undefined;
     const keyId = `key-${cloud.size + 1}`;
     cloud.set(keyId, {
       version: 1,
@@ -96,7 +100,7 @@ import { SyncService } from './Syncer';
 import { decryptJson, encryptJson, type CryptoMeta } from './crypto';
 import type { Snapshot } from './types';
 import { SyncConflictError } from './conflict';
-import { getPendingChangeSince, markPendingChange } from './state';
+import { getKeyId, getLastRemoteVersion, getPendingChangeSince, markPendingChange } from './state';
 import { ValueModel } from '@/features/wealth/ValueModel';
 import type { IAsset } from '@/features/wealth/Asset';
 import type { IExpense } from '@/features/expense/Expense';
@@ -209,6 +213,7 @@ beforeEach(async () => {
   requests = 0;
   puts = 0;
   insideThePushGap = undefined;
+  insideThePostGap = undefined;
   stored.clear();
   if (!db.isOpen()) await db.open();
   await db.transaction('rw', ALL_TABLES, async () => {
@@ -249,6 +254,62 @@ describe('an edit made while a push is uploading', () => {
     await SyncService.push();
 
     expect(getPendingChangeSince()).toBeDefined();
+  });
+});
+
+describe('an edit made while first-time setup is uploading', () => {
+  it('stays marked as unpushed, so a pull cannot erase it', async () => {
+    await assets.create(asset('Gold'));
+    insideThePostGap = () => markPendingChange();
+
+    await SyncService.setupSync(PASSPHRASE);
+
+    expect(getPendingChangeSince()).toBeDefined();
+  });
+
+  it('is marked as pushed when nothing was edited meanwhile', async () => {
+    await assets.create(asset('Gold'));
+    await SyncService.setupSync(PASSPHRASE);
+    expect(getPendingChangeSince()).toBeUndefined();
+  });
+});
+
+describe('unlinking while a push is in flight', () => {
+  it('waits for it, so the push cannot write its version back', async () => {
+    const { deviceA } = await twoLinkedDevices();
+    await restoreDevice(deviceA);
+    await expenses.create(expense('Lunch'));
+
+    const push = SyncService.push();
+    await SyncService.unlink();
+    await push;
+
+    expect(getKeyId()).toBeUndefined();
+    expect(getLastRemoteVersion()).toBeUndefined();
+    expect(SyncService.getStatus().lastSyncAt).toBeUndefined();
+  });
+});
+
+describe('a pull that finds an edit landing just before it writes', () => {
+  it('is refused rather than replacing the edit', async () => {
+    const { deviceA, deviceB } = await twoLinkedDevices();
+    await restoreDevice(deviceA);
+    await expenses.create(expense('A work'));
+    await SyncService.push(PASSPHRASE);
+
+    await restoreDevice(deviceB);
+    const original = AutoSyncService.withoutScheduling.bind(AutoSyncService);
+    const spy = vi.spyOn(AutoSyncService, 'withoutScheduling').mockImplementationOnce(work => {
+      markPendingChange(); // an edit saved after the pull decided to go ahead
+      return original(work);
+    });
+
+    await expect(SyncService.pull(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    spy.mockRestore();
+
+    expect(await expenseDescriptions()).toEqual([]);
+    expect(getPendingChangeSince()).toBeDefined();
+    expect(SyncService.getStatus().conflict?.direction).toBe('pull');
   });
 });
 

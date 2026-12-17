@@ -170,14 +170,17 @@ function raiseConflict(
   throw new SyncConflictError(conflict);
 }
 
-async function importSnapshot(incoming: Snapshot): Promise<void> {
+async function importSnapshot(incoming: Snapshot, beforeWrite?: () => void): Promise<void> {
   const snapshot = requireReadableSnapshot(incoming);
   rehydrateSnapshot(snapshot);
 
   // Suppressed: `bulkPut` fires the change hooks, which would mark the import as unpushed work.
   const { AutoSyncService } = await import('./AutoSyncService');
   await AutoSyncService.withoutScheduling(() =>
-    withTransaction(() => replaceAllTables(snapshot.data, 'put'))
+    withTransaction(async () => {
+      beforeWrite?.();
+      await replaceAllTables(snapshot.data, 'put');
+    })
   );
 
   clearPendingChange();
@@ -252,7 +255,14 @@ async function replaceFromSnapshot(
   baseVersion: number | undefined,
   options: { force: boolean; remoteUpdatedAt?: string }
 ): Promise<{ version: number | null }> {
+  let beforeWrite: (() => void) | undefined;
   if (!options.force) {
+    const changesAtDecision = getChangeCount();
+    // An edit saved after the decision above must not be replaced unseen.
+    beforeWrite = () => {
+      if (getChangeCount() !== changesAtDecision)
+        raiseConflict('pull', baseVersion, version, options.remoteUpdatedAt);
+    };
     const decision = decidePull({
       baseVersion,
       remoteVersion: version,
@@ -263,7 +273,7 @@ async function replaceFromSnapshot(
       raiseConflict('pull', baseVersion, version, options.remoteUpdatedAt);
   }
 
-  await importSnapshot(snapshot);
+  await importSnapshot(snapshot, beforeWrite);
   setLastRemoteVersion(version);
   setLastSyncAt(new Date().toISOString());
   return { version };
@@ -313,6 +323,7 @@ export class SyncService {
 
   static async setupSync(passphrase: string): Promise<{ keyId: string; version: number }> {
     return runExclusive(async () => {
+      const changesBefore = getChangeCount();
       const snapshot = await exportSnapshot();
       const { payload, meta } = await sealSnapshot(snapshot, passphrase);
       const resp = await api<RemoteDataResponse<CryptoMeta>>('/data', {
@@ -322,7 +333,8 @@ export class SyncService {
       setKeyId(resp.keyId);
       setLastRemoteVersion(resp.version);
       setLastSyncAt(new Date().toISOString());
-      clearPendingChange();
+      // An edit made during the upload is not in the cloud yet.
+      if (getChangeCount() === changesBefore) clearPendingChange();
       clearSyncConflict();
       setSyncTooLarge(undefined);
       setPassphrase(passphrase);
@@ -369,13 +381,16 @@ export class SyncService {
   }
 
   static async unlink(): Promise<void> {
-    setKeyId(undefined);
-    setLastRemoteVersion(undefined);
-    setLastSyncAt(undefined);
-    setPassphrase(undefined);
-    clearPendingChange();
-    clearSyncConflict();
-    setSyncTooLarge(undefined);
+    // Behind any sync in flight, which would otherwise write its version back.
+    return runExclusive(async () => {
+      setKeyId(undefined);
+      setLastRemoteVersion(undefined);
+      setLastSyncAt(undefined);
+      setPassphrase(undefined);
+      clearPendingChange();
+      clearSyncConflict();
+      setSyncTooLarge(undefined);
+    });
   }
 
   static async autoSync(): Promise<{ version: number | null }> {
