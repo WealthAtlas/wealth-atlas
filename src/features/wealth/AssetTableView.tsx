@@ -33,7 +33,7 @@ export interface AssetSort {
 }
 
 export interface AssetGroup {
-  /** The category or account the group shares. */
+  /** The category or account the group shares; empty for an ungrouped list, which has no heading. */
   name: string;
   assets: Asset[];
   /** The group's value in the base currency. */
@@ -131,7 +131,7 @@ function ValueAge({ asset, inline = false }: { asset: Asset; inline?: boolean })
 }
 
 /**
- * Holdings grouped by category. Value is in the asset's own currency, with a foreign row's value
+ * Holdings, grouped or in one list. Value is in the asset's own currency, with a foreign row's value
  * in the base currency under it. Invested, gain and IRR are in the base currency, the cost at each
  * payment's year rate, so they include currency movement; so are the share and group totals. A
  * row with no rate shows no base figure rather than 0.
@@ -154,7 +154,7 @@ export function AssetTableView({
       <Stack spacing={3}>
         {groups.map(group => (
           <Box key={group.name}>
-            <GroupHeading group={group} baseCurrency={baseCurrency} />
+            {group.name && <GroupHeading group={group} baseCurrency={baseCurrency} />}
             <Card>
               {group.assets.map((asset, index) => (
                 <CardActionArea
@@ -230,11 +230,13 @@ export function AssetTableView({
           <TableBody>
             {groups.map(group => (
               <Fragment key={group.name}>
-                <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  <TableCell colSpan={COLUMNS.length} sx={{ py: 1 }}>
-                    <GroupHeading group={group} baseCurrency={baseCurrency} />
-                  </TableCell>
-                </TableRow>
+                {group.name && (
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
+                    <TableCell colSpan={COLUMNS.length} sx={{ py: 1 }}>
+                      <GroupHeading group={group} baseCurrency={baseCurrency} />
+                    </TableCell>
+                  </TableRow>
+                )}
                 {group.assets.map(asset => (
                   <TableRow
                     key={asset.id}

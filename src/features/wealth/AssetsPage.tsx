@@ -24,7 +24,7 @@ import {
 import { TextInput } from '@/ui/TextInput';
 import { UIUtils } from '@/ui/UIUtils';
 
-export type AssetGrouping = 'category' | 'account';
+export type AssetGrouping = 'none' | 'category' | 'account';
 
 export interface AssetsPageProps {
   isLoading: boolean;
@@ -139,20 +139,20 @@ export function AssetsPage(props: AssetsPageProps) {
                 />
               ))}
             </Box>
-            {props.canGroupByAccount && (
-              <ToggleButtonGroup
-                value={props.groupBy}
-                exclusive
-                size="small"
-                aria-label="Group by"
-                onChange={(_, groupBy: AssetGrouping | null) =>
-                  groupBy && props.onGroupByChange(groupBy)
-                }
-              >
-                <ToggleButton value="category">By category</ToggleButton>
-                <ToggleButton value="account">By account</ToggleButton>
-              </ToggleButtonGroup>
-            )}
+            <ToggleButtonGroup
+              value={props.groupBy}
+              exclusive
+              size="small"
+              aria-label="Group by"
+              onChange={(_, groupBy: AssetGrouping | null) =>
+                groupBy && props.onGroupByChange(groupBy)
+              }
+              sx={{ flexShrink: 0 }}
+            >
+              <ToggleButton value="none">No groups</ToggleButton>
+              <ToggleButton value="category">By category</ToggleButton>
+              {props.canGroupByAccount && <ToggleButton value="account">By account</ToggleButton>}
+            </ToggleButtonGroup>
             {props.closedCount > 0 && (
               <FormControlLabel
                 control={

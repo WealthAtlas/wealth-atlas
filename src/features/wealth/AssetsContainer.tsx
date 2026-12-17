@@ -41,7 +41,7 @@ export function AssetsContainer() {
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState<AssetSort>({ key: 'value', direction: 'desc' });
   const [showClosed, setShowClosed] = useState(false);
-  const [groupBy, setGroupBy] = useState<AssetGrouping>('category');
+  const [groupBy, setGroupBy] = useState<AssetGrouping>('none');
 
   const [assets, loadAssets, isLoading] = useLoaded(
     useCallback(() => assetService.getAssets(), [assetService]),
@@ -89,8 +89,8 @@ export function AssetsContainer() {
   );
 
   const canGroupByAccount = useMemo(() => assets.some(asset => asset.account), [assets]);
-  // Once no asset names an account, the switch is gone: fall back rather than show one group.
-  const grouping = canGroupByAccount ? groupBy : 'category';
+  // Once no asset names an account, that choice is gone: fall back rather than show one group.
+  const grouping = groupBy === 'account' && !canGroupByAccount ? 'none' : groupBy;
 
   const groups = useMemo((): AssetGroup[] => {
     const needle = search.trim().toLocaleLowerCase();
@@ -111,7 +111,11 @@ export function AssetsContainer() {
 
     const byName = new Map<string, Asset[]>();
     for (const asset of visible) {
-      const name = grouping === 'account' ? (asset.account ?? 'No account') : asset.category;
+      const name = {
+        none: '',
+        category: asset.category,
+        account: asset.account ?? 'No account',
+      }[grouping];
       byName.set(name, [...(byName.get(name) ?? []), asset]);
     }
     return [...byName]
