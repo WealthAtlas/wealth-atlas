@@ -15,6 +15,8 @@ export enum ExpenseCategory {
   TRAVEL = 'Travel & Vacation',
   GIFTS = 'Gifts & Donations',
   PETS = 'Pets',
+  SHOPPING = 'Shopping',
+  SUBSCRIPTIONS = 'Subscriptions',
   OTHER = 'Other',
 }
 
