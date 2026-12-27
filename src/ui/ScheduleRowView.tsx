@@ -103,7 +103,7 @@ export function ScheduleRowView({
       {/* Amount */}
       <TableCell align="right">
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <Typography variant="body1" sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+          <Typography variant="h6" component="span">
             {UIUtils.formatCurrency(amount, currency)}
           </Typography>
           <Typography variant="caption" color="text.secondary">

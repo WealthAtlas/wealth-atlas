@@ -27,12 +27,21 @@ in `PageShell` (one h1, header actions; its `primaryAction` is a FAB on a phone)
 **Sharing.** Move a piece into `src/ui/` only when every use must always change together (the
 same unit); lint then bans the raw MUI it replaces. Screens that may need to differ (SIP and EMI
 dialogs, status chips, the asset and loan lists against `RecordTable`) stay separate and share the
-parts underneath. A look that is the same everywhere is a theme default in `AppThemeProvider`, not
+parts underneath. A look that is the same everywhere is a theme default in `src/ui/theme.ts`, not
 a component or a repeated `sx`. A SIP or EMI form is `ScheduleFields` plus its own amount row;
 neither schedule has a name (its title is the frequency, "Monthly SIP"). A dialog's title is the
 button that opened it ("Add payment", "Edit payment") and its submit says "Save" ("Next" in a
 wizard step). The one exception is a transaction, whose button names the trade ("Sell X") because
 a sell saved as a buy reverses every figure.
+
+**Hierarchy, grid, type.** Each page leads with one figure: `StatRow` sets its first stat large and
+the rest on a glass strip, so order stats by importance (the dashboard has its own `NetWorthHero`).
+Spacing is 8px steps, 4px (`0.5`) only inside small components; page margins and card gaps are 16
+phone, 24 tablet, 48/32 desktop (`{ xs: 2, sm: 3, lg: 4 }` for a card grid). Font sizes come only
+from the scale in `src/ui/theme.ts` (12, 14, 16, 20, 24, 32, 40, 64px), never a raw `fontSize`.
+`glass()` and the ambient light live in `src/ui/surfaces.ts`: glass is for bars, menus and the figure
+strip; cards, tables and form dialogs stay solid. A panel on a page is a `Card`, not a `Paper`.
+A chart's x axis takes `height: X_AXIS_HEIGHT`, or its labels vanish.
 
 **Look.** `AppThemeProvider` follows the OS colour scheme. Never hard-code a colour or use a numbered
 shade other than `grey.*` (`primary.50` renders nothing); tint with `alpha(theme.palette.X.main, n)`
@@ -51,5 +60,5 @@ with `UIUtils.formatTimestamp`. A record's edit/delete pair is `RowActions`. Lin
 chosen in `SelectField` or `CurrencySelect`, and each takes `errorText` (the validator's message,
 shown once the field has been left). `FormDialog` takes `issues` to say why Save is disabled, and
 `onBack` for a wizard. Words are set with `Text` (`title`, `subtitle`, `body`, `muted`, `hint`,
-`figure`, `headline`) and a label over a number with `LabelledFigure`. Lint bans MUI's `TextField`,
+`figure`, `headline`, `display`) and a label over a number with `LabelledFigure`. Lint bans MUI's `TextField`,
 `Select`, `InputLabel` and `Typography` in `features/` and `app/`.

@@ -88,10 +88,10 @@ export function FormDialog({
       <DialogActions
         sx={{
           flexWrap: 'wrap',
-          p: 2.5,
-          pb: 'calc(20px + env(safe-area-inset-bottom))',
+          px: 3,
+          pt: 2,
+          pb: 'calc(16px + env(safe-area-inset-bottom))',
           // Ruled off on every form, so content scrolling under the buttons reads the same.
-          pt: 2.5,
           borderTop: 1,
           borderColor: 'divider',
         }}

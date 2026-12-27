@@ -32,54 +32,61 @@ export function PageShell({
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
   return (
-    <Box
-      sx={{
-        maxWidth: 1360,
-        mx: 'auto',
-        px: { xs: 2, md: 4 },
-        py: { xs: 2, md: 4 },
-        // Room for the floating button over the last card on a phone.
-        pb: { xs: primaryAction ? 12 : 4, md: 6 },
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          flexDirection: { xs: 'column', sm: 'row' },
-          gap: 2,
-          mb: { xs: 2, md: 3 },
-        }}
-      >
-        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          {parent && (
-            <Button
-              size="small"
-              startIcon={<ArrowBack />}
-              onClick={parent.onClick}
-              sx={{ ml: -1, mb: 0.5, color: 'text.secondary' }}
-            >
-              {parent.label}
-            </Button>
-          )}
-          <Typography variant="h4" component="h1" sx={{ overflowWrap: 'anywhere' }}>
-            {title}
-          </Typography>
-          {subtitle && (
-            <Box sx={{ mt: 0.5, color: 'text.secondary', typography: 'body2' }}>{subtitle}</Box>
-          )}
-        </Box>
-        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-          {actions}
-          {primaryAction && isDesktop && (
-            <Button variant="contained" startIcon={<Add />} onClick={primaryAction.onClick}>
-              {primaryAction.label}
-            </Button>
-          )}
-        </Stack>
-      </Box>
+    <>
+      {/* A size container, so a full-bleed child can be 100cqw wide. The floating button stays
+          outside it: containment would pin it to the page instead of the screen. */}
+      <Box sx={{ containerType: 'inline-size' }}>
+        <Box
+          sx={{
+            maxWidth: 1360,
+            mx: 'auto',
+            px: { xs: 2, sm: 3, lg: 6 },
+            pt: { xs: 2, sm: 3, lg: 4 },
+            // Room for the floating button over the last card on a phone.
+            pb: { xs: primaryAction ? 12 : 4, md: 6 },
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              // Actions wrap below the title only when they leave it no room.
+              flexWrap: { xs: 'wrap', sm: 'nowrap' },
+              gap: 2,
+              mb: { xs: 2, sm: 3 },
+            }}
+          >
+            <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
+              {parent && (
+                <Button
+                  size="small"
+                  startIcon={<ArrowBack />}
+                  onClick={parent.onClick}
+                  sx={{ ml: -1, mb: 0.5, color: 'text.secondary' }}
+                >
+                  {parent.label}
+                </Button>
+              )}
+              <Typography variant="h4" component="h1" sx={{ overflowWrap: 'anywhere' }}>
+                {title}
+              </Typography>
+              {subtitle && (
+                <Box sx={{ mt: 0.5, color: 'text.secondary', typography: 'body2' }}>{subtitle}</Box>
+              )}
+            </Box>
+            <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+              {actions}
+              {primaryAction && isDesktop && (
+                <Button variant="contained" startIcon={<Add />} onClick={primaryAction.onClick}>
+                  {primaryAction.label}
+                </Button>
+              )}
+            </Stack>
+          </Box>
 
-      {children}
+          {children}
+        </Box>
+      </Box>
 
       {primaryAction && !isDesktop && (
         <Fab
@@ -90,12 +97,12 @@ export function PageShell({
             position: 'fixed',
             right: 16,
             // Above the bottom bar and the device's home indicator.
-            bottom: 'calc(72px + env(safe-area-inset-bottom))',
+            bottom: 'calc(80px + env(safe-area-inset-bottom))',
           }}
         >
           <Add />
         </Fab>
       )}
-    </Box>
+    </>
   );
 }

@@ -8,7 +8,8 @@ const KINDS = {
   muted: { variant: 'body2', color: 'text.secondary' },
   hint: { variant: 'caption', color: 'text.secondary' },
   figure: { variant: 'h5', color: undefined },
-  headline: { variant: 'h3', color: undefined },
+  headline: { variant: 'h2', color: undefined },
+  display: { variant: 'h1', color: undefined },
 } as const;
 
 export type TextProps = Omit<TypographyProps, 'variant'> & {

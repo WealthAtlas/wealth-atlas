@@ -13,3 +13,9 @@ const SERIES = {
 export function chartColors(theme: Theme): string[] {
   return SERIES[theme.palette.mode];
 }
+
+/**
+ * Room for one line of labels. The default 25 leaves them 16px and Manrope needs 17, so every
+ * label vanished whenever the font had loaded before the chart measured it.
+ */
+export const X_AXIS_HEIGHT = 32;

@@ -18,10 +18,14 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { ambientLight, glass } from '@/ui/surfaces';
 import { ReactNode } from 'react';
 
 const SIDEBAR_WIDTH = 248;
 const MORE = 'more';
+/** The phone's bars, which the page scrolls under. */
+const TOP_BAR = 'calc(56px + env(safe-area-inset-top))';
+const BOTTOM_BAR = 'calc(64px + env(safe-area-inset-bottom))';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -36,7 +40,7 @@ interface MainLayoutProps {
 
 function Brand() {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <Explore color="primary" />
       <Text kind="title" component="span" sx={{ fontWeight: 700, letterSpacing: '-0.01em' }}>
         Wealth Atlas
@@ -91,7 +95,7 @@ function NavList({
                 selected={item.path === current.path}
                 aria-current={item.path === current.path ? 'page' : undefined}
                 onClick={() => onNavigate(item.path)}
-                sx={{ borderRadius: 2, mb: 0.25 }}
+                sx={{ borderRadius: 2, mb: 0.5 }}
               >
                 <ListItemIcon sx={{ minWidth: 36 }}>
                   <item.icon />
@@ -119,22 +123,22 @@ export function MainLayout({
 
   if (isDesktop) {
     return (
-      <Box sx={{ display: 'flex', height: '100dvh' }}>
+      <Box sx={[{ display: 'flex', height: '100dvh' }, ambientLight]}>
         <Drawer
           variant="permanent"
           component="nav"
           aria-label="Main"
-          sx={{
-            width: SIDEBAR_WIDTH,
-            flexShrink: 0,
-            '& .MuiDrawer-paper': {
-              width: SIDEBAR_WIDTH,
-              boxSizing: 'border-box',
-              bgcolor: 'background.default',
+          sx={{ width: SIDEBAR_WIDTH, flexShrink: 0 }}
+          slotProps={{
+            paper: {
+              sx: [
+                { width: SIDEBAR_WIDTH, boxSizing: 'border-box' },
+                theme => glass(theme, 'thin'),
+              ],
             },
           }}
         >
-          <Box sx={{ px: 2.5, py: 2.5, display: 'flex', alignItems: 'center' }}>
+          <Box sx={{ px: 2, py: 3, display: 'flex', alignItems: 'center' }}>
             <Box sx={{ flexGrow: 1 }}>
               <Brand />
             </Box>
@@ -155,9 +159,9 @@ export function MainLayout({
   const others = NAV_ITEMS.filter(item => !item.primaryOnMobile);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
-      <AppBar position="static" sx={{ pt: 'env(safe-area-inset-top)' }}>
-        <Toolbar>
+    <Box sx={[{ position: 'relative', height: '100dvh' }, ambientLight]}>
+      <AppBar position="absolute" sx={{ pt: 'env(safe-area-inset-top)' }}>
+        <Toolbar sx={{ minHeight: { xs: 56, sm: 56 } }}>
           <Box sx={{ flexGrow: 1 }}>
             <Brand />
           </Box>
@@ -165,7 +169,18 @@ export function MainLayout({
         </Toolbar>
       </AppBar>
 
-      <Box component="main" sx={{ flexGrow: 1, overflowY: 'auto' }}>
+      <Box
+        component="main"
+        sx={{
+          height: '100%',
+          overflowY: 'auto',
+          pt: TOP_BAR,
+          pb: BOTTOM_BAR,
+          // A field reached by keyboard must not land under a bar.
+          scrollPaddingTop: TOP_BAR,
+          scrollPaddingBottom: BOTTOM_BAR,
+        }}
+      >
         {children}
       </Box>
 
@@ -175,13 +190,19 @@ export function MainLayout({
         value={current.primaryOnMobile ? current.path : MORE}
         onChange={(_, value: string) => (value === MORE ? onMoreOpen() : onNavigate(value))}
         showLabels
-        sx={{
-          flexShrink: 0,
-          borderTop: 1,
-          borderColor: 'divider',
-          height: 'calc(64px + env(safe-area-inset-bottom))',
-          pb: 'env(safe-area-inset-bottom)',
-        }}
+        sx={[
+          {
+            position: 'absolute',
+            insetInline: 0,
+            bottom: 0,
+            zIndex: 'appBar',
+            borderTop: 1,
+            borderColor: 'divider',
+            height: BOTTOM_BAR,
+            pb: 'env(safe-area-inset-bottom)',
+          },
+          theme => glass(theme, 'thin'),
+        ]}
       >
         {primary.map(item => (
           <BottomNavigationAction
@@ -194,7 +215,12 @@ export function MainLayout({
         <BottomNavigationAction label="More" icon={<MoreHoriz />} value={MORE} />
       </BottomNavigation>
 
-      <Drawer anchor="bottom" open={moreOpen} onClose={onMoreClose}>
+      <Drawer
+        anchor="bottom"
+        open={moreOpen}
+        onClose={onMoreClose}
+        slotProps={{ paper: { sx: theme => glass(theme, 'thick') } }}
+      >
         <Box sx={{ pb: 'calc(8px + env(safe-area-inset-bottom))', pt: 1 }}>
           <NavList
             items={others}

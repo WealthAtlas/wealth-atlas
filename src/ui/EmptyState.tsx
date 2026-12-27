@@ -28,7 +28,7 @@ export function EmptyState({ title, children, actionLabel, onAction, height }: E
         border: 1,
         borderColor: 'divider',
         borderStyle: 'dashed',
-        borderRadius: 3,
+        borderRadius: 2,
       }}
     >
       <Typography variant="h6" component="p" gutterBottom>

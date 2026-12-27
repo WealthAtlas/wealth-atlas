@@ -148,7 +148,7 @@ export function GoalReviewStepView({
 
         return (
           <Card key={index} variant="outlined" sx={{ mb: 1 }}>
-            <CardContent sx={{ py: 1.5 }}>
+            <CardContent sx={{ py: 2 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box>
                   <Text sx={{ fontWeight: 'medium' }}>{asset.name}</Text>

@@ -1,7 +1,7 @@
 import { Text } from '@/ui/Text';
 import { Currency } from '@/shared/Currency';
 import { CurrencyExchange } from '@mui/icons-material';
-import { Alert, AlertTitle, Button, Divider, Paper, Stack } from '@mui/material';
+import { Alert, AlertTitle, Button, Divider, Card, Stack } from '@mui/material';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { TextInput } from '@/ui/TextInput';
 
@@ -41,7 +41,7 @@ export function CurrencySettingsView({
   onUseLiveRates,
 }: CurrencySettingsViewProps) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+    <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <CurrencyExchange color="primary" />
@@ -86,7 +86,7 @@ export function CurrencySettingsView({
           minRows={8}
           fullWidth
           spellCheck={false}
-          inputProps={{ style: { fontFamily: 'monospace', fontSize: '0.85rem' } }}
+          inputProps={{ style: { fontFamily: 'monospace', fontSize: '0.875rem' } }}
         />
 
         {configIssues.length > 0 && (
@@ -147,7 +147,7 @@ export function CurrencySettingsView({
           so — it is never guessed at 1:1.
         </Alert>
       </Stack>
-    </Paper>
+    </Card>
   );
 }
 

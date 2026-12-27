@@ -76,7 +76,7 @@ export function GoalView({ goal, progress, shares, onEdit, onDelete }: GoalViewP
           value={Math.min(progress.progressPercentage, 100)}
           color={status.color === 'default' ? 'primary' : status.color}
           aria-label={`${goal.name} projected progress`}
-          sx={{ mb: 2.5 }}
+          sx={{ mb: 3 }}
         />
 
         <Grid container spacing={2}>

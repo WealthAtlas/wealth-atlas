@@ -1,6 +1,6 @@
 import { Text } from '@/ui/Text';
 import { BridgeStatus } from '@/features/bridge';
-import { Chip, FormControlLabel, Paper, Stack, Switch } from '@mui/material';
+import { Chip, FormControlLabel, Card, Stack, Switch } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 
 export interface ClaudeSettingsViewProps {
@@ -23,7 +23,7 @@ const STATUS: Record<BridgeStatus, { label: string; color: 'default' | 'success'
 
 export function ClaudeSettingsView(props: ClaudeSettingsViewProps) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+    <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Text kind="title">Claude Code</Text>
@@ -67,6 +67,6 @@ export function ClaudeSettingsView(props: ClaudeSettingsViewProps) {
           Turn this on only while you need it.
         </Text>
       </Stack>
-    </Paper>
+    </Card>
   );
 }

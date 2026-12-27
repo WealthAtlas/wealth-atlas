@@ -8,7 +8,7 @@ import {
   Alert,
   Button,
   Chip,
-  Paper,
+  Card,
   Skeleton,
   Stack,
 } from '@mui/material';
@@ -54,7 +54,7 @@ export function PlanPage({
       title="Investment plan"
       subtitle="Your current strategy, rules and open questions. Each save keeps the version before it."
     >
-      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, mb: 4 }}>
+      <Card sx={{ p: { xs: 2, sm: 3 }, mb: 4 }}>
         {loading ? (
           <Skeleton height={240} />
         ) : (
@@ -86,7 +86,7 @@ export function PlanPage({
             </Stack>
           </Stack>
         )}
-      </Paper>
+      </Card>
 
       <Text kind="title" component="h2" sx={{ mb: 2 }}>
         History

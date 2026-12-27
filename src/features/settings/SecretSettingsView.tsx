@@ -1,5 +1,5 @@
 import { Delete } from '@mui/icons-material';
-import { Button, IconButton, List, ListItem, ListItemText, Paper, Stack } from '@mui/material';
+import { Button, IconButton, List, ListItem, ListItemText, Card, Stack } from '@mui/material';
 import { Text } from '@/ui/Text';
 import { TextInput } from '@/ui/TextInput';
 
@@ -19,7 +19,7 @@ export interface SecretSettingsViewProps {
 
 export function SecretSettingsView(props: SecretSettingsViewProps) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+    <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
       <Stack spacing={2}>
         <Text kind="title">Secrets</Text>
         <Text kind="muted">
@@ -77,6 +77,6 @@ export function SecretSettingsView(props: SecretSettingsViewProps) {
           {props.replaces ? 'Replace' : 'Save'}
         </Button>
       </Stack>
-    </Paper>
+    </Card>
   );
 }

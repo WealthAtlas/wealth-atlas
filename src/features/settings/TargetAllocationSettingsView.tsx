@@ -8,7 +8,7 @@ import {
   Button,
   Chip,
   IconButton,
-  Paper,
+  Card,
   Stack,
   Table,
   TableBody,
@@ -68,7 +68,7 @@ export function TargetAllocationSettingsView({
   onRevert,
 }: TargetAllocationSettingsViewProps) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+    <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
       <Stack spacing={2}>
         <Stack direction="row" alignItems="center" spacing={1}>
           <PieChart />
@@ -222,6 +222,6 @@ export function TargetAllocationSettingsView({
           </Button>
         </Stack>
       </Stack>
-    </Paper>
+    </Card>
   );
 }

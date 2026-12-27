@@ -162,7 +162,8 @@ export function AssetTableView({
                   onClick={() => onOpen(asset.id!)}
                   sx={{
                     px: 2,
-                    py: 1.5,
+                    py: 2,
+                    borderRadius: 0,
                     display: 'flex',
                     justifyContent: 'space-between',
                     gap: 2,

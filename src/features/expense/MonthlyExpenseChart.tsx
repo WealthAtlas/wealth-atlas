@@ -1,6 +1,6 @@
 import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { EmptyState } from '@/ui/EmptyState';
-import { chartColors } from '@/ui/chartColors';
+import { chartColors, X_AXIS_HEIGHT } from '@/ui/chartColors';
 import { alpha, Box, useTheme } from '@mui/material';
 import {
   BarPlot,
@@ -95,6 +95,7 @@ export function ExpenseChart({ monthlyExpenses, converter }: ExpenseChartProps) 
         ]}
         xAxis={[
           {
+            height: X_AXIS_HEIGHT,
             scaleType: 'band',
             dataKey: 'month',
             valueFormatter: formatMonthLabel,

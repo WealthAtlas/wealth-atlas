@@ -67,7 +67,7 @@ export function GoalsPage({
         subject="Assets allocated to goals"
       />
 
-      <Grid container spacing={3}>
+      <Grid container spacing={{ xs: 2, sm: 3, lg: 4 }}>
         {isLoading && <CardSkeletons wide count={2} />}
         {goals.map(({ goal, progress, shares }) => (
           <Grid key={goal.id} size={{ xs: 12, lg: 6 }}>

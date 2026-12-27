@@ -66,7 +66,13 @@ export function LoanTableView({ loans, onOpen }: LoanTableViewProps) {
           <CardActionArea
             key={loan.id}
             onClick={() => onOpen(loan.id!)}
-            sx={{ px: 2, py: 1.5, borderTop: index === 0 ? 0 : 1, borderColor: 'divider' }}
+            sx={{
+              px: 2,
+              py: 2,
+              borderRadius: 0,
+              borderTop: index === 0 ? 0 : 1,
+              borderColor: 'divider',
+            }}
           >
             <Stack direction="row" justifyContent="space-between" spacing={2}>
               <Box sx={{ minWidth: 0 }}>

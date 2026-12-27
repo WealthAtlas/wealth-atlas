@@ -40,8 +40,8 @@ export default defineConfig({
         name: 'Wealth Atlas',
         short_name: 'WealthAtlas',
         description: 'Personal wealth management PWA',
-        theme_color: '#000000',
-        background_color: '#ffffff',
+        theme_color: '#0E1B21',
+        background_color: '#0E1B21',
         display: 'standalone',
         start_url: '/',
         icons: [48, 72, 96, 128, 144, 152, 192, 256, 384, 512].map(size => ({

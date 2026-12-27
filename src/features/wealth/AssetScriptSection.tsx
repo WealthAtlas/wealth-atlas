@@ -68,7 +68,7 @@ export function AssetScriptSection({
           mb: 2,
           justifyContent: 'flex-start',
           textTransform: 'none',
-          py: 1.5,
+          py: 2,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -77,7 +77,7 @@ export function AssetScriptSection({
             <Box
               sx={{
                 px: 1,
-                py: 0.25,
+                py: 0.5,
                 bgcolor: 'success.main',
                 color: 'success.contrastText',
                 borderRadius: 0.5,

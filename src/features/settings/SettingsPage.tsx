@@ -22,7 +22,6 @@ import {
   List,
   ListItemButton,
   ListItemText,
-  Paper,
   Stack,
   Tab,
   Tabs,
@@ -104,7 +103,7 @@ export function SettingsPage(props: SettingsPageProps) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: '220px minmax(0, 1fr)' },
+          gridTemplateColumns: { xs: '1fr', md: '224px minmax(0, 1fr)' },
           gap: { xs: 2, md: 4 },
           alignItems: 'start',
         }}
@@ -116,7 +115,7 @@ export function SettingsPage(props: SettingsPageProps) {
         />
         <Box sx={{ maxWidth: 760, minWidth: 0 }}>
           {props.section === 'sync' && (
-            <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+            <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
               <Stack spacing={2}>
                 <Text kind="title">
                   <Cloud sx={{ mr: 1, verticalAlign: 'middle' }} /> Sync
@@ -132,7 +131,7 @@ export function SettingsPage(props: SettingsPageProps) {
                     {props.conflict && (
                       <Alert severity="warning">
                         <AlertTitle>This device and the cloud have both changed</AlertTitle>
-                        <Text sx={{ mb: 1.5 }}>
+                        <Text sx={{ mb: 2 }}>
                           Sync is paused. Wealth Atlas does not merge two copies — keep one, and the
                           other is overwritten. Export a backup first if you are unsure.
                         </Text>
@@ -142,7 +141,7 @@ export function SettingsPage(props: SettingsPageProps) {
                       when choosing which copy to keep.
                     */}
                         {formatInstant(props.conflict.remoteUpdatedAt) && (
-                          <Text sx={{ mb: 1.5 }}>
+                          <Text sx={{ mb: 2 }}>
                             The cloud copy was last saved{' '}
                             <strong>{formatInstant(props.conflict.remoteUpdatedAt)}</strong>.
                           </Text>
@@ -314,11 +313,11 @@ export function SettingsPage(props: SettingsPageProps) {
                   </>
                 )}
               </Stack>
-            </Paper>
+            </Card>
           )}
           {props.sectionContent}
           {props.section === 'backup' && (
-            <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+            <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
               <Stack spacing={2}>
                 <Text kind="title">
                   <Storage sx={{ mr: 1, verticalAlign: 'middle' }} /> Local Backup
@@ -366,7 +365,7 @@ export function SettingsPage(props: SettingsPageProps) {
                   </Alert>
                 </Stack>
               </Stack>
-            </Paper>
+            </Card>
           )}
         </Box>
       </Box>
@@ -421,7 +420,7 @@ function SettingsSectionNav({
           selected={item.id === section}
           aria-current={item.id === section ? 'page' : undefined}
           onClick={() => onSectionChange(item.id)}
-          sx={{ borderRadius: 2, mb: 0.25 }}
+          sx={{ borderRadius: 2, mb: 0.5 }}
         >
           <ListItemText
             primary={item.label}
