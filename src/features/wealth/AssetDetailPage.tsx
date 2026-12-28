@@ -14,7 +14,11 @@ import { Asset, PrimaryFigures } from './Asset';
 import { Currency } from '@/shared/Currency';
 import { Investment, summariseTransactions } from './Investment';
 import { InvestedValueChart, MonthlyInvestmentChart } from './InvestmentCharts';
-import { AssetHistory, averageMonthlyInvestment } from './InvestmentTimeline';
+import {
+  AssetHistory,
+  averageMonthlyInvestment,
+  MonthlyInvestmentData,
+} from './InvestmentTimeline';
 import { SIP } from './SIP';
 import { VALUE_MODEL_LABELS } from './ValueModel';
 import { formatFrequency } from '@/shared/Frequency';
@@ -32,8 +36,10 @@ import {
   Stack,
   Tab,
   Tabs,
+  useMediaQuery,
 } from '@mui/material';
-import { ReactNode } from 'react';
+import { Theme } from '@mui/material/styles';
+import { ReactNode, useEffect, useRef } from 'react';
 
 export type AssetDetailTab = 'transactions' | 'sips' | 'yearEnds';
 
@@ -65,6 +71,47 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
       <Text fontWeight={600} component="div">
         {children}
       </Text>
+    </Box>
+  );
+}
+
+/** Every month on record. A phone scrolls through them, from the newest, rather than squeeze them. */
+function MonthlyHistory({
+  months,
+  currency,
+}: {
+  months: MonthlyInvestmentData[];
+  currency: Currency;
+}) {
+  const isPhone = useMediaQuery<Theme>(theme => theme.breakpoints.down('sm'));
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    // An old lump sum's bar is far from the newest month: open on it, not on empty months.
+    const lastActive = months.map(month => month.amount !== 0).lastIndexOf(true);
+    const bar = (box.scrollWidth * Math.max(lastActive, 0)) / months.length;
+    const newest = box.scrollWidth - box.clientWidth;
+    box.scrollLeft = bar < newest ? bar - box.clientWidth / 2 : newest;
+  }, [months, isPhone]);
+  const chart = (
+    <MonthlyInvestmentChart
+      months={months}
+      average={averageMonthlyInvestment(months)}
+      currency={currency}
+      axisSide={isPhone ? 'right' : 'left'}
+    />
+  );
+  if (!isPhone) return chart;
+  return (
+    <Box
+      ref={scroller}
+      tabIndex={0}
+      role="region"
+      aria-label="Monthly investment chart"
+      sx={{ overflowX: 'auto' }}
+    >
+      <Box sx={{ minWidth: months.length * 24 }}>{chart}</Box>
     </Box>
   );
 }
@@ -318,11 +365,7 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
           )}
           {history.months.length > 0 && (
             <ChartCard title="Monthly investment">
-              <MonthlyInvestmentChart
-                months={history.months}
-                average={averageMonthlyInvestment(history.months)}
-                currency={history.currency}
-              />
+              <MonthlyHistory months={history.months} currency={history.currency} />
             </ChartCard>
           )}
         </Grid>

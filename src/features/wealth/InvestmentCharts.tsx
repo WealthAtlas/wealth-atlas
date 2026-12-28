@@ -64,17 +64,24 @@ export interface MonthlyInvestmentChartProps {
   months: MonthlyInvestmentData[];
   average: number;
   currency: Currency;
+  /** The side the amounts are on: the one in view when the chart scrolls. */
+  axisSide?: 'left' | 'right';
 }
 
 /** Net invested each month, with the average as a dashed line. */
-export function MonthlyInvestmentChart({ months, average, currency }: MonthlyInvestmentChartProps) {
+export function MonthlyInvestmentChart({
+  months,
+  average,
+  currency,
+  axisSide = 'left',
+}: MonthlyInvestmentChartProps) {
   const theme = useTheme();
   const short = (value: number) => UIUtils.formatCompact(value, currency);
   return (
     <BarChart
       dataset={months.map(item => ({ month: item.month, amount: item.amount }))}
       xAxis={[{ height: X_AXIS_HEIGHT, scaleType: 'band', dataKey: 'month' }]}
-      yAxis={[{ width: 56, valueFormatter: short }]}
+      yAxis={[{ width: 56, position: axisSide, valueFormatter: short }]}
       series={[
         {
           dataKey: 'amount',
@@ -83,6 +90,8 @@ export function MonthlyInvestmentChart({ months, average, currency }: MonthlyInv
           valueFormatter: value => UIUtils.formatValue(value ?? undefined, currency),
         },
       ]}
+      // Centred over the whole width, so it would be out of view in a scrolling chart.
+      hideLegend={axisSide === 'right'}
       height={280}
     >
       {/* A month that sold more than it bought drops below zero. */}
@@ -90,7 +99,7 @@ export function MonthlyInvestmentChart({ months, average, currency }: MonthlyInv
       <ChartsReferenceLine
         y={average}
         label={`Avg ${short(average)}`}
-        labelAlign="start"
+        labelAlign={axisSide === 'left' ? 'start' : 'end'}
         lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4' }}
         labelStyle={{ fill: theme.palette.text.secondary, fontSize: 12 }}
       />
