@@ -16,6 +16,13 @@ export {
   computeExcludedValue,
 } from './AllocationDrift';
 export type { AllocationDrift, AssetClassData, DriftRow } from './AllocationDrift';
+export {
+  averageMonthlyInvestment,
+  computeMonthlyInvestmentData,
+  computeTimelineData,
+} from './InvestmentTimeline';
+export type { MonthlyInvestmentData, TimelineData } from './InvestmentTimeline';
+export { InvestedValueChart, MonthlyInvestmentChart } from './InvestmentCharts';
 export { onAssetValuesRefreshed } from './assetValueEvents';
 export {
   validateAsset,

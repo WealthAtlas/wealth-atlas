@@ -103,6 +103,8 @@ for a goal).
 ## Module
 
 One flat folder: entities, `EntityValidators.ts` (every wealth validator), repositories, services,
+`InvestmentTimeline.ts` and `InvestmentCharts.tsx` (the two history charts, shared by the asset page and
+the dashboard: the dashboard shows twelve months of investment, an asset all of them),
 `ScriptTemplate.ts` (value scripts; the failure throttle is in `platform/ScriptExecutor.ts`), `assetValueEvents.ts`, the screen
 containers (`AssetsContainer`, `AssetDetailContainer`, `GoalsContainer`) and one container per form
 dialog; every other component is presentational. `index.ts` is the public API. Imports no other

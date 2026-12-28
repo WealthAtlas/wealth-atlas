@@ -6,6 +6,7 @@ import { useCurrency } from '@/ui/CurrencyContext';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { AssetService } from './AssetService';
+import { computeAssetHistory } from './InvestmentTimeline';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -52,12 +53,14 @@ export function AssetDetailContainer() {
   const backToList = useCallback(() => navigate('/assets'), [navigate]);
   const { converter } = useCurrency();
   const primary = useMemo(() => asset?.getPrimaryFigures(converter), [asset, converter]);
+  const history = useMemo(() => asset && computeAssetHistory(asset, converter), [asset, converter]);
 
   return (
     <>
       <AssetDetailPage
         asset={asset}
         primary={primary}
+        history={history}
         primaryCurrency={converter.getBaseCurrency()}
         isLoading={isLoading}
         tab={tab}

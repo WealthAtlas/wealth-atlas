@@ -5,7 +5,8 @@ import { Text } from '@/ui/Text';
 import { UIUtils } from '@/ui/UIUtils';
 import { Box } from '@mui/material';
 import { ReactNode } from 'react';
-import { DashboardMetrics, TimelineData } from './DashboardService';
+import { TimelineData } from '@/features/wealth';
+import { DashboardMetrics } from './DashboardService';
 import { reliefLine } from './relief';
 
 const WIDTH = 1000;

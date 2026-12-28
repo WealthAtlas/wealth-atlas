@@ -3,7 +3,7 @@ import { formatShare } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
-import { chartColors, X_AXIS_HEIGHT } from '@/ui/chartColors';
+import { chartColors } from '@/ui/chartColors';
 import { Refresh as RefreshIcon } from '@mui/icons-material';
 import {
   Alert,
@@ -19,12 +19,12 @@ import {
   Tooltip,
   useTheme,
 } from '@mui/material';
-import { BarChart, ChartsReferenceLine, LineChart, PieChart } from '@mui/x-charts';
+import { PieChart } from '@mui/x-charts';
 import { ReactNode } from 'react';
 import { Dashboard, UPCOMING_DAYS } from './DashboardService';
 import { UIUtils } from '@/ui/UIUtils';
 import { daysBetween } from '@/shared/DateUtils';
-import { GoalStatusChip } from '@/features/wealth';
+import { GoalStatusChip, InvestedValueChart, MonthlyInvestmentChart } from '@/features/wealth';
 import { NetWorthHero } from './NetWorthHero';
 import { AllocationTargetsView } from './AllocationTargetsView';
 
@@ -161,9 +161,7 @@ export function DashboardPage({
   }
 
   const { metrics } = dashboard;
-  // Whole units in full for the net worth and tooltips; `short` for headline figures and axes.
   const money = (amount: number) => UIUtils.formatValue(amount, metrics.currency);
-  const short = (amount: number) => UIUtils.formatCompact(amount, metrics.currency);
 
   return (
     <PageShell title="Dashboard" actions={header}>
@@ -285,44 +283,10 @@ export function DashboardPage({
           <Grid size={{ xs: 12, lg: 8 }}>
             <Section title="Invested vs value">
               {dashboard.timeline.length > 0 ? (
-                <LineChart
-                  dataset={dashboard.timeline.map(item => ({
-                    date: item.date,
-                    cumulativeInvested: item.cumulativeInvested,
-                    cumulativeValue: item.cumulativeValue,
-                  }))}
-                  xAxis={[
-                    {
-                      height: X_AXIS_HEIGHT,
-                      scaleType: 'time',
-                      dataKey: 'date',
-                      valueFormatter: (date: Date) =>
-                        date.toLocaleDateString(undefined, {
-                          month: 'short',
-                          year: 'numeric',
-                          timeZone: 'UTC',
-                        }),
-                    },
-                  ]}
-                  yAxis={[{ width: 56, valueFormatter: (value: number) => short(value) }]}
-                  series={[
-                    {
-                      dataKey: 'cumulativeInvested',
-                      // Received holdings are capital in too, or the value line jumps on that day.
-                      label: metrics.totalReceivedAmount > 0 ? 'Invested + received' : 'Invested',
-                      color: theme.palette.primary.main,
-                      showMark: false,
-                      valueFormatter: value => money(value as number),
-                    },
-                    {
-                      dataKey: 'cumulativeValue',
-                      label: 'Value',
-                      color: theme.palette.success.main,
-                      showMark: false,
-                      valueFormatter: value => money(value as number),
-                    },
-                  ]}
-                  height={280}
+                <InvestedValueChart
+                  timeline={dashboard.timeline}
+                  currency={metrics.currency}
+                  hasReceived={metrics.totalReceivedAmount > 0}
                 />
               ) : (
                 <Text kind="muted">
@@ -372,33 +336,11 @@ export function DashboardPage({
                 // Scrolls rather than squeezes on a narrow screen, like the expenses chart.
                 <Box sx={{ width: '100%', overflowX: 'auto' }}>
                   <Box sx={{ minWidth: dashboard.monthlyInvestment.length * 48 }}>
-                    <BarChart
-                      dataset={dashboard.monthlyInvestment.map(item => ({
-                        month: item.month,
-                        amount: item.amount,
-                      }))}
-                      xAxis={[{ height: X_AXIS_HEIGHT, scaleType: 'band', dataKey: 'month' }]}
-                      yAxis={[{ width: 56, valueFormatter: (value: number) => short(value) }]}
-                      series={[
-                        {
-                          dataKey: 'amount',
-                          label: 'Net invested',
-                          color: theme.palette.primary.main,
-                          valueFormatter: value => money(value as number),
-                        },
-                      ]}
-                      height={280}
-                    >
-                      {/* A month that sold more than it bought drops below zero. */}
-                      <ChartsReferenceLine y={0} lineStyle={{ stroke: theme.palette.divider }} />
-                      <ChartsReferenceLine
-                        y={dashboard.averageMonthlyInvestment}
-                        label={`Avg ${short(dashboard.averageMonthlyInvestment)}`}
-                        labelAlign="start"
-                        lineStyle={{ stroke: theme.palette.text.secondary, strokeDasharray: '4 4' }}
-                        labelStyle={{ fill: theme.palette.text.secondary, fontSize: 12 }}
-                      />
-                    </BarChart>
+                    <MonthlyInvestmentChart
+                      months={dashboard.monthlyInvestment}
+                      average={dashboard.averageMonthlyInvestment}
+                      currency={metrics.currency}
+                    />
                   </Box>
                 </Box>
               ) : (

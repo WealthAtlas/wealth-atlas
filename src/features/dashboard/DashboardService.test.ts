@@ -13,10 +13,9 @@ import {
   computeDashboard,
   computeUpcomingInstalments,
   computeDashboardMetrics,
-  computeMonthlyInvestmentData,
   computePortfolioIRR,
-  computeTimelineData,
 } from './DashboardService';
+import { computeMonthlyInvestmentData, computeTimelineData } from '@/features/wealth';
 
 const USD_RATE = 88;
 const GBP_RATE = 112;

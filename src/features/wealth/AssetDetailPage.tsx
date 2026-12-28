@@ -13,6 +13,8 @@ import { UIUtils } from '@/ui/UIUtils';
 import { Asset, PrimaryFigures } from './Asset';
 import { Currency } from '@/shared/Currency';
 import { Investment, summariseTransactions } from './Investment';
+import { InvestedValueChart, MonthlyInvestmentChart } from './InvestmentCharts';
+import { AssetHistory, averageMonthlyInvestment } from './InvestmentTimeline';
 import { SIP } from './SIP';
 import { VALUE_MODEL_LABELS } from './ValueModel';
 import { formatFrequency } from '@/shared/Frequency';
@@ -40,6 +42,7 @@ export interface AssetDetailPageProps {
   /** The asset's cost, gain and IRR in the primary currency; undefined with no rate. */
   primary: PrimaryFigures | undefined;
   primaryCurrency: Currency;
+  history: AssetHistory | undefined;
   isLoading: boolean;
   tab: AssetDetailTab;
   onTabChange: (tab: AssetDetailTab) => void;
@@ -66,8 +69,23 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function ChartCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Grid size={{ xs: 12, lg: 'grow' }}>
+      <Card sx={{ height: '100%' }}>
+        <CardContent>
+          <Text kind="title" component="h2" sx={{ mb: 2 }}>
+            {title}
+          </Text>
+          {children}
+        </CardContent>
+      </Card>
+    </Grid>
+  );
+}
+
 export function AssetDetailPage(props: AssetDetailPageProps) {
-  const { asset } = props;
+  const { asset, history } = props;
   const parent = { label: 'Assets', onClick: props.onBack };
 
   if (props.isLoading) {
@@ -284,6 +302,30 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
             </Grid>
           </CardContent>
         </Card>
+      )}
+
+      {history && (
+        <Grid container spacing={{ xs: 2, sm: 3, lg: 4 }} sx={{ mb: 3 }}>
+          {/* One month is a single point, which draws no line. */}
+          {history.timeline.length > 1 && (
+            <ChartCard title="Invested vs value">
+              <InvestedValueChart
+                timeline={history.timeline}
+                currency={history.currency}
+                hasReceived={received > 0}
+              />
+            </ChartCard>
+          )}
+          {history.months.length > 0 && (
+            <ChartCard title="Monthly investment">
+              <MonthlyInvestmentChart
+                months={history.months}
+                average={averageMonthlyInvestment(history.months)}
+                currency={history.currency}
+              />
+            </ChartCard>
+          )}
+        </Grid>
       )}
 
       <Card>
