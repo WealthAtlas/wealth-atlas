@@ -8,7 +8,7 @@ and an investment plan. One user on a phone and a laptop, synced through an encr
 
 ```bash
 pnpm dev                     # localhost:3000
-pnpm quality                 # type-check → lint (0 warnings) → format:check; run before committing
+pnpm quality                 # type-check → lint (0 warnings) → format:check; once, before committing
 pnpm format                  # Prettier write over src/
 pnpm test:run                # all tests; `pnpm test:changed` for those touching changed files
 pnpm test:run src/features/<x>   # one feature
@@ -57,10 +57,12 @@ Tests cover domain logic only (Vitest). No UI or repository tests, except the re
 
 ## Working on it
 
+The shared way of working (plan first, then build fast; tests; docs) is in the workspace's `../CLAUDE.md`, which loads by itself. Only what is different here is below.
+
+- Expensive mistakes here: sync, row shapes and versions, dates, and every money figure. Pages and wording are quick work.
 - A Stop hook (`.claude/hooks/quality-gate.sh`) runs type-check, lint and `test:changed` when `src/`
-  has uncommitted changes, and sends failures back to fix.
-- A change that makes a doc wrong fixes it in the same commit: this file, the `CLAUDE.md` beside the
-  code, the README and the skills. Search them for what you changed.
+  has uncommitted changes, and sends failures back to fix. Don't run them by hand first.
+- The docs to search after a change: this file, the `CLAUDE.md` beside the code, the README and the skills.
 - Before committing a change to `src/platform/`, a row shape, a write path or a container, run the
   `invariant-reviewer` agent on the diff.
 - Parallel sessions: one git worktree per feature, each checked with
@@ -78,10 +80,7 @@ order), `sync/CLAUDE.md` (the backend),
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+`graphify-out/` holds a knowledge graph of the code. It is optional: go straight to the files when "Layout" or a `CLAUDE.md` says where to look.
 
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- For a question across many files: `graphify query "<question>"`, `graphify path "<A>" "<B>"` or `graphify explain "<concept>"`.
+- It can be behind the code. Run `graphify update .` (no API cost) before relying on it, not after every change.
