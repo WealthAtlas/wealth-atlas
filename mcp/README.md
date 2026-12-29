@@ -22,7 +22,12 @@ whether you are prompted. Allow-list `apply_changes` only if you want writes wit
 `search_funds` and `get_fund` read Indian mutual fund NAVs from [mfapi.in](https://www.mfapi.in/)
 (free, no key) and need no app tab. `get_fund` reports trailing returns, 5-year max drawdown and timing
 signals (10-month trend, distance from the all-time high, share of 3-year windows with a gain);
-expense ratio, AUM and holdings are not in that data.
+expense ratio, AUM and holdings are not in that data. `fund_overlap` compares how funds moved.
+`split_new_money` divides an amount between goals due soon and the smallest growth groups.
+
+`pnpm --filter wealth-atlas-mcp backtest` tests whether ranking funds on past returns would have picked better
+ones. It mostly would not (2026-12-29), so no tool offers a ranking. Downloads are kept for the day in
+`mcp/cache/`.
 
 ## Undo
 

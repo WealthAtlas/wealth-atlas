@@ -6,7 +6,10 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
 import { getFund, searchFunds } from './funds.js';
+import { loadHistory } from './market.js';
 import { backupBeforeApply, createRelay } from './relay.js';
+import { overlap } from './screen.js';
+import { splitNewMoney } from './split.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tokenFile = join(here, '.token');
@@ -133,6 +136,38 @@ server.registerTool(
     annotations: readOnly,
   },
   async ({ schemeCode }) => text(await getFund(schemeCode))
+);
+
+server.registerTool(
+  'fund_overlap',
+  {
+    description:
+      'How alike Indian mutual funds move: the correlation of monthly returns over the last 3 years for each pair, nearlyIdentical at 0.95 or more. null when a fund has under 3 years of clean NAVs. It does not compare holdings: funds of one market often move alike, so check the holdings before calling one a duplicate.',
+    inputSchema: z.object({ schemeCodes: z.array(z.number().int().positive()).min(2).max(30) }),
+    annotations: readOnly,
+  },
+  async ({ schemeCodes }) => {
+    const funds = [];
+    for (const schemeCode of new Set(schemeCodes)) {
+      funds.push({ schemeCode, months: await loadHistory(schemeCode) });
+    }
+    return text(overlap(funds));
+  }
+);
+
+server.registerTool(
+  'split_new_money',
+  {
+    description:
+      "Splits new money by the plan's review rules, in whole units of one currency. goalGaps: what each goal due soon still lacks in safe assets, nearest date first; these are filled in order. The rest raises the smallest growth group to the next, then both, and so on; value is what each group is worth today. Every figure in the same currency.",
+    inputSchema: z.object({
+      amount: z.number().int().positive(),
+      goalGaps: z.array(z.object({ name: z.string(), gap: z.number().nonnegative() })).default([]),
+      groups: z.array(z.object({ name: z.string(), value: z.number().nonnegative() })).min(1),
+    }),
+    annotations: readOnly,
+  },
+  async input => text(splitNewMoney(input))
 );
 
 const apply = backupBeforeApply(relay, backup => {
