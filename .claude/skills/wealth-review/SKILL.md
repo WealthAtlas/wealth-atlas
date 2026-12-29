@@ -25,7 +25,7 @@ Uses the `wealth-atlas` MCP tools.
 6. For a review of the investments, new money to place, or "should I get out of anything?": the
    investment review below. A question about one holding gets step 5 only.
 7. Past returns, rank among peers and trend are never a reason to buy, stop or sell. All three were
-   tested on past dates and did not help (`docs/superpowers/specs/2026-12-29-monthly-review-design.md`).
+   tested on past dates and did not help (`docs/investment-review-tests.md`).
 8. Lead with a recommendation and its reason. You are not a licensed adviser; say so when
    recommending. Prefer new money over selling.
 9. When the user decides something, or part of the plan no longer holds, offer to rewrite the plan:

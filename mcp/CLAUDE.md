@@ -23,7 +23,7 @@ input shapes only. The work is in the files beside it, with their tests.
 every tool shares. Modules never import one another.
 
 `funds/screen.js` also ranks funds. Only `backtest.js` uses that: the ranking failed its test, so no tool
-offers it (`docs/superpowers/specs/2026-12-29-monthly-review-design.md`).
+offers it (`docs/investment-review-tests.md`).
 
 ## Adding to it
 
