@@ -1,5 +1,7 @@
 # Seasonal deploy: where should this lump go?
 
+> Superseded by `2026-12-29-monthly-review-design.md`: the trend tilt did not help on past dates.
+
 ## Intent
 
 The user is a seasonal investor: income and expenses vary, so money to invest arrives as irregular

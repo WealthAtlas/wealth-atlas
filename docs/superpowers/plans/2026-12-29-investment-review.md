@@ -30,7 +30,7 @@ Done: past-date tests of the fund ranking and the trend tilt (both dropped), `fu
 
 ### Task 1: `split_new_money`
 
-**Files:** Create `mcp/split.js`, `mcp/split.test.js`. Modify `mcp/server.js`.
+**Files:** Create `mcp/review/split.js`, `mcp/review/split.test.js`. Register in `mcp/review/tools.js`.
 
 **Interfaces (produces):** `splitNewMoney({amount, goalGaps: {name, gap}[], groups: {name, value}[]}): {goals: {name, amount}[], groups: {name, amount}[]}`, whole currency units.
 

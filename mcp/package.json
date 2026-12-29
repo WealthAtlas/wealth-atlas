@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "backtest": "node backtest.js"
+    "backtest": "node funds/backtest.js"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

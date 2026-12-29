@@ -132,7 +132,7 @@ How often money ended below what was put in, over every start month:
 
 Three years fits money that is spread. Money in one market needs longer.
 
-### Fund ranking: dropped (`mcp/backtest.js`, 2026-12-29)
+### Fund ranking: dropped (`mcp/funds/backtest.js`, 2026-12-29)
 
 Funds were ranked at each year end from 2018 to 2022 on 3-year returns, consistency, drawdown and
 momentum, closed funds included. Yearly return over the next 3 years, before tax and exit load:

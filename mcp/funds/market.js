@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { directGrowth, isClean, monthEnds } from './screen.js';
 
 const API = 'https://api.mfapi.in/mf';
-const cacheRoot = join(dirname(fileURLToPath(import.meta.url)), 'cache');
+const cacheRoot = join(dirname(fileURLToPath(import.meta.url)), '..', 'cache');
 const AT_ONCE = 4;
 // mfapi.in refuses for a while after a few hundred downloads in a row.
 const RETRY_AFTER_MS = [2_000, 8_000];
