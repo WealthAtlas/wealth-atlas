@@ -46,7 +46,7 @@ async function client(handler: (method: string, params: unknown) => Promise<unkn
 /** The real MCP-side relay, so the two halves of the handshake are held to each other. */
 async function relay(token: string) {
   // @ts-expect-error plain JavaScript outside the app
-  const { createRelay } = await import('../../../mcp/relay.js');
+  const { createRelay } = await import('../../../mcp/bridge/relay.js');
   // Any free port: the app's real one is taken whenever a Claude session is open.
   const server = await createRelay({ port: 0, token, origins: [window.location.origin] });
   vi.stubGlobal(

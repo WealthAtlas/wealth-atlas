@@ -16,7 +16,7 @@ pnpm build
 for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:run; done  # date code
 ```
 
-`sync/` (the AWS backend) and `mcp/` (the Claude bridge relay) are separate pnpm packages that root
+`sync/` (the AWS backend) and `mcp/` (Claude's tools) are separate pnpm packages that root
 lint and tests do not cover: `pnpm --filter wealth-atlas-sync test`, `pnpm --filter wealth-atlas-mcp test`.
 
 ## Layout
@@ -27,6 +27,9 @@ lint and tests do not cover: `pnpm --filter wealth-atlas-sync test`, `pnpm --fil
 - `src/features/<x>/` — one flat folder per feature, public API in `index.ts`. Core: `expense`,
   `loan`, `wealth`, `plan`. Aggregators: `dashboard`, `settings`, `bridge`.
 - `src/app/` — the shell: `App.tsx`, router, layout.
+- `mcp/` — the tools Claude gets, one folder per subject: `bridge` (the user's data through the open
+  app), `funds` (public fund data), `review` (the investment review's arithmetic).
+- `.claude/skills/` — what Claude does with them: `wealth-review`, `wealth-record`, `wealth-import`.
 
 `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← features ← app. A feature is
 reached only through its `index.ts`, and core features never import one another. Data
@@ -56,6 +59,8 @@ Tests cover domain logic only (Vitest). No UI or repository tests, except the re
 
 - A Stop hook (`.claude/hooks/quality-gate.sh`) runs type-check, lint and `test:changed` when `src/`
   has uncommitted changes, and sends failures back to fix.
+- A change that makes a doc wrong fixes it in the same commit: this file, the `CLAUDE.md` beside the
+  code, the README and the skills. Search them for what you changed.
 - Before committing a change to `src/platform/`, a row shape, a write path or a container, run the
   `invariant-reviewer` agent on the diff.
 - Parallel sessions: one git worktree per feature, each checked with
@@ -68,7 +73,8 @@ Each `CLAUDE.md` loads when you work in its directory; read it before changing t
 `src/features/CLAUDE.md` (container hooks and look), `src/features/<x>/CLAUDE.md` (plan, expense,
 loan, wealth, bridge), `src/shared/CLAUDE.md` (dates, IRR, schedules, currency),
 `src/platform/CLAUDE.md`, `src/platform/sync/CLAUDE.md`, `src/app/CLAUDE.md` (routing, startup
-order), `sync/CLAUDE.md` (the backend). Backlog: GitHub Issues (`gh issue list`; see `FUTURE_PLANS.md`).
+order), `sync/CLAUDE.md` (the backend),
+`mcp/CLAUDE.md` (Claude's tools, how to add one). Backlog: GitHub Issues (`gh issue list`; see `FUTURE_PLANS.md`).
 
 ## graphify
 

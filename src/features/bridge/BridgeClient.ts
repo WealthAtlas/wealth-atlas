@@ -13,7 +13,7 @@ const ENABLED = 'bridge.enabled';
 const TOKEN = 'bridge.token';
 const SCRIPTS = 'bridge.allowScripts';
 const RETRY_MS = 5000;
-/** Close codes sent by `mcp/relay.js`. Neither is worth retrying on its own. */
+/** Close codes sent by `mcp/bridge/relay.js`. Neither is worth retrying on its own. */
 const REPLACED = 4000;
 const REFUSED = 4001;
 
@@ -48,7 +48,7 @@ function disconnect(): void {
   current?.close();
 }
 
-/** Proof of knowing the pairing code, without sending it. Matches `mcp/relay.js`. */
+/** Proof of knowing the pairing code, without sending it. Matches `mcp/bridge/relay.js`. */
 async function prove(token: string, ...parts: string[]): Promise<string> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(

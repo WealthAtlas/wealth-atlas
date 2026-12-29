@@ -49,8 +49,7 @@ on read) is an optional grouping of the assets list; the form suggests the spell
   grown**. Before the valuation date, and for future dates (goal projections), it fits an IRR to
   the transactions up to the valuation and grows the cash flows to the asked date. No
   transactions → the recorded value; a date before the first → `0`.
-- **Year-end values** (`yearEndValues`, market and maturity models; spec
-  `docs/superpowers/specs/2026-12-10-asset-year-end-values-design.md`) — one stored worth per closed
+- **Year-end values** (`yearEndValues`, market and maturity models) — one stored worth per closed
   year, own currency, entered by hand or by Claude, never fetched. With any stored, a past date
   between two real values (year-ends, the manual and script values at their dates, a maturity
   payout) is `segmentValue` (Modified Dietz, `src/shared/ModifiedDietz.ts`), exact at both; past the

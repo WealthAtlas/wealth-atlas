@@ -45,4 +45,5 @@ graphify-out/
 # Claude bridge: the pairing code and the plaintext backups it saves
 mcp/.token
 mcp/backups/
+mcp/cache/
 mcp/node_modules

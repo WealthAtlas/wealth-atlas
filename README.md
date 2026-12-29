@@ -45,7 +45,7 @@ Local-first: every figure is computed on read from what is stored in IndexedDB, 
 |---|---|
 | `src/` | The app (React PWA) |
 | `sync/` | Optional AWS backend (Lambda + DynamoDB) for encrypted sync |
-| `mcp/` | Relay that lets Claude read and write your data through the app |
+| `mcp/` | Tools that let Claude read and write your data through the app, look up funds and review your investments ([setup](mcp/README.md)) |
 
 The live site is built from this repo and published to [WealthAtlas/wealthatlas.github.io](https://github.com/WealthAtlas/wealthatlas.github.io) by CI; do not edit that repo by hand.
 
