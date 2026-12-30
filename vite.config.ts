@@ -20,8 +20,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        // Stock Baskets, published from its own repo: without this the worker answers with this app.
-        navigateFallbackDenylist: [/^\/baskets(\/|$)/],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
           {
@@ -45,7 +43,7 @@ export default defineConfig({
         theme_color: '#0E1B21',
         background_color: '#0E1B21',
         display: 'standalone',
-        start_url: '/',
+        start_url: base,
         icons: [48, 72, 96, 128, 144, 152, 192, 256, 384, 512].map(size => ({
           src: `icons/icon-${size}x${size}.png`,
           sizes: `${size}x${size}`,

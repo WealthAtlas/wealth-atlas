@@ -1,4 +1,4 @@
-name: Build and Deploy to wealthatlas.github.io
+name: Build and Deploy to wealthatlas.github.io/wealth-atlas
 
 on:
   push:
@@ -25,6 +25,13 @@ jobs:
     # Docs-only, sync-only and mcp-only pushes have nothing new to publish.
     if: needs.ci.outputs.app == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,20 +50,15 @@ jobs:
 
       - name: Build
         env:
-          # ensure base is '/'
-          VITE_BASE_OVERRIDE: /
-          GITHUB_REPOSITORY: ${{ github.repository }}
           # Vite inlines this at build time, so it ends up in public client JS —
           # a repository variable rather than a secret. Unset means the build
           # ships without sync rather than pointing at someone else's backend.
           VITE_SYNC_API_URL: ${{ vars.VITE_SYNC_API_URL }}
-        run: pnpm run build && cp dist/index.html dist/404.html && touch dist/.nojekyll
-      - name: Deploy to GitHub Pages repo
-        uses: peaceiris/actions-gh-pages@373f7f263a76c20808c831209c920827a82a2847 # v3
+        run: pnpm run build && cp dist/index.html dist/404.html
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
         with:
-          external_repository: '${{ secrets.PAGES_EXTERNAL_REPO }}'
-          publish_branch: "${{ secrets.PAGES_BRANCH || 'main' }}"
-          publish_dir: ./dist
-          personal_token: ${{ secrets.GH_PAT }}
-          user_name: github-actions[bot]
-          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          path: dist
+      - name: Deploy to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4
