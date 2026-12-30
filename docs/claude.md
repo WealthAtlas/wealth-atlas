@@ -4,8 +4,8 @@ The app has no AI and no server of its own. Claude Code runs on the user's compu
 
 ```mermaid
 flowchart LR
-    plan["Plan page: Review with Claude"] -->|"task name"| launcher["claude-launcher: its own repo"]
-    launcher -->|"opens a terminal on /wealth-review"| claude["Claude Code"]
+    plan["Plan page: Review with Claude"] -->|"task name"| runner["wealth-runner: its own repo"]
+    runner -->|"opens a terminal on /wealth-review"| claude["Claude Code"]
     claude -->|"skills say what to do"| mcp["mcp/server.js"]
     mcp <-->|"bridge: loopback socket"| tab["the open tab: BridgeService"]
     mcp --> mfapi["mfapi.in: Indian fund NAVs"]
