@@ -1,6 +1,6 @@
 import { BridgeConnectionService } from '@/features/bridge';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
-import { SyncService } from '@/platform/sync/Syncer';
+import { sync } from '@/platform/sync/client';
 import { AssetService } from '@/features/wealth';
 import { LoanService } from '@/features/loan';
 import { Logger } from '@/shared/Logger';
@@ -18,7 +18,7 @@ export default function App() {
       try {
         // The cloud first: the conversions below write, and converting against
         // a stale database creates rows the cloud holds under other ids.
-        const syncResult = await SyncService.autoSync();
+        const syncResult = await sync.pullQuietly();
         if (syncResult.version) {
           Logger.info(`Auto-sync completed, updated to version ${syncResult.version}`);
         }
@@ -49,10 +49,10 @@ export default function App() {
     };
 
     initializeApp();
-    AutoSyncService.startPeriodicPull();
+    sync.startPolling();
 
     return () => {
-      AutoSyncService.stopPeriodicPull();
+      sync.stopPolling();
     };
   }, []);
 

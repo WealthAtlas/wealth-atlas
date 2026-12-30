@@ -1,7 +1,6 @@
 import { SettingsPage } from './SettingsPage';
 import { useNotification } from '@/ui/NotificationContext';
-import { onSyncConflictChanged } from '@/platform/sync/conflict';
-import { SyncService } from '@/platform/sync/Syncer';
+import { sync } from '@/platform/sync/client';
 import { useDatabaseReplaced } from '@/ui/useDatabaseReplaced';
 import { BackupService } from '@/platform/BackupService';
 import { Logger } from '@/shared/Logger';
@@ -18,7 +17,7 @@ export function SettingsContainer() {
   const section = settingsSectionFor(useParams().section);
   const { notify } = useNotification();
   const [, setStatusVersion] = useState(0); // trigger re-render only
-  const status = SyncService.getStatus();
+  const status = sync.status();
 
   // Read at render, so a background pull needs a nudge for "Last sync" to stop
   // showing the state from before it.
@@ -28,7 +27,7 @@ export function SettingsContainer() {
   // push that raises one runs in the background with nobody watching. Without
   // this, a conflict raised while Settings is open stays invisible until the
   // user navigates away and back.
-  useEffect(() => onSyncConflictChanged(() => setStatusVersion(v => v + 1)), []);
+  useEffect(() => sync.onStatusChanged(() => setStatusVersion(v => v + 1)), []);
 
   const wrap = useCallback(
     (fn: () => Promise<unknown>) =>
@@ -38,16 +37,15 @@ export function SettingsContainer() {
     [notify]
   );
 
-  const onSetup = useCallback((pass: string) => wrap(() => SyncService.setupSync(pass)), [wrap]);
+  const onSetup = useCallback((pass: string) => wrap(() => sync.setup(pass)), [wrap]);
   const onLink = useCallback(
-    (keyId: string, pass: string) => wrap(() => SyncService.linkSync(keyId, pass)),
+    (keyId: string, pass: string) => wrap(() => sync.link(keyId, pass)),
     [wrap]
   );
-  const onUnlink = useCallback(() => wrap(() => SyncService.unlink()), [wrap]);
+  const onUnlink = useCallback(() => wrap(() => sync.unlink()), [wrap]);
 
   const onResolveConflict = useCallback(
-    (resolution: 'keep-local' | 'take-remote') =>
-      wrap(() => SyncService.resolveConflict(resolution)),
+    (resolution: 'keep-local' | 'take-remote') => wrap(() => sync.resolve(resolution)),
     [wrap]
   );
 

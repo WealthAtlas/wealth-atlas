@@ -1,12 +1,10 @@
 packages:
-  - sync
   - mcp
 
 # pnpm settings (pnpm 10+ no longer reads the "pnpm" field in package.json).
 # Dependency lifecycle scripts are blocked by default; only these may run.
 # esbuild's postinstall links the platform-native binary that Vite builds on.
 allowBuilds:
-  es5-ext: false
   esbuild: true
 
 # workbox-build (via vite-plugin-pwa) still asks for glob@11, which has two

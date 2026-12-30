@@ -32,7 +32,7 @@ import { TextInput } from '@/ui/TextInput';
 import { ReactNode, useState } from 'react';
 import { PageShell } from '@/ui/PageShell';
 import { SETTINGS_SECTIONS, SettingsSection } from './settingsSections';
-import type { SyncConflict } from '@/platform/sync/conflict';
+import type { SyncConflict } from 'wealth-sync';
 import { Logger } from '@/shared/Logger';
 
 export interface SettingsPageProps {

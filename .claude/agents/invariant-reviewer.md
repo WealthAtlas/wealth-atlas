@@ -15,7 +15,7 @@ You review one change to Wealth Atlas for broken invariants. You change nothing.
 
 - **Row shape.** A field added, removed or retyped on a stored `I*` interface, or a schema string in
   `src/platform/tables.ts`, bumps all three: `SCHEMA_VERSION`, `SNAPSHOT_VERSION`
-  (`sync/Syncer.ts`), `BACKUP_VERSION` (`BackupService`). A new table is one `TABLES` entry, with
+  (`sync/client.ts`), `BACKUP_VERSION` (`BackupService`). A new table is one `TABLES` entry, with
   its calendar-day and instant columns classified.
 - **Writes that are not the user's.** Any wholesale replay of rows (restore, import, upgrade,
   schedule conversion) runs inside `AutoSyncService.withoutScheduling`, and that wrapper spans

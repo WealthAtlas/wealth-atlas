@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks only what this commit touches: staged src files get prettier, eslint and the
-# tests that import them; tsc needs the whole project; sync/ and mcp/ run their own
+# tests that import them; tsc needs the whole project; mcp/ runs its own
 # tests only when staged. shortcut: checks the working tree, not the index, so a
 # partially staged file is judged as saved; switch to lint-staged if that bites.
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -15,9 +15,6 @@ if [ -n "$src" ]; then
   echo "$src" | xargs pnpm exec vitest related --run --passWithNoTests || exit 1
 fi
 
-if [ -n "$(staged 'sync/*')" ]; then
-  pnpm --filter wealth-atlas-sync type-check && pnpm --filter wealth-atlas-sync test || exit 1
-fi
 if [ -n "$(staged 'mcp/*')" ]; then
   pnpm --filter wealth-atlas-mcp test || exit 1
 fi

@@ -46,11 +46,9 @@ const dateSyntaxRules = [
 
 export default tseslint.config(
   {
-    // sync/ is the Lambda backend, a separate package with its own tsconfig.
     ignores: [
       'dist/**',
       'node_modules/**',
-      'sync/**',
       'mcp/**',
       '.claude/worktrees/**',
       '.remember/**',

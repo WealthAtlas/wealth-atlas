@@ -22,7 +22,7 @@ jobs:
 
   build:
     needs: ci
-    # Docs-only, sync-only and mcp-only pushes have nothing new to publish.
+    # Docs-only and mcp-only pushes have nothing new to publish.
     if: needs.ci.outputs.app == 'true'
     runs-on: ubuntu-latest
     permissions:

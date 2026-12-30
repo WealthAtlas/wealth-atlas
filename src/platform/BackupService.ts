@@ -4,7 +4,7 @@ import { readAllTables, replaceAllTables, withTransaction } from './database';
 import { rehydrateSnapshotDates } from './rehydrateDates';
 import { emitDatabaseReplaced } from './databaseEvents';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
-import { getKeyId, markPendingChange } from '@/platform/sync/state';
+import { sync } from '@/platform/sync/client';
 import type { TableName } from './tables';
 import { Logger } from '@/shared/Logger';
 
@@ -82,11 +82,10 @@ export class BackupService {
             secrets: row.secrets ?? secrets,
           }));
           await replaceAllTables(backupData.data, 'add');
+          // Unsent work, or the next pull replaces the restore without asking.
+          sync.markChanged();
         })
       );
-
-      // Unsent work, or the next pull replaces the restore without asking.
-      if (getKeyId()) markPendingChange();
 
       emitDatabaseReplaced();
 

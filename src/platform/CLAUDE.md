@@ -10,11 +10,11 @@ comment beside each says why (that comment is the load-bearing part). `tables.te
 schema strings, so changing one fails until `SCHEMA_VERSION` is bumped.
 
 **A row-shape change bumps three versions:** `SCHEMA_VERSION` (`tables.ts`), `SNAPSHOT_VERSION`
-(`sync/Syncer.ts`) and `BACKUP_VERSION` (`BackupService`; bump its *major*, the only part an
+(`sync/client.ts`) and `BACKUP_VERSION` (`BackupService`; bump its *major*, the only part an
 older build compares). None has a migration chain, by design. An
 older snapshot or backup imports as it stands: a field added since reads as absent (that is what the
 entity defaults are for) and one removed since is ignored. Only a newer one is refused
-(`requireReadableSnapshot`, `upgradeBackupData`), because importing a shape this build cannot name
+(by the sync client and `upgradeBackupData`), because importing a shape this build cannot name
 drops fields and the next push writes the truncated copy over the cloud. Dexie gets one
 `version().stores()` and no `upgrade()`: it diffs against what the device holds, and a table set to
 `null` (`memories`) is removed. A genuine row rewrite would be a new `version(n).upgrade()` run inside
@@ -30,7 +30,7 @@ keys) from every backup and snapshot.
 
 **Settings.** Every preference the Settings page edits lives in the `settings` singleton (`ISettings`):
 primary and rate currency, the currency list and rates, target allocation. So it travels through sync and backup.
-Only the sync identity (key id and passphrase, in `sync/state.ts`) is device-local.
+Only the sync identity (key id and passphrase, kept by the sync client) is device-local.
 
 **A replaced database.** A sync pull and a backup restore replace every table at once, and both call
 `emitDatabaseReplaced()`. Anything holding synced state subscribes with `useDatabaseReplaced`, or

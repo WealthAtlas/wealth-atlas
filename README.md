@@ -44,7 +44,6 @@ Local-first: every figure is computed on read from what is stored in IndexedDB, 
 | Path | What it is |
 |---|---|
 | `src/` | The app (React PWA) |
-| `sync/` | Optional AWS backend (Lambda + DynamoDB) for encrypted sync |
 | `mcp/` | Tools that let Claude read and write your data through the app, look up funds and stocks and review your investments ([setup](mcp/README.md), [how it works](docs/claude.md)) |
 
 The live site is built from this repo and published to its GitHub Pages by CI.
@@ -76,7 +75,7 @@ pnpm dev          # http://localhost:3000
 
 ## Sync configuration (optional)
 
-The backend lives in [`sync/`](sync/README.md); deploy your own from there.
+The sync client and its optional AWS backend are in [wealth-sync](https://github.com/WealthAtlas/wealth-sync); deploy your own from [its `backend/`](https://github.com/WealthAtlas/wealth-sync/tree/main/backend).
 
 ```bash
 cp .env.example .env.local
@@ -84,4 +83,4 @@ cp .env.example .env.local
 VITE_SYNC_API_URL=https://your-api-endpoint.com
 ```
 
-If unset, defaults to the bundled dev endpoint.
+If unset, the app runs without sync.

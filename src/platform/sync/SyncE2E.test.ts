@@ -8,7 +8,8 @@ vi.stubGlobal('localStorage', {
   removeItem: (key: string) => void stored.delete(key),
   clear: () => stored.clear(),
 });
-vi.stubEnv('VITE_SYNC_API_URL', 'https://sync.test');
+// Read when the client is made, which is on import.
+vi.hoisted(() => vi.stubEnv('VITE_SYNC_API_URL', 'https://sync.test'));
 
 /**
  * A fake of the sync backend: one encrypted blob per key, behind a version
@@ -96,11 +97,14 @@ import { ALL_TABLES, db } from '@/platform/database';
 import { AssetRepository } from '@/features/wealth/AssetRepository';
 import { ExpenseRepository } from '@/features/expense/ExpenseRepository';
 import { AutoSyncService } from './AutoSyncService';
-import { SyncService } from './Syncer';
-import { decryptJson, encryptJson, type CryptoMeta } from './crypto';
-import type { Snapshot } from './types';
-import { SyncConflictError } from './conflict';
-import { getKeyId, getLastRemoteVersion, getPendingChangeSince, markPendingChange } from './state';
+import {
+  decryptJson,
+  encryptJson,
+  SyncConflictError,
+  type CryptoMeta,
+  type Snapshot,
+} from 'wealth-sync';
+import { sync } from './client';
 import { ValueModel } from '@/features/wealth/ValueModel';
 import type { IAsset } from '@/features/wealth/Asset';
 import type { IExpense } from '@/features/expense/Expense';
@@ -194,7 +198,7 @@ async function expenseDescriptions(): Promise<string[]> {
 /** Sets up one device with sync, then returns a second device linked to it. */
 async function twoLinkedDevices(): Promise<{ keyId: string; deviceA: Device; deviceB: Device }> {
   await assets.create(asset('Shared gold'));
-  const { keyId } = await SyncService.setupSync(PASSPHRASE);
+  const { keyId } = await sync.setup(PASSPHRASE);
   const deviceA = await captureDevice();
 
   // A second device: empty store, no sync state, then linked to the same key.
@@ -202,7 +206,7 @@ async function twoLinkedDevices(): Promise<{ keyId: string; deviceA: Device; dev
     tables: Object.fromEntries(ALL_TABLES.map(t => [t.name, []])),
     state: new Map(),
   });
-  await SyncService.linkSync(keyId, PASSPHRASE);
+  await sync.link(keyId, PASSPHRASE);
   const deviceB = await captureDevice();
 
   return { keyId, deviceA, deviceB };
@@ -234,10 +238,10 @@ describe('a linked device', () => {
     const { deviceA, deviceB } = await twoLinkedDevices();
     await restoreDevice(deviceA);
     await expenses.create(expense('Lunch'));
-    await SyncService.push();
+    await sync.push();
 
     await restoreDevice(deviceB);
-    await SyncService.autoSync();
+    await sync.pullQuietly();
 
     expect(await expenseDescriptions()).toEqual(['Lunch']);
   });
@@ -249,28 +253,28 @@ describe('an edit made while a push is uploading', () => {
     await restoreDevice(deviceA);
     await expenses.create(expense('Lunch'));
     // What the change hook does for an edit landing after the snapshot was read.
-    insideThePushGap = () => markPendingChange();
+    insideThePushGap = () => sync.markChanged();
 
-    await SyncService.push();
+    await sync.push();
 
-    expect(getPendingChangeSince()).toBeDefined();
+    expect(sync.status().pendingChangeSince).toBeDefined();
   });
 });
 
 describe('an edit made while first-time setup is uploading', () => {
   it('stays marked as unpushed, so a pull cannot erase it', async () => {
     await assets.create(asset('Gold'));
-    insideThePostGap = () => markPendingChange();
+    insideThePostGap = () => sync.markChanged();
 
-    await SyncService.setupSync(PASSPHRASE);
+    await sync.setup(PASSPHRASE);
 
-    expect(getPendingChangeSince()).toBeDefined();
+    expect(sync.status().pendingChangeSince).toBeDefined();
   });
 
   it('is marked as pushed when nothing was edited meanwhile', async () => {
     await assets.create(asset('Gold'));
-    await SyncService.setupSync(PASSPHRASE);
-    expect(getPendingChangeSince()).toBeUndefined();
+    await sync.setup(PASSPHRASE);
+    expect(sync.status().pendingChangeSince).toBeUndefined();
   });
 });
 
@@ -280,13 +284,13 @@ describe('unlinking while a push is in flight', () => {
     await restoreDevice(deviceA);
     await expenses.create(expense('Lunch'));
 
-    const push = SyncService.push();
-    await SyncService.unlink();
+    const push = sync.push();
+    await sync.unlink();
     await push;
 
-    expect(getKeyId()).toBeUndefined();
-    expect(getLastRemoteVersion()).toBeUndefined();
-    expect(SyncService.getStatus().lastSyncAt).toBeUndefined();
+    expect(sync.status().keyId).toBeUndefined();
+    expect(stored.get('sync.lastRemoteVersion')).toBeUndefined();
+    expect(sync.status().lastSyncAt).toBeUndefined();
   });
 });
 
@@ -295,21 +299,21 @@ describe('a pull that finds an edit landing just before it writes', () => {
     const { deviceA, deviceB } = await twoLinkedDevices();
     await restoreDevice(deviceA);
     await expenses.create(expense('A work'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(deviceB);
     const original = AutoSyncService.withoutScheduling.bind(AutoSyncService);
     const spy = vi.spyOn(AutoSyncService, 'withoutScheduling').mockImplementationOnce(work => {
-      markPendingChange(); // an edit saved after the pull decided to go ahead
+      sync.markChanged(); // an edit saved after the pull decided to go ahead
       return original(work);
     });
 
-    await expect(SyncService.pull(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.pull()).rejects.toThrow(SyncConflictError);
     spy.mockRestore();
 
     expect(await expenseDescriptions()).toEqual([]);
-    expect(getPendingChangeSince()).toBeDefined();
-    expect(SyncService.getStatus().conflict?.direction).toBe('pull');
+    expect(sync.status().pendingChangeSince).toBeDefined();
+    expect(sync.status().conflict?.direction).toBe('pull');
   });
 });
 
@@ -322,13 +326,13 @@ describe('an edit published and picked up', () => {
 
     await restoreDevice(deviceA);
     await expenses.create(expense('A groceries'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(deviceB);
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
 
     expect(await expenseDescriptions()).toEqual(['A groceries']);
-    expect(SyncService.getStatus().conflict).toBeUndefined();
+    expect(sync.status().conflict).toBeUndefined();
   });
 
   it('carries a deletion, because the snapshot simply no longer holds the row', async () => {
@@ -339,25 +343,25 @@ describe('an edit published and picked up', () => {
 
     await restoreDevice(deviceA);
     const created = await expenses.create(expense('Doomed'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(deviceB);
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
     expect(await expenseDescriptions()).toEqual(['Doomed']);
     const withRow = await captureDevice();
 
     await expenses.delete(created.id!);
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(withRow);
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
     expect(await expenseDescriptions()).toEqual([]);
   });
 
   it('settles an idle pull against the version endpoint alone', async () => {
     await twoLinkedDevices();
     requests = 0;
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
     // One request: the cheap version probe. Nothing changed, so the snapshot is
     // never downloaded.
     expect(requests).toBe(1);
@@ -372,17 +376,17 @@ describe('the compare-and-swap on push', () => {
 
     await restoreDevice(deviceB);
     await expenses.create(expense('B work'));
-    await SyncService.push(PASSPHRASE);
-    const cloudAfterB = cloud.get(SyncService.getStatus().keyId!)!.version;
+    await sync.push();
+    const cloudAfterB = cloud.get(sync.status().keyId!)!.version;
 
     // A is now a version behind and has not seen B's work.
     await restoreDevice(deviceA);
     await expenses.create(expense('A work'));
-    await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.push()).rejects.toThrow(SyncConflictError);
 
     // Nothing was written, and the refusal is recorded rather than swallowed.
-    expect(cloud.get(SyncService.getStatus().keyId!)!.version).toBe(cloudAfterB);
-    expect(SyncService.getStatus().conflict?.direction).toBe('push');
+    expect(cloud.get(sync.status().keyId!)!.version).toBe(cloudAfterB);
+    expect(sync.status().conflict?.direction).toBe('push');
     expect(await expenseDescriptions()).toEqual(['A work']);
   });
 
@@ -395,13 +399,13 @@ describe('the compare-and-swap on push', () => {
 
     await restoreDevice(deviceA);
     await expenses.create(expense('A work'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     const entry = cloud.get(keyId)!;
     cloud.set(keyId, { ...entry, version: 1 });
 
-    await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
-    await expect(SyncService.pull(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.push()).rejects.toThrow(SyncConflictError);
+    await expect(sync.pull()).rejects.toThrow(SyncConflictError);
     expect(await expenseDescriptions()).toEqual(['A work']);
   });
 });
@@ -416,14 +420,14 @@ describe('the pull that runs at startup', () => {
 
     await restoreDevice(deviceA);
     await expenses.create(expense('A work'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(deviceB);
     expect(stored.get('sync.pendingChangeSince')).toBeUndefined();
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
 
     expect(await expenseDescriptions()).toEqual(['A work']);
-    expect(SyncService.getStatus().conflict).toBeUndefined();
+    expect(sync.status().conflict).toBeUndefined();
   });
 
   it('is refused when this device holds work the cloud has never seen', async () => {
@@ -431,15 +435,15 @@ describe('the pull that runs at startup', () => {
 
     await restoreDevice(deviceB);
     await expenses.create(expense('B work'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(deviceA);
     await expenses.create(expense('A unpushed'));
-    await expect(SyncService.pull(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.pull()).rejects.toThrow(SyncConflictError);
 
     // Still here, which is the whole point.
     expect(await expenseDescriptions()).toEqual(['A unpushed']);
-    expect(SyncService.getStatus().conflict?.direction).toBe('pull');
+    expect(sync.status().conflict?.direction).toBe('pull');
   });
 });
 
@@ -450,12 +454,12 @@ describe('resolving a conflict', () => {
 
     await restoreDevice(deviceB);
     await expenses.create(expense('B work'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
     const divergedB = await captureDevice();
 
     await restoreDevice(deviceA);
     await expenses.create(expense('A work'));
-    await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.push()).rejects.toThrow(SyncConflictError);
 
     return { deviceA: await captureDevice(), deviceB: divergedB };
   }
@@ -463,24 +467,24 @@ describe('resolving a conflict', () => {
   it('keeps this device, overwriting the cloud copy', async () => {
     const { deviceB } = await diverge();
 
-    await SyncService.resolveConflict('keep-local', PASSPHRASE);
+    await sync.resolve('keep-local');
 
     expect(await expenseDescriptions()).toEqual(['A work']);
-    expect(SyncService.getStatus().conflict).toBeUndefined();
+    expect(sync.status().conflict).toBeUndefined();
 
     // And the other device now takes it, having nothing unpushed of its own.
     await restoreDevice(deviceB);
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
     expect(await expenseDescriptions()).toEqual(['A work']);
   });
 
   it('takes the cloud copy, discarding this device', async () => {
     await diverge();
 
-    await SyncService.resolveConflict('take-remote', PASSPHRASE);
+    await sync.resolve('take-remote');
 
     expect(await expenseDescriptions()).toEqual(['B work']);
-    expect(SyncService.getStatus().conflict).toBeUndefined();
+    expect(sync.status().conflict).toBeUndefined();
   });
 
   it('is the only way out: until it is answered, nothing syncs either way', async () => {
@@ -491,15 +495,15 @@ describe('resolving a conflict', () => {
 
     // The refused push is still refused, and an edit does not retry past it.
     await expenses.create(expense('A more work'));
-    await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.push()).rejects.toThrow(SyncConflictError);
     // And the pull is refused too, because this device holds unpushed work.
-    await expect(SyncService.pull(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.pull()).rejects.toThrow(SyncConflictError);
 
-    await SyncService.resolveConflict('keep-local', PASSPHRASE);
+    await sync.resolve('keep-local');
 
-    expect(SyncService.getStatus().conflict).toBeUndefined();
+    expect(sync.status().conflict).toBeUndefined();
     await restoreDevice(deviceB);
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
     expect(await expenseDescriptions()).toEqual(['A more work', 'A work']);
   });
 });
@@ -528,9 +532,9 @@ describe('two pushes landing in the same moment', () => {
 
     // The client's own check passed — it read the version before the other
     // device wrote — so this is caught by `expectedVersion` alone.
-    await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.push()).rejects.toThrow(SyncConflictError);
 
-    expect(SyncService.getStatus().conflict?.direction).toBe('push');
+    expect(sync.status().conflict?.direction).toBe('push');
   });
 });
 
@@ -541,13 +545,13 @@ describe('the conflict card', () => {
 
     await restoreDevice(deviceB);
     await expenses.create(expense('B work'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await restoreDevice(deviceA);
     await expenses.create(expense('A work'));
-    await expect(SyncService.push(PASSPHRASE)).rejects.toThrow(SyncConflictError);
+    await expect(sync.push()).rejects.toThrow(SyncConflictError);
 
-    const savedAt = SyncService.getStatus().conflict?.remoteUpdatedAt;
+    const savedAt = sync.status().conflict?.remoteUpdatedAt;
     expect(savedAt).toBeDefined();
     expect(Number.isNaN(new Date(savedAt!).getTime())).toBe(false);
   });
@@ -594,10 +598,10 @@ describe('a snapshot from a build that is not this one', () => {
     await republishAt(keyId, 17);
 
     await restoreDevice(deviceA);
-    await SyncService.pull(PASSPHRASE);
+    await sync.pull();
 
     expect(await assetNames()).toEqual(['Shared gold']);
-    expect(SyncService.getStatus().conflict).toBeUndefined();
+    expect(sync.status().conflict).toBeUndefined();
   });
 
   it('is refused when it is newer, rather than silently truncated on the way back', async () => {
@@ -608,11 +612,11 @@ describe('a snapshot from a build that is not this one', () => {
 
     await restoreDevice(deviceA);
     await expenses.create(expense('Only on A'));
-    await SyncService.push(PASSPHRASE);
+    await sync.push();
 
     await republishAt(keyId, 99);
 
-    await expect(SyncService.pull(PASSPHRASE)).rejects.toThrow(/newer version/);
+    await expect(sync.pull()).rejects.toThrow(/newer version/);
     // Nothing here was touched, which is the point of refusing.
     expect(await expenseDescriptions()).toEqual(['Only on A']);
   });
@@ -620,19 +624,19 @@ describe('a snapshot from a build that is not this one', () => {
 
 describe('a database too large for the backend to store', () => {
   it('is refused before the write, said so, and cleared once it fits again', async () => {
-    await SyncService.setupSync(PASSPHRASE);
+    await sync.setup(PASSPHRASE);
     const noise = () => Array.from(crypto.getRandomValues(new Uint8Array(30_000)), String).join('');
     await AutoSyncService.withoutScheduling(async () => {
       for (let i = 0; i < 20; i++) await expenses.create(expense(noise()));
     });
     const before = puts;
 
-    await expect(SyncService.push()).rejects.toThrow(/too large to sync/);
+    await expect(sync.push()).rejects.toThrow(/too large to sync/);
     expect(puts).toBe(before);
-    expect(SyncService.getStatus().tooLarge).toMatch(/too large to sync/);
+    expect(sync.status().tooLarge).toMatch(/too large to sync/);
 
     await AutoSyncService.withoutScheduling(() => db.expenses.clear());
-    await SyncService.push();
-    expect(SyncService.getStatus().tooLarge).toBeUndefined();
+    await sync.push();
+    expect(sync.status().tooLarge).toBeUndefined();
   });
 });

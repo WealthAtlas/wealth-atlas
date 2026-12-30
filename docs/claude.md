@@ -22,7 +22,7 @@ flowchart LR
 ## Decisions
 
 - **Yahoo is read by `mcp/`, never by the app.** Its price address sends no CORS header, so a browser can't read it, and its figures need a
-  session token (checked 2026-12-30). A proxy in `sync/` would tie the app to an API that isn't official.
+  session token (checked 2026-12-30). A proxy in the sync backend would tie the app to an API that isn't official.
 - **Market figures are not stored or shown in the app.** They are context for a review and change no amount in it. P/E as a rule is
   untested (`investment-review-tests.md`).
 - **Indicators depend on the type.** Funds and ETFs have cost, valuation and holdings; stocks have ratios; an Indian ETF has a P/E at

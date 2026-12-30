@@ -16,8 +16,9 @@ pnpm build
 for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:run; done  # date code
 ```
 
-`sync/` (the AWS backend) and `mcp/` (Claude's tools) are separate pnpm packages that root
-lint and tests do not cover: `pnpm --filter wealth-atlas-sync test`, `pnpm --filter wealth-atlas-mcp test`.
+`mcp/` (Claude's tools) is a separate pnpm package that root lint and tests do not cover:
+`pnpm --filter wealth-atlas-mcp test`. The sync client is the package `wealth-sync`, pinned in
+`package.json` by the address of its release; it and the AWS backend live in `../wealth-sync`.
 
 ## Layout
 
@@ -76,7 +77,7 @@ Each `CLAUDE.md` loads when you work in its directory; read it before changing t
 `src/features/CLAUDE.md` (container hooks and look), `src/features/<x>/CLAUDE.md` (plan, expense,
 loan, wealth, bridge), `src/shared/CLAUDE.md` (dates, IRR, schedules, currency),
 `src/platform/CLAUDE.md`, `src/platform/sync/CLAUDE.md`, `src/app/CLAUDE.md` (routing, startup
-order), `sync/CLAUDE.md` (the backend),
+order),
 `mcp/CLAUDE.md` (Claude's tools, how to add one). Backlog: GitHub Issues (`gh issue list`; see `FUTURE_PLANS.md`).
 
 ## graphify

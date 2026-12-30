@@ -14,7 +14,8 @@
     "dexie": "^4.0.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router": "^7.18.7"
+    "react-router": "^7.18.7",
+    "wealth-sync": "https://github.com/WealthAtlas/wealth-sync/releases/download/v1.0.1/wealth-sync-1.0.1.tgz"
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",

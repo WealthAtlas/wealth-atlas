@@ -38,8 +38,8 @@ const DEFAULT_ASSET_CLASSES = ['Equity', 'Debt', 'Cash', 'Real Estate', 'Gold', 
  * so they travel through sync and backup: the base currency, the currency list
  * (rates themselves live in `currencyRates`) and the target allocation.
  *
- * What stays device-local is the sync identity itself — key id, passphrase,
- * auto-sync toggle (see `src/platform/sync/state.ts`). It cannot live here: it is
+ * What stays device-local is the sync identity itself — key id and
+ * passphrase, kept by the sync client. It cannot live here: it is
  * what decides *which* snapshot this device reads.
  *
  * This is a singleton row: exactly one record, always at `SETTINGS_ID`.

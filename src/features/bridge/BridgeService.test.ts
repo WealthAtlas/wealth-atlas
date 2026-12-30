@@ -9,7 +9,7 @@ vi.stubGlobal('localStorage', {
   clear: () => stored.clear(),
 });
 import { ALL_TABLES, db } from '@/platform/database';
-import { getPendingChangeSince } from '@/platform/sync/state';
+import { sync } from '@/platform/sync/client';
 import { InvestmentType } from '@/features/wealth/Investment';
 import { ValueModel } from '@/features/wealth/ValueModel';
 import { Currency } from '@/shared/Currency';
@@ -108,7 +108,7 @@ describe('writing', () => {
     expect(plan.ok).toBe(true);
     expect(plan.changes).toMatchObject([{ table: 'expenses', type: 'created' }]);
     expect(await db.expenses.count()).toBe(0);
-    expect(getPendingChangeSince()).toBeUndefined();
+    expect(sync.status().pendingChangeSince).toBeUndefined();
   });
 
   it('apply writes the batch and marks it for sync', async () => {
@@ -119,7 +119,7 @@ describe('writing', () => {
     await bridge.apply([expense()]);
 
     expect(await db.expenses.count()).toBe(1);
-    expect(getPendingChangeSince()).toBeDefined();
+    expect(sync.status().pendingChangeSince).toBeDefined();
   });
 
   it('one invalid operation writes nothing', async () => {
@@ -331,7 +331,7 @@ describe('review findings', () => {
     });
     await Promise.all([preview, edit]);
 
-    expect(getPendingChangeSince()).toBeDefined();
+    expect(sync.status().pendingChangeSince).toBeDefined();
   });
 
   it('clearing a text field leaves empty text', async () => {
@@ -548,12 +548,12 @@ describe('asset year-end values', () => {
     stored.delete('sync.pendingChangeSince');
     // One of two years: Dexie reports it as the path "yearEndValues.2024".
     await bridge.apply([update({ '2024': null })]);
-    expect(getPendingChangeSince()).toBeDefined();
+    expect(sync.status().pendingChangeSince).toBeDefined();
 
     await bridge.apply([update({ '2023': null })]);
     stored.delete('sync.pendingChangeSince');
     await bridge.apply([update({ '2022': null })]);
-    expect(getPendingChangeSince()).toBeUndefined();
+    expect(sync.status().pendingChangeSince).toBeUndefined();
   });
 
   it('refuses the current year', async () => {
