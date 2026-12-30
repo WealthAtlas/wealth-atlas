@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { registerBridgeTools } from './bridge/tools.js';
 import { registerFundTools } from './funds/tools.js';
+import { registerMarketTools } from './market/tools.js';
 import { registerReviewTools } from './review/tools.js';
 
 // No other test loads the server: importing it would open the socket and stdio.
@@ -22,6 +23,7 @@ test('only apply_changes may write, and no two modules share a tool name', () =>
   const server = { registerTool: (name, { annotations }) => tools.push({ name, annotations }) };
   registerBridgeTools(server, { relay: {}, saveBackup: () => {} });
   registerFundTools(server);
+  registerMarketTools(server);
   registerReviewTools(server);
   assert.equal(new Set(tools.map(tool => tool.name)).size, tools.length);
   assert.deepEqual(

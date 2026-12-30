@@ -11,6 +11,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
     "ws": "^8.23.1",
+    "yahoo-finance2": "^4.1.0",
     "zod": "^4.6.7"
   }
 }

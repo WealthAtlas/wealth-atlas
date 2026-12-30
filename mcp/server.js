@@ -7,6 +7,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { createRelay } from './bridge/relay.js';
 import { registerBridgeTools } from './bridge/tools.js';
 import { registerFundTools } from './funds/tools.js';
+import { registerMarketTools } from './market/tools.js';
 import { registerReviewTools } from './review/tools.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -16,7 +17,8 @@ const backupDir = join(here, 'backups');
 if (!existsSync(tokenFile)) {
   writeFileSync(tokenFile, randomBytes(32).toString('hex'), { mode: 0o600 });
 }
-// stderr only: stdout carries the MCP protocol.
+// stderr only: stdout carries the MCP protocol. Libraries log too.
+console.log = console.error;
 console.error(`Wealth Atlas pairing code is in ${tokenFile}`);
 
 const origins = (
@@ -42,6 +44,7 @@ function saveBackup(backup) {
 const server = new McpServer({ name: 'wealth-atlas', version: '1.0.0' });
 registerBridgeTools(server, { relay, saveBackup });
 registerFundTools(server);
+registerMarketTools(server);
 registerReviewTools(server);
 
 await server.connect(new StdioServerTransport());

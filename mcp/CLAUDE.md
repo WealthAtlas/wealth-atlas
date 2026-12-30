@@ -17,6 +17,7 @@ input shapes only. The work is in the files beside it, with their tests.
 |---|---|---|
 | `bridge/` | `get_overview`, `list_records`, `preview_changes`, `apply_changes` | the open app tab, over `relay.js` |
 | `funds/` | `search_funds`, `get_fund`, `fund_overlap` | mfapi.in |
+| `market/` | `get_market_facts` | Yahoo Finance, through `yahoo-finance2` |
 | `review/` | `split_new_money` | nothing: pure arithmetic |
 
 `server.js` only wires: pairing token, relay, backups, then each `register…Tools`. `tool.js` holds what
@@ -42,6 +43,8 @@ offers it (`docs/investment-review-tests.md`).
 - Only public fund codes and names go to outside services, never the user's data.
 - stdout carries the protocol: log with `console.error`.
 - Fund histories have gaps and changes of unit (10 to 1000): run `isClean` before computing a return.
+- Yahoo is not an official API: skills must work without it, and `market/facts.js` lists its traps (upside-down P/E, pence,
+  Indian ETFs called stocks). Its size of Indian funds is wrong, so no tool gives one.
 - `.token`, `backups/` and `cache/` are private or throwaway, and git-ignored.
 - A tool added, renamed or removed changes the table above and the skills that call it
   (`.claude/skills/`) in the same commit.

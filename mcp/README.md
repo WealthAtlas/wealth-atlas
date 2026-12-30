@@ -12,6 +12,9 @@ Lets a Claude Code session in this repo read and change the data in the open app
 
 The tab must stay open. Only one tab and one Claude session at a time.
 
+The Plan page's **Review with Claude** opens a session for you, once `claude-launcher` (its own repo) is
+installed.
+
 ## Review
 
 `preview_changes` writes nothing; `apply_changes` writes. Claude Code's permission mode decides
@@ -24,6 +27,9 @@ whether you are prompted. Allow-list `apply_changes` only if you want writes wit
 signals (10-month trend, distance from the all-time high, share of 3-year windows with a gain);
 expense ratio, AUM and holdings are not in that data. `fund_overlap` compares how funds moved.
 `split_new_money` divides an amount between goals due soon and the smallest growth groups.
+
+`get_market_facts` reads expense ratio, P/E, P/B, top holdings and sectors of funds and ETFs, and the main ratios
+of stocks, from Yahoo Finance by ISIN or symbol (free, no key, not an official API). It gives no fund size.
 
 `pnpm --filter wealth-atlas-mcp backtest` tests whether ranking funds on past returns would have picked better
 ones. It mostly would not (2026-12-29), so no tool offers a ranking. Downloads are kept for the day in
