@@ -20,6 +20,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
+        // Stock Baskets, published from its own repo: without this the worker answers with this app.
+        navigateFallbackDenylist: [/^\/baskets(\/|$)/],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
           {
