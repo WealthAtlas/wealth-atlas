@@ -11,6 +11,10 @@ what the plan said then. A save whose text matches the current plan (ends trimme
 **Size.** Every version is synced whole. If the snapshot nears its 400 KB limit, prune old versions
 or store diffs (the `shortcut:` in `PlanService`).
 
+**Review with Claude.** `openReview.ts` asks the `claude-launcher` repo's service on this computer
+(`127.0.0.1:8771`) to open Claude Code on `/wealth-review`. The page sends only the task's name: value
+scripts run in it, so a command or prompt must never come from here. Hidden without a mouse.
+
 **Module.** One flat folder: entity + `validatePlanVersion` (`PlanVersion.ts`), repository,
 service, container, page. `index.ts` is the public API (router, bridge, `database.ts` types). It
 imports no other feature. Test: `pnpm vitest run src/features/plan`.

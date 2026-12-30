@@ -28,7 +28,8 @@ lint and tests do not cover: `pnpm --filter wealth-atlas-sync test`, `pnpm --fil
   `loan`, `wealth`, `plan`. Aggregators: `dashboard`, `settings`, `bridge`.
 - `src/app/` — the shell: `App.tsx`, router, layout.
 - `mcp/` — the tools Claude gets, one folder per subject: `bridge` (the user's data through the open
-  app), `funds` (public fund data), `review` (the investment review's arithmetic).
+  app), `funds` (Indian fund NAVs), `market` (costs, valuation and holdings from Yahoo), `review` (the
+  investment review's arithmetic). How the parts fit together: `docs/claude.md`.
 - `.claude/skills/` — what Claude does with them: `wealth-review`, `wealth-record`, `wealth-import`.
 
 `boundary()` in `eslint.config.mjs` enforces shared ← platform ← ui ← features ← app. A feature is

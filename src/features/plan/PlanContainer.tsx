@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSave } from '@/ui/useSave';
 import { useSavedDraft } from '@/ui/useSavedDraft';
+import { openReview } from './openReview';
 import { PlanPage } from './PlanPage';
 import { isSameText, PlanService } from './PlanService';
 import { PlanVersion, validatePlanVersion } from './PlanVersion';
@@ -11,6 +13,8 @@ const NO_VERSIONS: PlanVersion[] = [];
 
 export function PlanContainer() {
   const service = useMemo(() => new PlanService(), []);
+  const { notify } = useNotification();
+  const [isOpening, setIsOpening] = useState(false);
 
   const [history, reloadHistory, loading] = useLoaded(
     useCallback(() => service.history(), [service]),
@@ -41,6 +45,18 @@ export function PlanContainer() {
     SUBJECT
   );
 
+  const review = async () => {
+    setIsOpening(true);
+    try {
+      await openReview();
+      notify('Claude is opening in your terminal. Keep this tab open.', 'success');
+    } catch (error) {
+      notify((error as Error).message, 'error');
+    } finally {
+      setIsOpening(false);
+    }
+  };
+
   return (
     <PlanPage
       text={draft}
@@ -52,6 +68,8 @@ export function PlanContainer() {
       history={history}
       onTextChange={setDraft}
       onNoteChange={setNote}
+      isOpeningReview={isOpening}
+      onReview={() => void review()}
       onSave={() => void save(() => service.save({ ...candidate, createdAt: new Date() }))}
       onRevert={() => {
         revert();
