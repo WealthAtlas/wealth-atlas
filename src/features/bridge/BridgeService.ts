@@ -17,9 +17,11 @@ import {
   GoalService,
 } from '@/features/wealth';
 import { summariseIssues, ValidationIssue } from '@/shared/ValidationIssue';
+import { validateInsight } from '@/shared/Insight';
 import { parseYearlyRates } from '@/shared/CurrencyConfig';
 import { BackupService } from '@/platform/BackupService';
 import { CurrencyService } from '@/platform/CurrencyService';
+import { InsightService } from '@/platform/InsightService';
 import { SecretService } from '@/platform/SecretService';
 import { SettingsRepository } from '@/platform/SettingsRepository';
 import { DashboardService } from '@/features/dashboard';
@@ -43,6 +45,7 @@ export type RecordKind =
   | 'payment'
   | 'goal'
   | 'plan'
+  | 'insight'
   | 'targetAllocation'
   | 'currencyRates';
 
@@ -85,8 +88,11 @@ export interface ListQuery {
 }
 
 type Row = Record<string, unknown>;
-/** `yearMap`: years to numbers, merged into the stored map; a year set to null is removed. */
-type FieldType = 'string' | 'number' | 'boolean' | 'day' | 'yearMap';
+/**
+ * `yearMap`: years to numbers, merged into the stored map; a year set to null is removed.
+ * `list`: written whole; its items are the validator's to check.
+ */
+type FieldType = 'string' | 'number' | 'boolean' | 'day' | 'yearMap' | 'list';
 
 interface KindSpec {
   table: string;
@@ -200,6 +206,22 @@ const KINDS: Record<RecordKind, KindSpec> = {
     dateField: 'createdAt',
     fields: { text: 'string', note: 'string' },
     validate: validator(validatePlanVersion),
+  },
+  insight: {
+    table: 'insights',
+    dateField: 'createdAt',
+    fields: {
+      subject: 'string',
+      subjectId: 'number',
+      topic: 'string',
+      tone: 'string',
+      label: 'string',
+      summary: 'string',
+      blocks: 'list',
+      sources: 'list',
+    },
+    defaults: { subjectId: 0, blocks: [], sources: [], by: 'terminal' },
+    validate: validator(validateInsight),
   },
   // Written by `setTargetAllocation`, not field by field.
   targetAllocation: { table: 'settings', dateField: '', fields: {}, validate: () => [] },
@@ -333,6 +355,7 @@ export class BridgeService {
   private readonly goalService = new GoalService();
   private readonly expenseService = new ExpenseService();
   private readonly planService = new PlanService();
+  private readonly insightService = new InsightService();
   private readonly allocationService = new AllocationPolicyService();
   private readonly currencyService = new CurrencyService();
   private readonly dashboardService = new DashboardService();
@@ -411,7 +434,9 @@ export class BridgeService {
     const computed = await this.computedFields(kind);
     const secrets = (await this.settingsRepository.get()).secrets ?? {};
     const rows = (await readRows())[spec.table]
-      .filter(row => parentId === undefined || (row.assetId ?? row.loanId) === parentId)
+      .filter(
+        row => parentId === undefined || (row.assetId ?? row.loanId ?? row.subjectId) === parentId
+      )
       .map((row): Row => {
         const script = kind === 'asset' ? maskSecrets(row.script, secrets) : undefined;
         return { ...toWire(row), ...computed.get(row.id as number), ...(script && { script }) };
@@ -511,6 +536,10 @@ export class BridgeService {
       return [{ field: 'op', message: 'A plan is changed by creating a new version' }];
     }
 
+    if (kind === 'insight' && op === 'update') {
+      return [{ field: 'op', message: 'Create it again: it replaces the last one on that topic' }];
+    }
+
     if (kind === 'targetAllocation') return this.setTargetAllocation(op, data);
     if (kind === 'currencyRates') return this.setYearlyRates(op, data);
 
@@ -567,6 +596,9 @@ export class BridgeService {
         const day = typeof value === 'string' ? parseIsoDay(value) : undefined;
         if (!day) issues.push({ field, message: `"${String(value)}" is not a YYYY-MM-DD date` });
         values[field] = day;
+      } else if (type === 'list') {
+        if (!Array.isArray(value)) issues.push({ field, message: 'Expected a list' });
+        values[field] = value;
       } else if (typeof value !== type) {
         issues.push({ field, message: `Expected a ${type}` });
       } else {
@@ -580,13 +612,16 @@ export class BridgeService {
       op === 'create'
         ? { ...spec.defaults, ...values, id: undefined, createdAt: new Date() }
         : { ...current, ...values };
-    if (op === 'create' && kind !== 'goal' && kind !== 'plan') delete row.createdAt;
+    if (op === 'create' && !['goal', 'plan', 'insight'].includes(kind)) delete row.createdAt;
 
     issues.push(...spec.validate(row));
     for (const [field, table] of PARENTS) {
       if (field in spec.fields && !(await readRow(table, row[field]))) {
         issues.push({ field, message: `No record with id ${String(row[field])}` });
       }
+    }
+    if (row.subject === 'asset' && !(await readRow('assets', row.subjectId))) {
+      issues.push({ field: 'subjectId', message: `No asset with id ${String(row.subjectId)}` });
     }
     if (kind === 'asset' && 'assetClass' in values) {
       const classes = (await this.allocationService.getAssetClasses()).map(c => c.category);
@@ -684,6 +719,8 @@ export class BridgeService {
         return (await this.goalService.createGoal(value, allocations)).id!;
       case 'plan':
         return (await this.planService.save(value)).id!;
+      case 'insight':
+        return (await this.insightService.save(value)).id!;
     }
   }
 
@@ -727,6 +764,7 @@ export class BridgeService {
         break;
       }
       case 'plan':
+      case 'insight':
         break;
     }
   }
@@ -742,6 +780,7 @@ export class BridgeService {
       payment: () => this.loanService.deletePayment(id),
       goal: () => this.goalService.deleteGoal(id),
       plan: async () => {},
+      insight: () => this.insightService.delete(id),
     };
     await remove[kind]();
   }

@@ -4,6 +4,7 @@ import {
   emitAssetValuesRefreshed,
 } from './assetValueEvents';
 import { withTransaction } from '@/platform/database';
+import { InsightRepository } from '@/platform/InsightRepository';
 import { emitDatabaseReplaced } from '@/platform/databaseEvents';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { AssetRepository } from './AssetRepository';
@@ -100,6 +101,7 @@ export class AssetService {
   private readonly investmentRepository: InvestmentRepository;
   private readonly sipRepository: SIPRepository;
   private readonly allocationRepository: AllocationRepository;
+  private readonly insightRepository = new InsightRepository();
 
   constructor() {
     this.assetRepository = new AssetRepository();
@@ -157,6 +159,8 @@ export class AssetService {
       await this.investmentRepository.deleteByAssetId(id);
       await this.sipRepository.deleteByAssetId(id);
       await this.allocationRepository.deleteByAssetId(id);
+      // With it: on another device a new asset can be given this id.
+      await this.insightRepository.deleteBySubject('asset', id);
     });
   }
 

@@ -576,3 +576,53 @@ describe('asset year-end values', () => {
     ]);
   });
 });
+
+describe('insights', () => {
+  const insight = (data: Record<string, unknown> = {}): Operation => ({
+    op: 'create',
+    kind: 'insight',
+    data: {
+      subject: 'asset',
+      subjectId: 1,
+      topic: 'review',
+      tone: 'good',
+      label: 'KEEP',
+      summary: 'Nothing to do',
+      ...data,
+    },
+  });
+
+  beforeEach(async () => void (await db.assets.add({ ...asset, id: 1 })));
+
+  it('a new one replaces the last on the same topic only, and the app stamps it', async () => {
+    await bridge.apply([insight(), insight({ topic: 'costs' })]);
+    const plan = await bridge.apply([insight({ label: 'MOVE', tone: 'act' })]);
+
+    expect(plan.changes).toMatchObject([{ table: 'insights', type: 'updated' }]);
+    const rows = await db.insights.toArray();
+    expect(rows.map(row => [row.topic, row.label])).toEqual([
+      ['review', 'MOVE'],
+      ['costs', 'KEEP'],
+    ]);
+    expect(rows[0]).toMatchObject({ by: 'terminal', blocks: [], sources: [] });
+    expect(rows[0].createdAt).toBeInstanceOf(Date);
+  });
+
+  it('takes one on the portfolio without an id', async () => {
+    const plan = await bridge.apply([insight({ subject: 'portfolio', subjectId: undefined })]);
+    expect(plan.issues[0]?.message).toContain('subjectId');
+    const data = insight({ subject: 'portfolio' }).data!;
+    delete data.subjectId;
+    expect((await bridge.apply([{ op: 'create', kind: 'insight', data }])).ok).toBe(true);
+    expect((await bridge.list({ kind: 'insight', parentId: 0 })).total).toBe(1);
+  });
+
+  it.each([
+    ['an asset that does not exist', insight({ subjectId: 99 })],
+    ['a stamp of its own', insight({ createdAt: '2020-01-01' })],
+    ['a script link', insight({ sources: [{ title: 'x', url: 'javascript:alert(1)' }] })],
+  ])('refuses %s', async (_name, operation) => {
+    expect((await bridge.apply([operation])).ok).toBe(false);
+    expect(await db.insights.count()).toBe(0);
+  });
+});

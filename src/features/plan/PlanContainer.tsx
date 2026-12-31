@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { InsightService } from '@/platform/InsightService';
 import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSave } from '@/ui/useSave';
@@ -13,6 +14,7 @@ const NO_VERSIONS: PlanVersion[] = [];
 
 export function PlanContainer() {
   const service = useMemo(() => new PlanService(), []);
+  const insightService = useMemo(() => new InsightService(), []);
   const { notify } = useNotification();
   const [isOpening, setIsOpening] = useState(false);
 
@@ -20,6 +22,11 @@ export function PlanContainer() {
     useCallback(() => service.history(), [service]),
     NO_VERSIONS,
     SUBJECT
+  );
+  const [insights] = useLoaded(
+    useCallback(() => insightService.getFor('portfolio'), [insightService]),
+    [],
+    'insights'
   );
   // The editor follows a sync pull only while it holds no unsaved typing.
   const { draft, setDraft, isDirty, revert, reloadAndReset } = useSavedDraft(
@@ -66,6 +73,7 @@ export function PlanContainer() {
       isDirty={isDirty}
       loading={loading}
       history={history}
+      insights={insights}
       onTextChange={setDraft}
       onNoteChange={setNote}
       isOpeningReview={isOpening}

@@ -7,6 +7,7 @@ import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { AssetGroup, AssetSort, AssetSortKey, AssetTableView } from './AssetTableView';
 import { AssetPortfolioTotals } from './AssetService';
 import { Asset, PrimaryFigures } from './Asset';
+import { IInsight } from '@/shared/Insight';
 import { PossibleDuplicate } from './AssetDuplicates';
 import { Search } from '@mui/icons-material';
 import {
@@ -52,6 +53,7 @@ export interface AssetsPageProps {
   duplicates: PossibleDuplicate<Asset>[];
   toBase: (asset: Asset) => number | undefined;
   primary: (asset: Asset) => PrimaryFigures | undefined;
+  insight: (asset: Asset) => IInsight | undefined;
   onOpen: (id: number) => void;
   onAdd: () => void;
 }
@@ -178,6 +180,7 @@ export function AssetsPage(props: AssetsPageProps) {
               totalValue={metrics.totalValue}
               toBase={props.toBase}
               primary={props.primary}
+              insight={props.insight}
               sort={props.sort}
               onSort={props.onSort}
               onOpen={props.onOpen}

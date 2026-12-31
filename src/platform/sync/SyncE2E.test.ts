@@ -96,6 +96,7 @@ import type { Table } from 'dexie';
 import { ALL_TABLES, db } from '@/platform/database';
 import { AssetRepository } from '@/features/wealth/AssetRepository';
 import { ExpenseRepository } from '@/features/expense/ExpenseRepository';
+import { InsightService } from '@/platform/InsightService';
 import { AutoSyncService } from './AutoSyncService';
 import {
   decryptJson,
@@ -244,6 +245,32 @@ describe('a linked device', () => {
     await sync.pullQuietly();
 
     expect(await expenseDescriptions()).toEqual(['Lunch']);
+  });
+});
+
+describe('an insight', () => {
+  it('reaches the other device with its date', async () => {
+    const { deviceA, deviceB } = await twoLinkedDevices();
+    await restoreDevice(deviceA);
+    const createdAt = new Date('2026-12-31T09:30:00.000Z');
+    await new InsightService().save({
+      subject: 'portfolio',
+      subjectId: 0,
+      topic: 'review',
+      tone: 'good',
+      label: 'Fine',
+      summary: 'Nothing to do',
+      blocks: [{ type: 'text', text: 'As planned' }],
+      sources: [],
+      by: 'terminal',
+      createdAt,
+    });
+    await sync.push();
+
+    await restoreDevice(deviceB);
+    await sync.pullQuietly();
+
+    expect(await new InsightService().getFor('portfolio')).toMatchObject([{ createdAt }]);
   });
 });
 

@@ -10,7 +10,7 @@
  *   `currencyRates.manualUpdatedAt` / `scriptUpdatedAt` drive "is this value
  *   stale?" checks against a one-day threshold (`Asset.isScriptValueStale`), so
  *   the time of day is the content.
- * - `goals.createdAt` and `plans.createdAt` record when something happened
+ * - `goals.createdAt`, `plans.createdAt` and `insights.createdAt` record when something happened
  *   rather than which day it is *for*.
  *
  * Both lists are rehydrated from JSON (backup, snapshot); only `days` are
@@ -20,7 +20,7 @@
  * Index only what a repository queries (`where`/`orderBy`); every index costs each write.
  * Changing a `schema` string changes the store: bump `SCHEMA_VERSION` with it.
  */
-export const SCHEMA_VERSION = 27;
+export const SCHEMA_VERSION = 28;
 
 interface TableSpec {
   schema: string;
@@ -77,6 +77,7 @@ export const TABLES = {
     instants: ['manualUpdatedAt', 'scriptUpdatedAt'],
   },
   plans: { schema: '++id', days: [], instants: ['createdAt'] },
+  insights: { schema: '++id, [subject+subjectId]', days: [], instants: ['createdAt'] },
 } as const satisfies Record<string, TableSpec>;
 
 export type TableName = keyof typeof TABLES;

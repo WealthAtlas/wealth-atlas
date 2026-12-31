@@ -1,4 +1,5 @@
 import { Text } from '@/ui/Text';
+import { InsightChip } from '@/ui/InsightChip';
 import { ReturnText } from '@/ui/ReturnText';
 import { gainColor } from '@/ui/gainColor';
 import { formatShare } from '@/shared/NumberFormat';
@@ -6,6 +7,7 @@ import { UIUtils } from '@/ui/UIUtils';
 import { Asset, PrimaryFigures } from './Asset';
 import { VALUE_MODEL_LABELS } from './ValueModel';
 import { Currency } from '@/shared/Currency';
+import { IInsight } from '@/shared/Insight';
 import {
   Box,
   Card,
@@ -49,6 +51,8 @@ export interface AssetTableViewProps {
   toBase: (asset: Asset) => number | undefined;
   /** A row's cost, gain and IRR in the base currency; undefined with no rate. */
   primary: (asset: Asset) => PrimaryFigures | undefined;
+  /** What Claude found on a row's asset, the one that matters most. */
+  insight: (asset: Asset) => IInsight | undefined;
   sort: AssetSort;
   onSort: (key: AssetSortKey) => void;
   onOpen: (id: number) => void;
@@ -101,6 +105,15 @@ function BaseValue({
   );
 }
 
+function InsightLine({ insight }: { insight: IInsight | undefined }) {
+  if (!insight) return null;
+  return (
+    <Box sx={{ mt: 0.5 }}>
+      <InsightChip insight={insight} />
+    </Box>
+  );
+}
+
 function StatusChip({ asset }: { asset: Asset }) {
   const status = asset.getStatus(new Date());
   if (status === 'active') return null;
@@ -142,6 +155,7 @@ export function AssetTableView({
   totalValue,
   toBase,
   primary,
+  insight,
   sort,
   onSort,
   onOpen,
@@ -186,6 +200,7 @@ export function AssetTableView({
                         VALUE_MODEL_LABELS[asset.valueModel]
                       )}
                     </Text>
+                    <InsightLine insight={insight(asset)} />
                   </Box>
                   <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                     <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
@@ -266,6 +281,7 @@ export function AssetTableView({
                         {VALUE_MODEL_LABELS[asset.valueModel]}
                         {asset.currency !== baseCurrency && ` · ${asset.currency}`}
                       </Text>
+                      <InsightLine insight={insight(asset)} />
                     </TableCell>
                     <TableCell align="right">
                       <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>

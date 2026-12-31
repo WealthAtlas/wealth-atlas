@@ -37,5 +37,10 @@ Only the sync identity (key id and passphrase, kept by the sync client) is devic
 `useDatabaseVersion` when it reads during render. A loader keyed on `converter` already re-runs,
 because `CurrencyProvider` subscribes. An editable draft adopts the new value only while it is clean.
 
+**Insights** (`InsightService`; the shape and its rules in `shared/Insight.ts`). What Claude found on an asset or the portfolio: the
+newest per item and topic. They live here because `wealth` and `plan` both show them. Its text comes from outside, so it is rendered as
+plain text and a link only when it is https. Deleting an asset deletes its insights in the same transaction: another device can give the
+id out again. Design and what comes next: `docs/insights.md`.
+
 **Tests.** The one exception to "no repository tests": `SyncE2E`, `Deletion`, `ScheduleUpdate`, `BackupService`
 and `CurrencyService` run the real Dexie store through `fake-indexeddb`.

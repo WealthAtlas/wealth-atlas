@@ -3,6 +3,8 @@ import { Text } from '@/ui/Text';
 import { gainColor } from '@/ui/gainColor';
 import { formatRate, formatReturn, formatShare, formatUnits } from '@/shared/NumberFormat';
 import { YearEndValuesView } from './YearEndValuesView';
+import { InsightCard } from '@/ui/InsightCard';
+import { IInsight } from '@/shared/Insight';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { Stat, StatRow } from '@/ui/StatRow';
@@ -49,6 +51,8 @@ export interface AssetDetailPageProps {
   primary: PrimaryFigures | undefined;
   primaryCurrency: Currency;
   history: AssetHistory | undefined;
+  /** What Claude found on this asset, newest first. */
+  insights: IInsight[];
   isLoading: boolean;
   tab: AssetDetailTab;
   onTabChange: (tab: AssetDetailTab) => void;
@@ -350,6 +354,10 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
           </CardContent>
         </Card>
       )}
+
+      {props.insights.map(insight => (
+        <InsightCard key={insight.id} insight={insight} />
+      ))}
 
       {history && (
         <Grid container spacing={{ xs: 2, sm: 3, lg: 4 }} sx={{ mb: 3 }}>

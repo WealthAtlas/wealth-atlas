@@ -25,6 +25,7 @@ async function seed() {
   await db.investments.add({ assetId: 1, sipId: 1, date } as never);
   await db.goals.add({ ...goal, id: 1 });
   await db.allocations.add({ id: 1, goalId: 1, assetId: 1, allocationPercentage: 50 });
+  await db.insights.add({ subject: 'asset', subjectId: 1, topic: 'review' } as never);
   await db.loans.add({ id: 1, name: 'L', startDate: date } as never);
   await db.emis.add({ ...schedule, id: 1, loanId: 1 } as never);
   await db.payments.add({ loanId: 1, emiId: 1, date } as never);
@@ -55,6 +56,15 @@ describe('goal allocations of a deleted asset', () => {
     await db.assets.delete(1);
     expect((await new GoalService().getAllGoals())[0].allocations).toEqual([]);
     expect(await db.allocations.count()).toBe(1);
+  });
+});
+
+describe('insights of a deleted asset', () => {
+  it('go with it, the others stay', async () => {
+    await db.insights.add({ subject: 'asset', subjectId: 2, topic: 'review' } as never);
+    await db.insights.add({ subject: 'portfolio', subjectId: 0, topic: 'review' } as never);
+    await new AssetService().deleteAsset(1);
+    expect((await db.insights.toArray()).map(row => row.subjectId)).toEqual([2, 0]);
   });
 });
 

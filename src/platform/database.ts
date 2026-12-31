@@ -4,6 +4,7 @@ import type { IExpense } from '@/features/expense';
 import type { IPlanVersion } from '@/features/plan';
 import type { IEMI, ILoan, IPayment } from '@/features/loan';
 import { ICurrencyRate } from '@/shared/CurrencyRate';
+import { IInsight } from '@/shared/Insight';
 import { ISettings } from '@/shared/Settings';
 import { calendarDateModifications, normaliseCalendarDates } from './CalendarDateFields';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
@@ -22,6 +23,7 @@ export class WealthAtlasDB extends Dexie {
   settings!: Table<ISettings>;
   currencyRates!: Table<ICurrencyRate>;
   plans!: Table<IPlanVersion>;
+  insights!: Table<IInsight>;
 
   constructor() {
     super('WealthAtlasDB');

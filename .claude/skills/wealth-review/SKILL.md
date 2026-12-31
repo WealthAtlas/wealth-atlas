@@ -82,6 +82,9 @@ plan rule).
    change no amount. Say when property is over half of net worth, as a fact.
 8. Once the user decides, *replace* the plan's "Latest review" section: date, split, verdicts, what they
    did. Never append: every version is stored whole, and older ones stay in the history.
+   In the same batch, offer to save each verdict beside its holding: `create` kind `insight`, `subject` `asset`,
+   `topic` `review`, `label` the verdict, `tone` `good` for ADD and KEEP, `watch` for PAUSE, `act` for MOVE, the reason as
+   `summary`, the sources that it rests on. One on the `portfolio` says where the new money goes.
 
 ## What the agents are told
 

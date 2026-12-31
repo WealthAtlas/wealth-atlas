@@ -14,6 +14,8 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
+import { InsightCard } from '@/ui/InsightCard';
+import { IInsight } from '@/shared/Insight';
 import { PageShell } from '@/ui/PageShell';
 import { PlanVersion } from './PlanVersion';
 
@@ -26,6 +28,8 @@ export interface PlanPageProps {
   loading: boolean;
   /** Newest first: the first is the current plan. */
   history: PlanVersion[];
+  /** What Claude found on the whole portfolio, newest first. */
+  insights: IInsight[];
   onTextChange: (text: string) => void;
   onNoteChange: (note: string) => void;
   onSave: () => void;
@@ -47,6 +51,7 @@ export function PlanPage({
   isDirty,
   loading,
   history,
+  insights,
   onTextChange,
   onNoteChange,
   onSave,
@@ -69,6 +74,10 @@ export function PlanPage({
         )
       }
     >
+      {insights.map(insight => (
+        <InsightCard key={insight.id} insight={insight} />
+      ))}
+
       <Card sx={{ p: { xs: 2, sm: 3 }, mb: 4 }}>
         {loading ? (
           <Skeleton height={240} />

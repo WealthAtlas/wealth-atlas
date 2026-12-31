@@ -2,6 +2,7 @@ import { AssetDetailPage, AssetDetailTab } from './AssetDetailPage';
 import { useNotification } from '@/ui/NotificationContext';
 import { useConfirmDelete } from '@/ui/useConfirmDelete';
 import { useLoaded } from '@/ui/useLoaded';
+import { InsightService } from '@/platform/InsightService';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
@@ -21,6 +22,7 @@ export function AssetDetailContainer() {
   const navigate = useNavigate();
   const { notify } = useNotification();
   const assetService = useMemo(() => new AssetService(), []);
+  const insightService = useMemo(() => new InsightService(), []);
   const [tab, setTab] = useState<AssetDetailTab>('transactions');
   const [editingAsset, setEditingAsset] = useState(false);
   const [investmentForm, setInvestmentForm] = useState<Investment | 'new'>();
@@ -36,6 +38,15 @@ export function AssetDetailContainer() {
     ),
     undefined,
     'asset'
+  );
+
+  const [insights] = useLoaded(
+    useCallback(
+      () => (Number.isInteger(id) ? insightService.getFor('asset', id) : Promise.resolve([])),
+      [insightService, id]
+    ),
+    [],
+    'insights'
   );
 
   const attempt = useCallback(
@@ -61,6 +72,7 @@ export function AssetDetailContainer() {
         asset={asset}
         primary={primary}
         history={history}
+        insights={insights}
         primaryCurrency={converter.getBaseCurrency()}
         isLoading={isLoading}
         tab={tab}
@@ -70,7 +82,7 @@ export function AssetDetailContainer() {
         onDelete={() =>
           confirmDelete(
             `Delete ${asset?.name ?? 'this asset'}?`,
-            'Its transactions, SIPs and goal allocations are deleted with it. This cannot be undone.',
+            'Its transactions, SIPs, goal allocations and insights are deleted with it. This cannot be undone.',
             () =>
               void attempt(async () => {
                 await assetService.deleteAsset(id);

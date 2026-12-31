@@ -2,6 +2,8 @@ import { AssetFormContainer } from './AssetFormContainer';
 import { AssetGrouping, AssetsPage } from './AssetsPage';
 import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetGroup, AssetSort, AssetSortKey } from './AssetTableView';
+import { InsightService } from '@/platform/InsightService';
+import { IInsight, leadingInsight } from '@/shared/Insight';
 import { useLoaded } from '@/ui/useLoaded';
 import { Asset, PrimaryFigures } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
@@ -32,10 +34,13 @@ function sortKey(
   }
 }
 
+const NO_INSIGHTS = new Map<number, IInsight[]>();
+
 export function AssetsContainer() {
   const navigate = useNavigate();
   const { converter } = useCurrency();
   const assetService = useMemo(() => new AssetService(), []);
+  const insightService = useMemo(() => new InsightService(), []);
   const [showAddAsset, setShowAddAsset] = useState(false);
   const [search, setSearch] = useState('');
   const [assetClass, setAssetClass] = useState('');
@@ -47,6 +52,16 @@ export function AssetsContainer() {
     useCallback(() => assetService.getAssets(), [assetService]),
     [],
     'assets'
+  );
+
+  const [insights] = useLoaded(
+    useCallback(() => insightService.getByAsset(), [insightService]),
+    NO_INSIGHTS,
+    'insights'
+  );
+  const insight = useCallback(
+    (asset: Asset) => leadingInsight(insights.get(asset.id!) ?? [], new Date()),
+    [insights]
   );
 
   const portfolioMetrics = useMemo(
@@ -144,6 +159,7 @@ export function AssetsContainer() {
         hasAssets={assets.length > 0}
         groups={groups}
         primary={primary}
+        insight={insight}
         portfolioMetrics={portfolioMetrics}
         assetClasses={assetClasses}
         assetClass={assetClass}
