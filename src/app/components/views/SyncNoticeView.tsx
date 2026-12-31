@@ -66,8 +66,7 @@ export function SyncNoticeView(props: SyncNoticeViewProps) {
             ` This device has changes since ${moment(conflict.pendingSince)}.`}
           {conflict.remoteUpdatedAt &&
             ` The cloud was last saved ${moment(conflict.remoteUpdatedAt)}.`}
-          {props.savesFirst &&
-            ' Taking the cloud’s writes a backup of this device to the Mac first.'}
+          {props.savesFirst && ' Taking the cloud’s backs up this device first.'}
         </Text>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 2 }}>
           <Button variant="outlined" loading={busy} onClick={() => onKeep('keep-local')}>

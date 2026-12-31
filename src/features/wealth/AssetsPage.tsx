@@ -21,7 +21,6 @@ import {
   Stack,
   Switch,
   ToggleButton,
-  useMediaQuery,
   ToggleButtonGroup,
 } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
@@ -58,6 +57,7 @@ export interface AssetsPageProps {
   insight: (asset: Asset) => IInsight | undefined;
   /** The ids Claude is being asked about now. */
   asking: ReadonlySet<number>;
+  /** 0 without a runner to ask through. */
   checkableCount: number;
   onCheckAll: () => void;
   onOpen: (id: number) => void;
@@ -66,14 +66,11 @@ export interface AssetsPageProps {
 
 export function AssetsPage(props: AssetsPageProps) {
   const { portfolioMetrics: metrics } = props;
-  // The runner is on this computer, so a phone or tablet has nothing to ask.
-  const isComputer = useMediaQuery('(pointer: fine)');
 
   return (
     <PageShell
       title="Assets"
       actions={
-        isComputer &&
         props.checkableCount > 0 && (
           <Button variant="outlined" onClick={props.onCheckAll} disabled={props.asking.size > 0}>
             {props.asking.size > 0

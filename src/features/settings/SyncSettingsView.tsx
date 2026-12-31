@@ -35,7 +35,7 @@ export function SyncSettingsView(props: SyncSettingsViewProps) {
     <SettingsCard
       title="Sync"
       status={statusOf(status)}
-      about="The same data on your phone and your Mac, encrypted before it leaves the device. The runner, Claude and backups stay on the Mac."
+      about="The same data on all your devices, encrypted before it leaves the device. Asking Claude and automatic backups need a device with a runner."
     >
       {keyId ? (
         <>

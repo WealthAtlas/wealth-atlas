@@ -11,7 +11,6 @@ import {
   Card,
   Skeleton,
   Stack,
-  useMediaQuery,
 } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 import { InsightCard } from '@/ui/InsightCard';
@@ -35,7 +34,8 @@ export interface PlanPageProps {
   onSave: () => void;
   onRevert: () => void;
   isOpeningReview: boolean;
-  onReview: () => void;
+  /** Absent without a runner to open Claude. */
+  onReview?: () => void;
 }
 
 /** An instant, shown in the user's own time zone. */
@@ -59,15 +59,12 @@ export function PlanPage({
   isOpeningReview,
   onReview,
 }: PlanPageProps) {
-  // Claude Code opens on this computer, so a phone or tablet has nothing to open.
-  const isComputer = useMediaQuery('(pointer: fine)');
-
   return (
     <PageShell
       title="Investment plan"
       subtitle="Your current strategy, rules and open questions. Each save keeps the version before it."
       actions={
-        isComputer && (
+        onReview && (
           <Button variant="outlined" onClick={onReview} loading={isOpeningReview}>
             Review with Claude
           </Button>

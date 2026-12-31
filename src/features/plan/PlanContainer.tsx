@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { openClaude } from '@/platform/Claude';
 import { InsightService } from '@/platform/InsightService';
+import { hasRunnerKey } from '@/platform/Runner';
 import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSave } from '@/ui/useSave';
@@ -77,7 +78,7 @@ export function PlanContainer() {
       onTextChange={setDraft}
       onNoteChange={setNote}
       isOpeningReview={isOpening}
-      onReview={() => void review()}
+      onReview={hasRunnerKey() ? () => void review() : undefined}
       onSave={() => void save(() => service.save({ ...candidate, createdAt: new Date() }))}
       onRevert={() => {
         revert();

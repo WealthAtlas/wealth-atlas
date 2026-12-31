@@ -1,3 +1,4 @@
+import { hasRunnerKey } from '@/platform/Runner';
 import { AssetFormContainer } from './AssetFormContainer';
 import { AssetGrouping, AssetsPage } from './AssetsPage';
 import { useCurrency } from '@/ui/CurrencyContext';
@@ -185,7 +186,7 @@ export function AssetsContainer() {
         primary={primary}
         insight={insight}
         asking={asking}
-        checkableCount={toCheck.length}
+        checkableCount={hasRunnerKey() ? toCheck.length : 0}
         onCheckAll={() => void checkAll()}
         portfolioMetrics={portfolioMetrics}
         assetClasses={assetClasses}

@@ -97,8 +97,8 @@ Claude in a terminal picks its own blocks.
 
 **Running:**
 
-- Only on the button, never by itself. Hidden without a mouse, as the review button: the runner is on the Mac. The phone shows the
-  result through sync.
+- Only on the button, never by itself. Hidden in a browser without the runner's key, as the review button, whatever the device
+  (the user's choice, 2026-12-31). It shows the result through sync.
 - The page asks for the result every 2 seconds at most. Leaving the asset's page doesn't stop it. Nor does a reload, as in
   `stock-baskets`: the job's number and its asset are kept in `localStorage` until it is done, and the app asks for them again at
   start. The runner keeps an answer for an hour; after that, or after its restart, press again.
@@ -153,7 +153,7 @@ unix sockets and local ports, such as a terminal's or a broker's gateway (found 
 - **A key is taken only by a page in which no script ran.** "Set up" in Settings stops the scripts, drops what one could have left in
   `localStorage` (command, waiting checks) and loads every tab again; then the key can be pasted.
 - When the runner can't be reached, the value stays as it is and is shown as old. It is never run in the page instead.
-- Without a key, as on the phone, scripts run in the page as today.
+- Without a key, scripts run in the page as today.
 - A script's calls carry the app's address as `Origin`, as from the page, so one that reads a basket's unit price works unchanged.
   One that uses what only a page has (`window`, `DOMParser`) fails there.
 - Both apps share an origin, so in a browser where only Stock Baskets has the key, a value script can still read that one: save it here too.

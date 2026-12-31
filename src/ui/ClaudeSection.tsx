@@ -1,5 +1,5 @@
-import { Alert, Box, Button, Card, CardContent, Stack, useMediaQuery } from '@mui/material';
-import { Theme } from '@mui/material/styles';
+import { Alert, Box, Button, Card, CardContent, Stack } from '@mui/material';
+import { hasRunnerKey } from '@/platform/Runner';
 import { IInsight } from '@/shared/Insight';
 import { InsightCard } from './InsightCard';
 import { Text } from './Text';
@@ -26,10 +26,8 @@ export interface ClaudeSectionProps {
 
 /** What Claude found on one item, and the button that asks. */
 export function ClaudeSection({ insights, intro, ask, flat }: ClaudeSectionProps) {
-  // The runner is on this computer, so a phone or tablet has nothing to ask.
-  const isComputer = useMediaQuery<Theme>('(pointer: fine)');
   const again = insights.some(insight => insight.topic === CHECK);
-  const button = isComputer && ask && (
+  const button = hasRunnerKey() && ask && (
     <Stack spacing={1} alignItems="flex-start">
       {ask.failure && <Alert severity="warning">The last check failed: {ask.failure}</Alert>}
       <Button
