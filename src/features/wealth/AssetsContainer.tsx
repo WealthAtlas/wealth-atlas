@@ -10,6 +10,9 @@ import { useLoaded } from '@/ui/useLoaded';
 import { Asset, PrimaryFigures } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
 import { checkable, holdingCheck } from './HoldingCheck';
+import { ReviewDialog } from './ReviewDialog';
+import { REVIEW } from './ReviewDraft';
+import { reviewCheck, reviewInvestments } from './ReviewCheck';
 import { useClaudeCheck } from '@/ui/useClaudeCheck';
 import { findPossibleDuplicates } from './AssetDuplicates';
 import { useCallback, useMemo, useState } from 'react';
@@ -40,7 +43,12 @@ function sortKey(
 
 const NO_INSIGHTS = new Map<number, IInsight[]>();
 
-export function AssetsContainer() {
+export function AssetsContainer({
+  reviewRules,
+}: {
+  /** The user's own rules for the review, from their plan. */
+  reviewRules: () => Promise<string>;
+}) {
   const navigate = useNavigate();
   const { converter } = useCurrency();
   const assetService = useMemo(() => new AssetService(), []);
@@ -63,11 +71,48 @@ export function AssetsContainer() {
     NO_INSIGHTS,
     'insights'
   );
-  const { notify } = useNotification();
-  const { asking } = useClaudeCheck(
-    holdingCheck,
-    useCallback(() => void reloadInsights(), [reloadInsights])
+  const [onPortfolio, reloadPortfolio] = useLoaded(
+    useCallback(() => insightService.getFor('portfolio'), [insightService]),
+    [],
+    'insights'
   );
+  const { notify } = useNotification();
+  const onAnswer = useCallback(() => {
+    void reloadInsights();
+    void reloadPortfolio();
+  }, [reloadInsights, reloadPortfolio]);
+  const { asking: checking } = useClaudeCheck(holdingCheck, onAnswer);
+  const { asking: reviewing } = useClaudeCheck(reviewCheck, onAnswer);
+  const asking = useMemo(() => new Set([...checking, ...reviewing]), [checking, reviewing]);
+
+  /** The new money typed in the review's dialog; undefined while it is closed. */
+  const [newMoney, setNewMoney] = useState<number>();
+  const [isReviewing, setIsReviewing] = useState(false);
+  const review = async (amount: number) => {
+    setNewMoney(undefined);
+    setIsReviewing(true);
+    try {
+      const { checked, failures } = await reviewInvestments({
+        amount,
+        rules: await reviewRules(),
+        converter,
+        onDrafts: () => {
+          void reloadInsights();
+          void reloadPortfolio();
+        },
+      });
+      if (failures.length === 0) notify('The review is done', 'success');
+      else
+        notify(
+          `The review is done, but Claude could not look up ${failures.length} of ${checked}. ${failures[0]}`,
+          'error'
+        );
+    } catch (error) {
+      notify((error as Error).message, 'error');
+    } finally {
+      setIsReviewing(false);
+    }
+  };
   const toCheck = useMemo(() => {
     const now = new Date();
     return assets.filter(asset => checkable(asset, now) === 'yes');
@@ -84,8 +129,13 @@ export function AssetsContainer() {
       );
     }
   };
-  const insight = useCallback(
-    (asset: Asset) => leadingInsight(insights.get(asset.id!) ?? [], new Date()),
+  const insightsOf = useCallback(
+    (asset: Asset) => {
+      const all = insights.get(asset.id!) ?? [];
+      const others = all.filter(({ topic }) => topic !== REVIEW);
+      const leading = leadingInsight(others, new Date());
+      return [...all.filter(({ topic }) => topic === REVIEW), ...(leading ? [leading] : [])];
+    },
     [insights]
   );
 
@@ -184,7 +234,11 @@ export function AssetsContainer() {
         hasAssets={assets.length > 0}
         groups={groups}
         primary={primary}
-        insight={insight}
+        insightsOf={insightsOf}
+        review={onPortfolio.find(({ topic }) => topic === REVIEW)}
+        onOpenReview={() => navigate('/plan')}
+        isReviewing={isReviewing || reviewing.size > 0}
+        onReview={hasRunnerKey() ? () => setNewMoney(0) : undefined}
         asking={asking}
         checkableCount={hasRunnerKey() ? toCheck.length : 0}
         onCheckAll={() => void checkAll()}
@@ -207,6 +261,15 @@ export function AssetsContainer() {
         onOpen={id => navigate(`/assets/${id}`)}
         onAdd={() => setShowAddAsset(true)}
       />
+      {newMoney !== undefined && (
+        <ReviewDialog
+          amount={newMoney}
+          currency={converter.getBaseCurrency()}
+          onChange={setNewMoney}
+          onClose={() => setNewMoney(undefined)}
+          onReview={() => void review(Math.round(newMoney))}
+        />
+      )}
       <AssetFormContainer
         open={showAddAsset}
         assetToEdit={undefined}

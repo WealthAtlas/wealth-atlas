@@ -1,7 +1,7 @@
 # Insights: what Claude found, shown on the item
 
 Design, 2026-12-31. **All four steps are built.** Claude's answer to a focused question is shown in the app, on the item it is about, instead
-of staying in a terminal. The investment review, imports and recording stay in the terminal: they need the user's answers.
+of staying in a terminal. So is the investment review (the user's choice, 2026-12-31: on the list, not in a chat). Imports and recording stay in the terminal: they need the user's answers.
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,8 @@ One new table, `insights`. The newest per item and topic is kept: a new one repl
 
 **How it looks:**
 
-- **Assets list:** of several, the most pressing that is not old. A chip "Claude: Look closer" on the asset's row, "Asking Claude…" while it runs, nothing for an asset never checked.
+- **Assets list:** under each asset, the chip and its reason: the review's verdict first, then of the others the most pressing that is not old. "Claude is looking at it…" while it runs, nothing for an asset never checked.
+  Above the list, one line says where new money goes; the whole split is on the Plan page.
 - **Asset page:** a card with the chip, the summary, the blocks and the links. The button says "Ask Claude", then "Thinking…", then
   "Ask again". Before the first check, one line says what it looks for and that it is advice only.
 - **Under it, small:** when it was asked, by the button or in a terminal. After 90 days it says that it is old, and the chip turns grey.
@@ -67,6 +68,7 @@ storage in `platform`, look in `ui`.
 | `src/platform/ScriptExecutor.ts`, `valueScript.mjs` | Value scripts: in the locked Node with a key, else in the page |
 | `src/platform/ClaudeCheck.ts` | Asking, waiting (also after a reload) and saving, the same for every check |
 | `src/platform/ClaudeAnswer.ts` | Reading sources and texts; a found range against the user's own rate |
+| `ReviewDraft.ts`, `ReviewCheck.ts`, `NewMoneySplit.ts` in `wealth` | The investment review |
 | `HoldingCheck.ts`, `GoalCheck.ts` in `wealth`, `LoanCheck.ts` in `loan` | The question and what is made of the answer |
 | `src/ui/ClaudeSection.tsx`, `useClaudeCheck.ts` | The button and the cards of one item |
 
@@ -97,7 +99,7 @@ Claude in a terminal picks its own blocks.
 
 **Running:**
 
-- Only on the button, never by itself. Hidden in a browser without the runner's key, as the review button, whatever the device
+- Only on the button, never by itself. Hidden in a browser without the runner's key, whatever the device
   (the user's choice, 2026-12-31). It shows the result through sync.
 - The page asks for the result every 2 seconds at most. Leaving the asset's page doesn't stop it. Nor does a reload, as in
   `stock-baskets`: the job's number and its asset are kept in `localStorage` until it is done, and the app asks for them again at
@@ -125,6 +127,38 @@ EMIs a prepayment shortened.
 
 The insight keeps both rates as they were when it was asked. After a change of the goal or the EMIs, ask again.
 
+## The investment review
+
+"Review with Claude" on the assets list asks only for the new money, and puts **Add, Keep, Pause or Move** on every asset that is not closed.
+It has the rules of the `wealth-review` skill, which stays for questions in a terminal.
+
+```mermaid
+flowchart LR
+    names["Names, ISINs, classes, the plan's Review rules"] -->|"1 question, no web"| groups["Group of each holding, duplicates, which one takes new money"]
+    groups --> code["Code: goals' gaps, the split, a draft verdict on every row"]
+    code -->|"1 question a holding, web search"| found["Costs, changes, a cheaper twin"]
+    found --> gates["Code: the final verdict"] --> row["The asset's row"]
+```
+
+| Decided by | What |
+|---|---|
+| Claude | The group of a holding, what is a duplicate, what changed, costs and tax rates, each with a source |
+| Code | Gaps, amounts, the split (`splitNewMoney`), whether a switch is earned back, and every verdict |
+
+- **Drafts first.** They are saved in one transaction, before any holding is looked up, so every row has a verdict at once and gets its
+  final one when its answer comes. A holding without an ISIN, a deposit or a property keeps its draft.
+- **Add:** one holding a group, with the amount. It becomes Keep when a source says that it takes no new money or speaks against it.
+- **Pause:** it has a running SIP and its growth group gets no new money.
+- **Move**, with a source except for the first: a goal due soon (3 years, or as in the plan) rests on it and still lacks safe assets after the new money; its
+  manager, mandate or index changed for the worse; it is the same as another holding, whose own draft is not Move; or a fund at least 0.2% a year
+  cheaper gives the same, and exit load and tax are earned back in 3 years. The tax is worked out from the user's own unrealised gain, which is never sent.
+- **Sent:** names, ISINs, classes, and to the first question the "Review rules" section of the plan. Never amounts, accounts or goals.
+- **Refused** with an unknown value or a missing rate: counted as 0, it would draw all new money to its group. Also while lookups of an earlier one
+  still run, and when its questions don't fit in what is left of the 60 an hour: drafts would replace verdicts that can't be looked up again.
+- **A reload** goes on with the lookups, not with the first question (some seconds). An answer lands only on the draft that it was asked for.
+- **Not as in the skill:** no overlap of funds from their holdings, and no second Claude that argues against the verdict: the question itself
+  asks for that, and code holds a Move to the conditions above.
+
 ## The app and the runner
 
 The user's choice, 2026-12-31: **the runner is dumb and the app decides.** Wealth Atlas stays pure frontend, with no program or server of
@@ -135,7 +169,7 @@ out. Nothing about Claude, funds or limits is in the runner.
 |---|---|
 | Command, model, effort, tools, question, data, answer format, 60 questions an hour | `/run`: runs it, gives back what it said |
 | Which address, and what the answer means | `/fetch`: calls it, for sites that a browser can't read |
-| The command of "Review with Claude" | `/open`: opens it in a terminal |
+| The command of "Claude in terminal" | `/open`: opens it in a terminal |
 
 - **No new job in the runner.** These are the ones that Stock Baskets uses. A guest, a page without the key, can only read a unit price.
 - **Settings → Runner** gets the runner's access key; its address is always `http://127.0.0.1:8771`. **Settings → Claude** gets the command
@@ -165,7 +199,7 @@ Each is finished and usable by itself.
 1. **Insights.** Table, validator, repository, deletion with the item, bridge kind, card on the asset, chip in the list, portfolio
    insights on the Plan page. `wealth-review` then offers to save its verdict on each holding, once the user has decided.
    Afterwards measure the snapshot against 400 KB.
-2. **The runner's key in the app:** settings, value scripts in the locked Node, and "Review with Claude" with its own command. The scripts
+2. **The runner's key in the app:** settings, value scripts in the locked Node, and the button that opens Claude in a terminal. The scripts
    move in the same change as the key, never after it.
 3. **The button:** `Claude`, the holding check, "Ask Claude" and "Check all".
 4. **Goals and loans:** the inflation assumption, the loan's rate against the market.

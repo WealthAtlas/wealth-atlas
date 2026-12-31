@@ -11,8 +11,8 @@ what the plan said then. A save whose text matches the current plan (ends trimme
 **Size.** Every version is synced whole. If the snapshot nears its 400 KB limit, prune old versions
 or store diffs (the `shortcut:` in `PlanService`).
 
-**Review with Claude.** `openClaude` (`src/platform/Claude.ts`) has the `wealth-runner` open Claude Code on `/wealth-review`, with the
-command of Settings → Claude and the key of Settings → Runner. Hidden without that key.
+**Review rules.** A section with this heading steers "Review with Claude" on the assets list (`PlanService.reviewRules`, handed to `wealth`
+by the router). Portfolio insights, such as where new money goes, are shown on this page.
 
 **Module.** One flat folder: entity + `validatePlanVersion` (`PlanVersion.ts`), repository,
 service, container, page. `index.ts` is the public API (router, bridge, `database.ts` types). It

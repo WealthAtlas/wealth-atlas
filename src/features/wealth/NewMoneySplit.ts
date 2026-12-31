@@ -1,14 +1,30 @@
+export interface NewMoney {
+  /** Whole currency units. */
+  amount: number;
+  /** What each goal due soon still lacks, in the order to fill them. */
+  goalGaps?: { name: string; gap: number }[];
+  /** The growth groups with what each is worth today. */
+  groups: { name: string; value: number }[];
+}
+
+export interface NewMoneyParts {
+  goals: { name: string; amount: number }[];
+  groups: { name: string; amount: number }[];
+}
+
 /**
  * Where new money goes: first into the goals' gaps in the order given, then into the smallest growth
  * group until it matches the next, and so on. Whole currency units that add up to `amount`.
+ *
+ * `mcp/review/tools.js` runs this file in Node as it is: types only, and no `@/` import.
  */
-export function splitNewMoney({ amount, goalGaps = [], groups }) {
+export function splitNewMoney({ amount, goalGaps = [], groups }: NewMoney): NewMoneyParts {
   if (!Number.isSafeInteger(amount) || amount <= 0) {
     throw new Error('amount must be a whole number above 0');
   }
   if (groups.length === 0) throw new Error('Name at least one growth group');
-  check(goalGaps, 'gap');
-  check(groups, 'value');
+  goalGaps.forEach(({ name, gap }) => check(name, 'gap', gap));
+  groups.forEach(({ name, value }) => check(name, 'value', value));
 
   let left = amount;
   const goals = goalGaps.map(({ name, gap }) => {
@@ -39,10 +55,8 @@ export function splitNewMoney({ amount, goalGaps = [], groups }) {
   return { goals, groups: groups.map(({ name }, i) => ({ name, amount: parts[i] })) };
 }
 
-function check(rows, key) {
-  for (const row of rows) {
-    if (!Number.isFinite(row[key]) || row[key] < 0) {
-      throw new Error(`"${row.name}" needs a ${key} of 0 or more`);
-    }
+function check(name: string, key: string, value: number): void {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`"${name}" needs a ${key} of 0 or more`);
   }
 }

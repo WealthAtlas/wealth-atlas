@@ -18,7 +18,7 @@ input shapes only. The work is in the files beside it, with their tests.
 | `bridge/` | `get_overview`, `list_records`, `preview_changes`, `apply_changes` | the open app tab, over `relay.js` |
 | `funds/` | `search_funds`, `get_fund`, `fund_overlap` | mfapi.in |
 | `market/` | `get_market_facts` | Yahoo Finance, through `yahoo-finance2` |
-| `review/` | `split_new_money` | nothing: pure arithmetic |
+| `review/` | `split_new_money` | the app's `NewMoneySplit.ts`, which Node runs as it is: types only in it |
 
 `server.js` only wires: pairing token, relay, backups, then each `register…Tools`. `tool.js` holds what
 every tool shares. Modules never import one another.

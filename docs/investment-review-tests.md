@@ -1,6 +1,6 @@
 # What the investment review's rules rest on
 
-Tested on past prices on 2026-12-29. The rules themselves are in `.claude/skills/wealth-review/SKILL.md`.
+Tested on past prices on 2026-12-29. The rules themselves are in `.claude/skills/wealth-review/SKILL.md`, and for the app's own review in `insights.md`.
 Test a new rule for moving money the same way, with its pass mark set beforehand.
 
 In rupees, 2006-04 to 2026-11, before tax. One period, unusually good for gold and US shares.

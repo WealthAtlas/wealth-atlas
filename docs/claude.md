@@ -1,13 +1,13 @@
 # How Claude works with the app
 
 The app has no AI and no server of its own. Claude Code runs on the user's computer: in a terminal it reaches the data through the open
-tab, and for one question on a holding, goal or loan the app runs it through the runner and shows the answer (`insights.md`).
+tab, and for a question on a holding, goal or loan, or a review of the investments, the app runs it through the runner and shows the answer (`insights.md`).
 
 ```mermaid
 flowchart LR
-    plan["Plan page: Review with Claude"] -->|"command"| runner["wealth-runner: its own repo"]
-    ask["Ask Claude on an asset, goal or loan"] -->|"command + question"| runner -->|"web search only"| cli["Claude CLI"]
-    runner -->|"opens a terminal on /wealth-review"| claude["Claude Code"]
+    side["Sidebar: Claude in terminal"] -->|"command"| runner["wealth-runner: its own repo"]
+    ask["Ask Claude on an asset, goal or loan; Review with Claude on the assets"] -->|"command + question"| runner -->|"web search only"| cli["Claude CLI"]
+    runner -->|"opens a terminal"| claude["Claude Code"]
     claude -->|"skills say what to do"| mcp["mcp/server.js"]
     mcp <-->|"bridge: loopback socket"| tab["the open tab: BridgeService"]
     mcp --> mfapi["mfapi.in: Indian fund NAVs"]
@@ -16,7 +16,8 @@ flowchart LR
 
 | Part | Where | Rules in |
 |---|---|---|
-| The button | `openClaude` in `src/platform/Claude.ts` | `src/features/plan/CLAUDE.md` |
+| "Claude in terminal", with no task: for what no page asks | `openClaude` in `src/platform/Claude.ts` | |
+| "Review with Claude" | `src/features/wealth/ReviewCheck.ts` | `insights.md` |
 | "Ask Claude" on a holding, goal or loan | `src/platform/ClaudeCheck.ts` | `insights.md` |
 | What Claude may read and write | `src/features/bridge/` | `src/features/bridge/CLAUDE.md` |
 | The tools | `mcp/` | `mcp/CLAUDE.md` |
@@ -31,10 +32,9 @@ flowchart LR
   untested (`investment-review-tests.md`).
 - **Indicators depend on the type.** Funds and ETFs have cost, valuation and holdings; stocks have ratios; an Indian ETF has a P/E at
   best. Gold, crypto, property and deposits have none, and are judged by share, rate and maturity from the app's own data.
-- **A review is a conversation, not a button that writes a result.** It needs the user's answers and decisions, so the button opens
-  Claude Code. What was decided is saved in the plan's "Latest review", and each verdict as an insight
-  on its holding; both sync to the phone.
+- **A review is shown on the assets, not in a chat** (the user's choice, 2026-12-31). It asks only for the new money, changes no record and
+  writes nothing in the plan. To discuss it or to record what was decided, use Claude Code in a terminal.
 
 ## What leaves the computer
 
-What Claude reads goes to Anthropic; "Ask Claude" sends a holding's name, ISIN and class, a goal's name, currency and date, or a loan's name, currency and years left. Outside services get only public fund codes, ISINs, symbols and names.
+What Claude reads goes to Anthropic; "Ask Claude" sends a holding's name, ISIN and class, a goal's name, currency and date, or a loan's name, currency and years left. "Review with Claude" sends the names, ISINs and classes of all assets, and the "Review rules" of the plan. Outside services get only public fund codes, ISINs, symbols and names.

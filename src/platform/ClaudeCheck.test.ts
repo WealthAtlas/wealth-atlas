@@ -13,6 +13,7 @@ import type { Asset } from '@/features/wealth/Asset';
 import { holdingCheck as service } from '@/features/wealth/HoldingCheck';
 import { Goal } from '@/features/wealth/Goal';
 import { goalCheck } from '@/features/wealth/GoalCheck';
+import { reviewCheck } from '@/features/wealth/ReviewCheck';
 import { loanCheck } from '@/features/loan/LoanCheck';
 
 vi.mock('@/platform/Claude', () => ({ ask: vi.fn(), answerTo: vi.fn() }));
@@ -98,4 +99,41 @@ it('saves on a goal whose stored name has spaces around it', async () => {
   vi.mocked(answerTo).mockResolvedValue({ ...answer, low: 8, high: 9 });
   await goalCheck.check(new Goal({ ...row, assetAllocations: [], createdAt: date } as never));
   expect(await db.insights.toArray()).toMatchObject([{ subject: 'goal', tone: 'watch' }]);
+});
+
+it('puts the review of an asset on the draft it was asked for, beside its check, and on no newer one', async () => {
+  const createdAt = new Date('2026-12-31T10:00:00Z');
+  const draft = {
+    ...{ subject: 'asset', subjectId: 1, topic: 'review', tone: 'good', label: 'Keep' },
+    ...{
+      summary: 'Safe money.',
+      blocks: [{ type: 'facts', items: [{ label: 'Group', value: 'Safe' }] }],
+      sources: [],
+      by: 'button',
+      createdAt,
+    },
+  };
+  await db.insights.add({ ...draft } as never);
+  const waiting = `{"1":{"job":"job-5","stamp":"INF1|${createdAt.getTime()}"}}`;
+  stored.set('claudeChecks.asset.review', waiting);
+  await service.check(asset);
+  await reviewCheck.resume();
+  const rows = await db.insights.orderBy('id').toArray();
+  expect(rows.map(({ topic }) => topic)).toEqual(['review', 'check']);
+  expect(rows[0].summary).toBe('Safe money. Nothing changed');
+
+  stored.set('claudeChecks.asset.review', waiting);
+  await reviewCheck.resume();
+  expect(reviewCheck.getState().failures.get(1)).toContain('changed or deleted');
+});
+
+it('says nothing and saves nothing when another tab took the answer first', async () => {
+  stored.set('claudeChecks.asset', '{"1":{"job":"job-0","stamp":"INF1"}}');
+  vi.mocked(answerTo).mockImplementationOnce(async () => {
+    stored.set('claudeChecks.asset', '{}');
+    return answer;
+  });
+  await service.resume();
+  expect(await db.insights.count()).toBe(0);
+  expect(service.getState().failures.size).toBe(0);
 });

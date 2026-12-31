@@ -8,6 +8,8 @@ import { InsightService } from './InsightService';
 /** One question that a feature has on its items: what it asks, and what it makes of the answer. */
 export interface CheckSpec<T> {
   subject: Exclude<InsightSubject, 'portfolio'>;
+  /** Of a second question on the same kind of item: it is waited for by itself. */
+  topic?: string;
   load: (id: number) => Promise<T | undefined>;
   /** What the question named. When it is another one by the time of the answer, nothing is saved. */
   stamp: (item: T) => string;
@@ -37,8 +39,9 @@ export class ClaudeCheck<T extends { id?: number }> {
   private readonly key: string;
 
   constructor(private readonly spec: CheckSpec<T>) {
-    this.key = `claudeChecks.${spec.subject}`;
-    this.changed = createEvent(`claude-check-${spec.subject}`);
+    const name = [spec.subject, ...(spec.topic ? [spec.topic] : [])].join('.');
+    this.key = `claudeChecks.${name}`;
+    this.changed = createEvent(`claude-check-${name}`);
   }
 
   public getState(): CheckState {
@@ -91,7 +94,12 @@ export class ClaudeCheck<T extends { id?: number }> {
   }
 
   private async finish(id: number, { job, stamp }: Pending): Promise<void> {
-    const answer = await answerTo(job).finally(() => this.clearPending(id, job));
+    let isOurs = false;
+    const answer = await answerTo(job).finally(() => {
+      isOurs = this.clearPending(id, job);
+    });
+    // Another tab waited for the same answer and saves it, or asked again since.
+    if (!isOurs) return;
     await withTransaction(async () => {
       // Minutes passed: the item may be gone, or a pull may have put another under this id.
       const item = await this.spec.load(id);
@@ -124,10 +132,12 @@ export class ClaudeCheck<T extends { id?: number }> {
     localStorage.setItem(this.key, JSON.stringify(all));
   }
 
-  private clearPending(id: number, job: string): void {
+  /** False when it was no longer waited for. */
+  private clearPending(id: number, job: string): boolean {
     const all = this.pending();
-    if (all[id]?.job !== job) return; // another tab asked since
+    if (all[id]?.job !== job) return false;
     delete all[id];
     this.savePending(all);
+    return true;
   }
 }

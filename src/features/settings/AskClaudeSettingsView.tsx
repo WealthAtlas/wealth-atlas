@@ -25,7 +25,7 @@ export function AskClaudeSettingsView(props: AskClaudeSettingsViewProps) {
   return (
     <SettingsCard
       title="Ask Claude in the app"
-      about="Checks a holding, goal or loan on the web, through Claude Code on this Mac. Claude gets what the item is, never amounts. “Review with Claude” opens the same command. These settings stay in this browser."
+      about="Checks a holding, goal or loan on the web and reviews your investments, through Claude Code on this Mac. Claude gets what the items are and the “Review rules” of your plan, never amounts. “Claude in terminal” opens the same command. These settings stay in this browser."
     >
       {!props.isReady && (
         <Text>

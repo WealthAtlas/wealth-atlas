@@ -51,8 +51,8 @@ export interface AssetTableViewProps {
   toBase: (asset: Asset) => number | undefined;
   /** A row's cost, gain and IRR in the base currency; undefined with no rate. */
   primary: (asset: Asset) => PrimaryFigures | undefined;
-  /** What Claude found on a row's asset, the one that matters most. */
-  insight: (asset: Asset) => IInsight | undefined;
+  /** What Claude found on a row's asset, the most useful first. */
+  insightsOf: (asset: Asset) => IInsight[];
   /** The ids Claude is being asked about now. */
   asking: ReadonlySet<number>;
   sort: AssetSort;
@@ -107,19 +107,21 @@ function BaseValue({
   );
 }
 
-function InsightLine({ insight, asking }: { insight: IInsight | undefined; asking: boolean }) {
-  if (asking) {
-    return (
-      <Text kind="hint" display="block">
-        Asking Claude…
-      </Text>
-    );
-  }
-  if (!insight) return null;
+/** Each verdict with its reason. The last ones stay while Claude looks again. */
+function InsightLines({ insights, asking }: { insights: IInsight[]; asking: boolean }) {
   return (
-    <Box sx={{ mt: 0.5 }}>
-      <InsightChip insight={insight} />
-    </Box>
+    <Stack spacing={0.5} sx={{ mt: 0.5 }}>
+      {insights.map(insight => (
+        <Box
+          key={insight.id}
+          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1 }}
+        >
+          <InsightChip insight={insight} />
+          <Text kind="hint">{insight.summary}</Text>
+        </Box>
+      ))}
+      {asking && <Text kind="hint">Claude is looking at it…</Text>}
+    </Stack>
   );
 }
 
@@ -164,7 +166,7 @@ export function AssetTableView({
   totalValue,
   toBase,
   primary,
-  insight,
+  insightsOf,
   asking,
   sort,
   onSort,
@@ -172,6 +174,7 @@ export function AssetTableView({
 }: AssetTableViewProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const hasLines = (asset: Asset) => asking.has(asset.id!) || insightsOf(asset).length > 0;
 
   if (!isDesktop) {
     return (
@@ -210,7 +213,9 @@ export function AssetTableView({
                         VALUE_MODEL_LABELS[asset.valueModel]
                       )}
                     </Text>
-                    <InsightLine insight={insight(asset)} asking={asking.has(asset.id!)} />
+                    {hasLines(asset) && (
+                      <InsightLines insights={insightsOf(asset)} asking={asking.has(asset.id!)} />
+                    )}
                   </Box>
                   <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                     <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
@@ -264,56 +269,69 @@ export function AssetTableView({
                   </TableRow>
                 )}
                 {group.assets.map(asset => (
-                  <TableRow
-                    key={asset.id}
-                    hover
-                    onClick={() => onOpen(asset.id!)}
-                    sx={{ cursor: 'pointer' }}
-                  >
-                    <TableCell>
-                      {/* The row is the pointer target; the link is the keyboard one. */}
-                      <Link
-                        component="button"
-                        variant="body2"
-                        underline="hover"
-                        color="text.primary"
-                        fontWeight={600}
-                        onClick={event => {
-                          event.stopPropagation();
-                          onOpen(asset.id!);
-                        }}
-                        sx={{ textAlign: 'left' }}
-                      >
-                        {asset.name}
-                      </Link>
-                      <StatusChip asset={asset} />
-                      <Text kind="hint" display="block">
-                        {VALUE_MODEL_LABELS[asset.valueModel]}
-                        {asset.currency !== baseCurrency && ` · ${asset.currency}`}
-                      </Text>
-                      <InsightLine insight={insight(asset)} asking={asking.has(asset.id!)} />
-                    </TableCell>
-                    <TableCell align="right">
-                      <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
-                      <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
-                      <ValueAge asset={asset} />
-                    </TableCell>
-                    <TableCell align="right">{shareText(toBase(asset), totalValue)}</TableCell>
-                    <TableCell align="right">
-                      {money(primary(asset)?.invested, baseCurrency)}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Gain figures={primary(asset)} currency={baseCurrency} />
-                    </TableCell>
-                    <TableCell align="right">
-                      {asset.getReturnSince() ? (
-                        // Under a year the IRR is just the gain % beside it, not a yearly rate.
-                        <Text kind="hint">under a year</Text>
-                      ) : (
-                        <ReturnText value={primary(asset)?.irr} />
-                      )}
-                    </TableCell>
-                  </TableRow>
+                  <Fragment key={asset.id}>
+                    <TableRow
+                      hover
+                      onClick={() => onOpen(asset.id!)}
+                      sx={{
+                        cursor: 'pointer',
+                        ...(hasLines(asset) && { '& > td': { borderBottom: 0, pb: 0 } }),
+                      }}
+                    >
+                      <TableCell>
+                        {/* The row is the pointer target; the link is the keyboard one. */}
+                        <Link
+                          component="button"
+                          variant="body2"
+                          underline="hover"
+                          color="text.primary"
+                          fontWeight={600}
+                          onClick={event => {
+                            event.stopPropagation();
+                            onOpen(asset.id!);
+                          }}
+                          sx={{ textAlign: 'left' }}
+                        >
+                          {asset.name}
+                        </Link>
+                        <StatusChip asset={asset} />
+                        <Text kind="hint" display="block">
+                          {VALUE_MODEL_LABELS[asset.valueModel]}
+                          {asset.currency !== baseCurrency && ` · ${asset.currency}`}
+                        </Text>
+                      </TableCell>
+                      <TableCell align="right">
+                        <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
+                        <BaseValue asset={asset} baseCurrency={baseCurrency} base={toBase(asset)} />
+                        <ValueAge asset={asset} />
+                      </TableCell>
+                      <TableCell align="right">{shareText(toBase(asset), totalValue)}</TableCell>
+                      <TableCell align="right">
+                        {money(primary(asset)?.invested, baseCurrency)}
+                      </TableCell>
+                      <TableCell align="right">
+                        <Gain figures={primary(asset)} currency={baseCurrency} />
+                      </TableCell>
+                      <TableCell align="right">
+                        {asset.getReturnSince() ? (
+                          // Under a year the IRR is just the gain % beside it, not a yearly rate.
+                          <Text kind="hint">under a year</Text>
+                        ) : (
+                          <ReturnText value={primary(asset)?.irr} />
+                        )}
+                      </TableCell>
+                    </TableRow>
+                    {hasLines(asset) && (
+                      <TableRow onClick={() => onOpen(asset.id!)} sx={{ cursor: 'pointer' }}>
+                        <TableCell colSpan={COLUMNS.length} sx={{ pt: 0 }}>
+                          <InsightLines
+                            insights={insightsOf(asset)}
+                            asking={asking.has(asset.id!)}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
                 ))}
               </Fragment>
             ))}

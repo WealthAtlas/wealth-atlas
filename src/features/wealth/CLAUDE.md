@@ -70,6 +70,9 @@ old. `AssetService.updateValue` runs the script outside `withoutScheduling` and 
 **Ask Claude** (`HoldingCheck.ts`): one question on an active, market-priced asset with an ISIN, its answer kept
 as the insight `check`. It sends name, ISIN and class, never amounts. Design: `docs/insights.md`.
 
+**Review with Claude** (`ReviewDraft.ts`, then `ReviewCheck.ts`): a verdict on every asset and where new money goes. Claude sorts and looks up, code
+works out every amount and verdict. Rules: `docs/insights.md`.
+
 ## Goals
 
 Progress is in the **goal's currency**: each allocation adds `asset value × allocationPercentage / 100`,

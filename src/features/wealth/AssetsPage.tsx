@@ -3,6 +3,8 @@ import { formatReturn } from '@/shared/NumberFormat';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
 import { StatRow } from '@/ui/StatRow';
+import { InsightChip } from '@/ui/InsightChip';
+import { Text } from '@/ui/Text';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { AssetGroup, AssetSort, AssetSortKey, AssetTableView } from './AssetTableView';
 import { AssetPortfolioTotals } from './AssetService';
@@ -54,7 +56,14 @@ export interface AssetsPageProps {
   duplicates: PossibleDuplicate<Asset>[];
   toBase: (asset: Asset) => number | undefined;
   primary: (asset: Asset) => PrimaryFigures | undefined;
-  insight: (asset: Asset) => IInsight | undefined;
+  /** What Claude found on an asset: the review first, then the one that matters most. */
+  insightsOf: (asset: Asset) => IInsight[];
+  /** Where new money goes, from the last review. */
+  review: IInsight | undefined;
+  onOpenReview: () => void;
+  isReviewing: boolean;
+  /** Absent without a runner to ask through. */
+  onReview?: () => void;
   /** The ids Claude is being asked about now. */
   asking: ReadonlySet<number>;
   /** 0 without a runner to ask through. */
@@ -71,13 +80,28 @@ export function AssetsPage(props: AssetsPageProps) {
     <PageShell
       title="Assets"
       actions={
-        props.checkableCount > 0 && (
-          <Button variant="outlined" onClick={props.onCheckAll} disabled={props.asking.size > 0}>
-            {props.asking.size > 0
-              ? `Asking Claude about ${props.asking.size}…`
-              : `Ask Claude about ${props.checkableCount}`}
-          </Button>
-        )
+        <>
+          {props.checkableCount > 0 && (
+            <Button
+              variant="outlined"
+              onClick={props.onCheckAll}
+              disabled={props.asking.size > 0 || props.isReviewing}
+            >
+              {props.asking.size > 0 && !props.isReviewing
+                ? `Asking Claude about ${props.asking.size}…`
+                : `Ask Claude about ${props.checkableCount}`}
+            </Button>
+          )}
+          {props.onReview && props.hasAssets && (
+            <Button
+              variant="outlined"
+              onClick={props.onReview}
+              disabled={props.asking.size > 0 || props.isReviewing}
+            >
+              {props.isReviewing ? 'Reviewing…' : 'Review with Claude'}
+            </Button>
+          )}
+        </>
       }
       primaryAction={{ label: 'Add asset', onClick: props.onAdd }}
     >
@@ -106,6 +130,19 @@ export function AssetsPage(props: AssetsPageProps) {
       />
 
       <UnratedCurrencyAlert currencies={metrics.unratedCurrencies} subject="Assets" />
+
+      {props.review && (
+        <Stack
+          direction="row"
+          sx={{ mb: 3, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}
+        >
+          <InsightChip insight={props.review} />
+          <Text>{props.review.summary}</Text>
+          <Button size="small" onClick={props.onOpenReview}>
+            See the split
+          </Button>
+        </Stack>
+      )}
 
       {props.isLoading ? (
         <Skeleton height={320} />
@@ -198,7 +235,7 @@ export function AssetsPage(props: AssetsPageProps) {
               totalValue={metrics.totalValue}
               toBase={props.toBase}
               primary={props.primary}
-              insight={props.insight}
+              insightsOf={props.insightsOf}
               asking={props.asking}
               sort={props.sort}
               onSort={props.onSort}

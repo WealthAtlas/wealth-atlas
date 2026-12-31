@@ -3,10 +3,13 @@ import { MainContainer } from '../containers/MainContainer';
 import { AssetDetailContainer, AssetsContainer, GoalsContainer } from '@/features/wealth';
 import { DashboardContainer } from '@/features/dashboard';
 import { ExpensesContainer } from '@/features/expense';
-import { PlanContainer } from '@/features/plan';
+import { PlanContainer, PlanService } from '@/features/plan';
 import { LogsContainer } from '@/features/logs';
 import { LoanDetailContainer, LoansContainer } from '@/features/loan';
 import { SettingsContainer } from '@/features/settings';
+
+/** The plan's rules for the review on the Assets page: `wealth` may not read `plan` itself. */
+const reviewRules = () => new PlanService().reviewRules();
 
 export function AppRouter() {
   // Vite exposes the configured base as import.meta.env.BASE_URL; use it for GH Pages routing
@@ -18,7 +21,7 @@ export function AppRouter() {
         <Route element={<MainContainer />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardContainer />} />
-          <Route path="assets" element={<AssetsContainer />} />
+          <Route path="assets" element={<AssetsContainer reviewRules={reviewRules} />} />
           <Route path="assets/:id" element={<AssetDetailContainer />} />
           <Route path="expenses" element={<ExpensesContainer />} />
           <Route path="loans" element={<LoansContainer />} />

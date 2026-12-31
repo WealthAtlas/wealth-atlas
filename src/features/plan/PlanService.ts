@@ -13,6 +13,11 @@ export class PlanService {
     return this.repository.getLatest();
   }
 
+  /** The "Review rules" section of the plan, for the investment review; empty without one. */
+  public async reviewRules(): Promise<string> {
+    return sectionOf((await this.current())?.text ?? '', 'Review rules');
+  }
+
   /** Every version, newest (the current plan) first. */
   public async history(): Promise<PlanVersion[]> {
     return this.repository.getAll();
@@ -33,6 +38,19 @@ export class PlanService {
       note: version.note,
     });
   }
+}
+
+/** What stands under a markdown heading, up to the next one of its level or above. */
+export function sectionOf(text: string, heading: string): string {
+  const lines = text.split('\n');
+  const level = (line: string) => /^(#+)\s/.exec(line)?.[1].length;
+  const start = lines.findIndex(
+    line => level(line) && line.replace(/^#+/, '').trim().toLowerCase() === heading.toLowerCase()
+  );
+  if (start < 0) return '';
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex(line => (level(line) ?? Infinity) <= level(lines[start])!);
+  return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
 }
 
 /** Whitespace at the ends is not a change worth a version. */

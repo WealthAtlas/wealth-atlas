@@ -1,6 +1,6 @@
 import { Text } from '@/ui/Text';
 import { NAV_ITEMS, NavItem } from '@/app/router/navigation';
-import { Explore, InstallDesktop, InstallMobile, MoreHoriz } from '@mui/icons-material';
+import { Explore, InstallDesktop, InstallMobile, MoreHoriz, Terminal } from '@mui/icons-material';
 import {
   AppBar,
   BottomNavigation,
@@ -36,6 +36,8 @@ interface MainLayoutProps {
   onMoreClose: () => void;
   /** Present only while the browser can install the app. */
   onInstall?: () => void;
+  /** Opens Claude Code. Absent without a runner's key. */
+  onTerminal?: () => void;
 }
 
 function Brand() {
@@ -117,6 +119,7 @@ export function MainLayout({
   onMoreOpen,
   onMoreClose,
   onInstall,
+  onTerminal,
 }: MainLayoutProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -147,6 +150,16 @@ export function MainLayout({
           <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
             <NavList items={NAV_ITEMS} current={current} onNavigate={onNavigate} grouped />
           </Box>
+          {onTerminal && (
+            <List dense sx={{ px: 1, pb: 2 }}>
+              <ListItemButton onClick={onTerminal} sx={{ borderRadius: 2 }}>
+                <ListItemIcon sx={{ minWidth: 36 }}>
+                  <Terminal />
+                </ListItemIcon>
+                <ListItemText primary="Claude in terminal" />
+              </ListItemButton>
+            </List>
+          )}
         </Drawer>
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0, overflowY: 'auto' }}>
           {children}

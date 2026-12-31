@@ -12,7 +12,7 @@ Lets a Claude Code session in this repo read and change the data in the open app
 
 The tab must stay open. Only one tab and one Claude session at a time.
 
-The Plan page's **Review with Claude** opens a session for you, once `wealth-runner` (its own repo) is
+**Claude in terminal** in the sidebar opens a session for you, once `wealth-runner` (its own repo) is
 installed.
 
 ## Review

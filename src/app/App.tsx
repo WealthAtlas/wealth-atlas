@@ -3,7 +3,7 @@ import { AutoBackupService } from '@/platform/AutoBackupService';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { reloadWhenPrepared } from '@/platform/Runner';
 import { sync } from '@/platform/sync/client';
-import { AssetService, goalCheck, holdingCheck } from '@/features/wealth';
+import { AssetService, goalCheck, holdingCheck, reviewCheck } from '@/features/wealth';
 import { loanCheck, LoanService } from '@/features/loan';
 import { Logger } from '@/shared/Logger';
 import { useEffect } from 'react';
@@ -44,7 +44,7 @@ export default function App() {
           .catch(error => Logger.warn('Could not refresh the value scripts:', error));
 
         // After the pull: a check that was running at the last reload saves onto the current items.
-        for (const check of [holdingCheck, goalCheck, loanCheck]) void check.resume();
+        for (const check of [holdingCheck, reviewCheck, goalCheck, loanCheck]) void check.resume();
 
         // After the pull and conversions, so Claude never sees a half-started database.
         new BridgeConnectionService().start();

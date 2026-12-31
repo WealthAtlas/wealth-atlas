@@ -11,7 +11,7 @@ const REFUSED = 'runner.refused';
 /** What a script that ran in the page could have left there, to be run once a key is here. */
 const LEFT_BEHIND = [
   'claude.settings',
-  ...['asset', 'goal', 'loan'].map(subject => `claudeChecks.${subject}`),
+  ...['asset', 'asset.review', 'goal', 'loan'].map(subject => `claudeChecks.${subject}`),
 ];
 /** Always this Mac: whoever answers there gets the key. */
 export const RUNNER_URL = 'http://127.0.0.1:8771';

@@ -34,6 +34,9 @@ Uses the `wealth-atlas` MCP tools.
 
 # The investment review
 
+The app does it too: "Review with Claude" on the assets list puts a verdict on each asset by the same rules
+(`docs/insights.md`). When the user asks about one of those, read the insights with topic `review` first.
+
 The user's goals decide what must be safe; the rest is spread evenly. Assume nothing about their plans
 beyond the goals, their dates and the assets allocated to them.
 
@@ -83,7 +86,7 @@ plan rule).
 8. Once the user decides, *replace* the plan's "Latest review" section: date, split, verdicts, what they
    did. Never append: every version is stored whole, and older ones stay in the history.
    In the same batch, offer to save each verdict beside its holding: `create` kind `insight`, `subject` `asset`,
-   `topic` `review`, `label` the verdict, `tone` `good` for ADD and KEEP, `watch` for PAUSE, `act` for MOVE, the reason as
+   `topic` `review`, `label` the verdict as the app writes it (Add, Keep, Pause, Move), `tone` `good` for Add and Keep, `watch` for Pause, `act` for Move, the reason as
    `summary`, the sources that it rests on. One on the `portfolio` says where the new money goes.
 
 ## What the agents are told

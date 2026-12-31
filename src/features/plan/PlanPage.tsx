@@ -33,9 +33,6 @@ export interface PlanPageProps {
   onNoteChange: (note: string) => void;
   onSave: () => void;
   onRevert: () => void;
-  isOpeningReview: boolean;
-  /** Absent without a runner to open Claude. */
-  onReview?: () => void;
 }
 
 /** An instant, shown in the user's own time zone. */
@@ -56,20 +53,11 @@ export function PlanPage({
   onNoteChange,
   onSave,
   onRevert,
-  isOpeningReview,
-  onReview,
 }: PlanPageProps) {
   return (
     <PageShell
       title="Investment plan"
       subtitle="Your current strategy, rules and open questions. Each save keeps the version before it."
-      actions={
-        onReview && (
-          <Button variant="outlined" onClick={onReview} loading={isOpeningReview}>
-            Review with Claude
-          </Button>
-        )
-      }
     >
       {insights.map(insight => (
         <InsightCard key={insight.id} insight={insight} />

@@ -1,6 +1,7 @@
 import * as z from 'zod/v4';
 import { readOnly, text } from '../tool.js';
-import { splitNewMoney } from './split.js';
+// The app's own, so that a review in a terminal splits as the button does.
+import { splitNewMoney } from '../../src/features/wealth/NewMoneySplit.ts';
 
 /** The arithmetic of the investment review (`wealth-review` skill). Pure: no app tab, no network. */
 export function registerReviewTools(server) {

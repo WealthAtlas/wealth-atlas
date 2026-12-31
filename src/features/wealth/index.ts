@@ -24,6 +24,7 @@ export {
 export type { MonthlyInvestmentData, TimelineData } from './InvestmentTimeline';
 export { InvestedValueChart, MonthlyInvestmentChart } from './InvestmentCharts';
 export { holdingCheck } from './HoldingCheck';
+export { reviewCheck } from './ReviewCheck';
 export { goalCheck } from './GoalCheck';
 export { onAssetValuesRefreshed } from './assetValueEvents';
 export {

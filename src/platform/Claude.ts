@@ -92,11 +92,15 @@ export function readAnswer({ code, stdout, stderr, stopped }: Ended): Record<str
   return answer as Record<string, unknown>;
 }
 
+/** How many more questions the hour takes. */
+export function questionsLeft(): number {
+  while (asked[0] < Date.now() - HOUR_MS) asked.shift();
+  return AN_HOUR - asked.length;
+}
+
 /** Starts a question; `answerTo` waits for it, also after the page was loaded again. */
 export async function ask(question: Question): Promise<string> {
-  while (asked[0] < Date.now() - HOUR_MS) asked.shift();
-  if (asked.length >= AN_HOUR)
-    throw new Error(`Claude was asked ${AN_HOUR} times in the last hour`);
+  if (questionsLeft() <= 0) throw new Error(`Claude was asked ${AN_HOUR} times in the last hour`);
   asked.push(Date.now());
   const { command, ...how } = claudeSettings();
   const [program, ...own] = command.split(/\s+/);
@@ -117,7 +121,7 @@ export async function testClaude(): Promise<void> {
   await answerTo(await ask({ prompt, system: 'You answer a test.', schema, search: false }));
 }
 
-/** Claude Code in a terminal, in this repo's folder, on one of its skills. */
-export async function openClaude(skill: string): Promise<void> {
-  await openTerminal(skill, 'wealth-atlas', `${claudeSettings().command} '/${skill}'`);
+/** Claude Code in a terminal, in this repo's folder, with no task: for what no page asks. */
+export async function openClaude(): Promise<void> {
+  await openTerminal('Wealth Atlas', 'wealth-atlas', claudeSettings().command);
 }

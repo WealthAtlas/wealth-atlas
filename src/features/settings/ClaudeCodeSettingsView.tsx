@@ -32,7 +32,7 @@ export function ClaudeCodeSettingsView(props: ClaudeCodeSettingsViewProps) {
           ? { is: 'stopped', label: 'Refused' }
           : { is: isOn ? 'on' : 'off', label: isOn ? 'On' : 'Off' }
       }
-      about="Lets a Claude Code session in the wealth-atlas folder, also the one that “Review with Claude” opens, read and change your data while this page is open. What it reads is sent to Anthropic."
+      about="Lets a Claude Code session in the wealth-atlas folder, also the one that “Claude in terminal” opens, read and change your data while this page is open. What it reads is sent to Anthropic."
     >
       {isRefused && <Alert severity="error">The pairing code is not the right one.</Alert>}
       {isOn ? (

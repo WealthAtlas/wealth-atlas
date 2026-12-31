@@ -1,8 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { openClaude } from '@/platform/Claude';
 import { InsightService } from '@/platform/InsightService';
-import { hasRunnerKey } from '@/platform/Runner';
-import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSave } from '@/ui/useSave';
 import { useSavedDraft } from '@/ui/useSavedDraft';
@@ -16,8 +13,6 @@ const NO_VERSIONS: PlanVersion[] = [];
 export function PlanContainer() {
   const service = useMemo(() => new PlanService(), []);
   const insightService = useMemo(() => new InsightService(), []);
-  const { notify } = useNotification();
-  const [isOpening, setIsOpening] = useState(false);
 
   const [history, reloadHistory, loading] = useLoaded(
     useCallback(() => service.history(), [service]),
@@ -53,18 +48,6 @@ export function PlanContainer() {
     SUBJECT
   );
 
-  const review = async () => {
-    setIsOpening(true);
-    try {
-      await openClaude('wealth-review');
-      notify('Claude is opening in your terminal. Keep this tab open.', 'success');
-    } catch (error) {
-      notify((error as Error).message, 'error');
-    } finally {
-      setIsOpening(false);
-    }
-  };
-
   return (
     <PlanPage
       text={draft}
@@ -77,8 +60,6 @@ export function PlanContainer() {
       insights={insights}
       onTextChange={setDraft}
       onNoteChange={setNote}
-      isOpeningReview={isOpening}
-      onReview={hasRunnerKey() ? () => void review() : undefined}
       onSave={() => void save(() => service.save({ ...candidate, createdAt: new Date() }))}
       onRevert={() => {
         revert();
