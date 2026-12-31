@@ -36,7 +36,7 @@ One new table, `insights`. The newest per item and topic is kept: a new one repl
 - `facts`: `{type, items: [{label, value}]}`, values as text
 - `table`: `{type, columns, rows}`, cells as text, at most 5 columns and 12 rows
 
-**How it looks** (from `intraday-trading`: `Verdict` in `ui.tsx`, the Claude tab of `pages/Stock.tsx`):
+**How it looks:**
 
 - **Assets list:** of several, the most pressing that is not old. A chip "Claude: Look closer" on the asset's row, "Asking Claude…" while it runs, nothing for an asset never checked.
 - **Asset page:** a card with the chip, the summary, the blocks and the links. The button says "Ask Claude", then "Thinking…", then
@@ -91,7 +91,7 @@ returns and rank are never a reason (`investment-review-tests.md`).
 **Verdict:** `good` "Fine", `watch` "Look closer", `act` "Problem", `unknown` "Unknown". The app turns any other verdict without a
 source into `unknown`. "Problem" asks for a look, never a sale.
 
-**Answer:** fixed fields, as in `intraday-trading`: verdict, `summary`, `changes` (at most 4, each with its date), `watch_for` and
+**Answer:** fixed fields: verdict, `summary`, `changes` (at most 4, each with its date), `watch_for` and
 `sources`. `toInsight` turns them into blocks under the same headings every time, so two holdings can be compared at a glance. Only
 Claude in a terminal picks its own blocks.
 
