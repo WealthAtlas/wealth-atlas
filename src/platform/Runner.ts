@@ -9,7 +9,11 @@ const URL_KEY = 'runner.url';
 const KEY_KEY = 'runner.key';
 const PREPARED = 'runner.prepared';
 /** What a script that ran in the page could have left there, to be run once a key is here. */
-const LEFT_BEHIND = [URL_KEY, 'claude.settings', 'holdingChecks.pending'];
+const LEFT_BEHIND = [
+  URL_KEY,
+  'claude.settings',
+  ...['asset', 'goal', 'loan'].map(subject => `claudeChecks.${subject}`),
+];
 export const USUAL_URL = 'http://127.0.0.1:8771';
 
 /** The runner said no or can't be reached: not the fault of what it was asked to run. The text is for the user. */

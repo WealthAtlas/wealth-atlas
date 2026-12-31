@@ -619,6 +619,7 @@ describe('insights', () => {
 
   it.each([
     ['an asset that does not exist', insight({ subjectId: 99 })],
+    ['a goal that does not exist', insight({ subject: 'goal', subjectId: 99 })],
     ['a stamp of its own', insight({ createdAt: '2020-01-01' })],
     ['a script link', insight({ sources: [{ title: 'x', url: 'javascript:alert(1)' }] })],
   ])('refuses %s', async (_name, operation) => {

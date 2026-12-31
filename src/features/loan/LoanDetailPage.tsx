@@ -9,6 +9,8 @@ import { LoanRate, LoanStatusChip, NextPayment } from './LoanTableView';
 import { PaymentView } from './PaymentView';
 import { ScheduleRowView } from '@/ui/ScheduleRowView';
 import { UIUtils } from '@/ui/UIUtils';
+import { ClaudeSection } from '@/ui/ClaudeSection';
+import { IInsight } from '@/shared/Insight';
 import { EMI } from './EMI';
 import { Loan } from './Loan';
 import { Payment } from './Payment';
@@ -34,6 +36,12 @@ export type LoanDetailTab = 'payments' | 'emis' | 'schedule';
 
 export interface LoanDetailPageProps {
   loan: Loan | undefined;
+  insights: IInsight[];
+  /** Whether Claude can be asked about it: while it is owed, and once its EMIs give a rate. */
+  checkable: 'yes' | 'needs-rate' | 'no';
+  isAsking: boolean;
+  checkFailure: string | undefined;
+  onAskClaude: () => void;
   isLoading: boolean;
   tab: LoanDetailTab;
   onTabChange: (tab: LoanDetailTab) => void;
@@ -152,6 +160,24 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
           </Box>
         </CardContent>
       </Card>
+
+      <ClaudeSection
+        insights={props.insights}
+        intro="Claude can look up what lenders ask today for a loan like this. It gets the name, currency and years left, never amounts. Advice only."
+        ask={
+          props.checkable === 'no'
+            ? undefined
+            : {
+                isAsking: props.isAsking,
+                failure: props.checkFailure,
+                needs:
+                  props.checkable === 'needs-rate'
+                    ? 'Add its EMIs first: without them its rate is unknown.'
+                    : undefined,
+                onAsk: props.onAskClaude,
+              }
+        }
+      />
 
       <Card>
         <Tabs

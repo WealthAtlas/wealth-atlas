@@ -1,7 +1,10 @@
 import { Question } from '@/platform/Claude';
 import { isoDate } from '@/shared/DateUtils';
-import { IInsight, InsightBlock, InsightSource, InsightTone, isWebLink } from '@/shared/Insight';
+import { readList, readSources, readText, SOURCES_FIELD, textField } from '@/platform/ClaudeAnswer';
+import { ClaudeCheck } from '@/platform/ClaudeCheck';
+import { IInsight, InsightBlock, InsightTone } from '@/shared/Insight';
 import { Asset } from './Asset';
+import { AssetRepository } from './AssetRepository';
 import { ValueModel } from './ValueModel';
 
 /** The question behind "Ask Claude" on a holding, and what is made of the answer (`docs/insights.md`). */
@@ -24,13 +27,12 @@ Verdict:
 - unknown: you could not find enough about it.
 Past returns, rank among peers and a fall or rise in price are never a reason. Don't tell the person to buy or sell. Plain words, brief.`;
 
-const text = (description: string) => ({ type: 'string', description });
 const SCHEMA = {
   type: 'object',
   required: ['verdict', 'summary', 'changes', 'watch_for', 'sources'],
   properties: {
     verdict: { type: 'string', enum: ['good', 'watch', 'act', 'unknown'] },
-    summary: text('the verdict and its main reason in one sentence, at most 25 words'),
+    summary: textField('the verdict and its main reason in one sentence, at most 25 words'),
     changes: {
       type: 'array',
       description:
@@ -38,23 +40,14 @@ const SCHEMA = {
       items: {
         type: 'object',
         required: ['what', 'when'],
-        properties: { what: text('at most 20 words'), when: text('YYYY-MM-DD or YYYY-MM') },
-      },
-    },
-    watch_for: text('what would change the verdict, at most 20 words; empty if nothing'),
-    sources: {
-      type: 'array',
-      description: 'the pages behind this, at most 4',
-      items: {
-        type: 'object',
-        required: ['title', 'url'],
         properties: {
-          title: text('few words'),
-          url: text('https link'),
-          date: text('YYYY-MM-DD, when it came out; leave out if unknown'),
+          what: textField('at most 20 words'),
+          when: textField('YYYY-MM-DD or YYYY-MM'),
         },
       },
     },
+    watch_for: textField('what would change the verdict, at most 20 words; empty if nothing'),
+    sources: SOURCES_FIELD,
   },
 };
 
@@ -74,43 +67,25 @@ const LABELS: Record<InsightTone, string> = {
   unknown: 'Unknown',
 };
 
-const list = (value: unknown): Record<string, unknown>[] =>
-  Array.isArray(value) ? value.filter(item => typeof item === 'object' && item !== null) : [];
-const short = (value: unknown, most: number): string => {
-  const words = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
-  return words.length > most ? `${words.slice(0, most - 1)}…` : words;
-};
-
 /** Always the same blocks in the same order. A verdict that no source backs is unknown. */
 export function toInsight(
   answer: Record<string, unknown>,
   assetId: number,
   createdAt: Date
 ): IInsight {
-  const summary = short(answer.summary, 200);
+  const summary = readText(answer.summary, 200);
   if (!summary) throw new Error("Claude's answer had no summary");
 
-  const sources = list(answer.sources)
-    .filter(({ url }) => isWebLink(url) && url.length <= 250)
-    .slice(0, 4)
-    .map((source): InsightSource => {
-      const url = source.url as string;
-      const date = String(source.date ?? '');
-      return {
-        title: short(source.title, 80) || new URL(url).hostname,
-        url,
-        ...(/^\d{4}-\d{2}-\d{2}$/.test(date) && { date }),
-      };
-    });
+  const sources = readSources(answer.sources);
   const said = String(answer.verdict);
   const tone =
     sources.length > 0 && Object.keys(LABELS).includes(said) ? (said as InsightTone) : 'unknown';
 
-  const rows = list(answer.changes)
-    .map(change => [short(change.what, 160), short(change.when, 10)])
+  const rows = readList(answer.changes)
+    .map(change => [readText(change.what, 160), readText(change.when, 10)])
     .filter(([what]) => what)
     .slice(0, 4);
-  const watchFor = short(answer.watch_for, 160);
+  const watchFor = readText(answer.watch_for, 160);
   const blocks: InsightBlock[] = [
     ...(rows.length > 0
       ? [{ type: 'table' as const, columns: ['What changed', 'When'], rows }]
@@ -133,3 +108,12 @@ export function toInsight(
     createdAt,
   };
 }
+
+const assets = new AssetRepository();
+export const holdingCheck = new ClaudeCheck<Asset>({
+  subject: 'asset',
+  load: id => assets.getById(id) as Promise<Asset | undefined>,
+  stamp: ({ isin }) => isin ?? '',
+  question: holdingQuestion,
+  toInsight,
+});

@@ -68,6 +68,17 @@ describe('insights of a deleted asset', () => {
   });
 });
 
+describe('insights of a deleted goal and loan', () => {
+  it('go with it, those of an asset with the same id stay', async () => {
+    await db.insights.add({ subject: 'goal', subjectId: 1, topic: 'check' } as never);
+    await db.insights.add({ subject: 'loan', subjectId: 1, topic: 'check' } as never);
+    await new GoalService().deleteGoal(1);
+    expect((await db.insights.toArray()).map(row => row.subject)).toEqual(['asset', 'loan']);
+    await new LoanService().deleteLoan(1);
+    expect((await db.insights.toArray()).map(row => row.subject)).toEqual(['asset']);
+  });
+});
+
 describe('multi-row writes are all or nothing', () => {
   it.each([
     ['deleteSIP', SIPRepository, 'delete', () => new AssetService().deleteSIP(1)],

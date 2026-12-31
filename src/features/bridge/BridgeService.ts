@@ -620,8 +620,13 @@ export class BridgeService {
         issues.push({ field, message: `No record with id ${String(row[field])}` });
       }
     }
-    if (row.subject === 'asset' && !(await readRow('assets', row.subjectId))) {
-      issues.push({ field: 'subjectId', message: `No asset with id ${String(row.subjectId)}` });
+    const subjects = { asset: 'assets', goal: 'goals', loan: 'loans' } as const;
+    const table = Object.entries(subjects).find(([subject]) => subject === row.subject)?.[1];
+    if (table && !(await readRow(table, row.subjectId))) {
+      issues.push({
+        field: 'subjectId',
+        message: `No ${String(row.subject)} with id ${String(row.subjectId)}`,
+      });
     }
     if (kind === 'asset' && 'assetClass' in values) {
       const classes = (await this.allocationService.getAssetClasses()).map(c => c.category);

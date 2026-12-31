@@ -12,14 +12,14 @@ export class InsightService {
     return insights.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
-  /** Every asset's, by asset id. */
-  public async getByAsset(): Promise<Map<number, IInsight[]>> {
-    const byAsset = new Map<number, IInsight[]>();
+  /** Every item's of one kind, by its id. */
+  public async getAll(subject: InsightSubject): Promise<Map<number, IInsight[]>> {
+    const byId = new Map<number, IInsight[]>();
     for (const insight of await this.repository.getAll()) {
-      if (insight.subject !== 'asset') continue;
-      byAsset.set(insight.subjectId, [...(byAsset.get(insight.subjectId) ?? []), insight]);
+      if (insight.subject !== subject) continue;
+      byId.set(insight.subjectId, [...(byId.get(insight.subjectId) ?? []), insight]);
     }
-    return byAsset;
+    return byId;
   }
 
   public async save(insight: IInsight): Promise<IInsight> {

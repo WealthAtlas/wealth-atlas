@@ -36,6 +36,9 @@ materialises each occurrence up to today as a `Payment` carrying `emiId`, throug
   where they are part of the walk), and after one the real balance runs below the table's. With
   no rate every instalment is all principal.
 
+**Ask Claude** (`LoanCheck.ts`): what lenders ask today, compared by code with `currentRate`, which is undefined where the schedule can't tell it. Never compare `getIRR` with an advertised
+rate: it is the yearly growth, higher than the quoted rate of the same loan.
+
 **Module.** One flat folder: entities + validators (`Loan.ts`, `EMI.ts`, `Payment.ts`),
 repositories, `LoanService`, the two screen containers (`LoansContainer`, `LoanDetailContainer`)
 and one container per form dialog; every other component is presentational. `index.ts` is the

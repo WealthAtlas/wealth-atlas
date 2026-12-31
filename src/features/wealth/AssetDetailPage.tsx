@@ -3,7 +3,7 @@ import { Text } from '@/ui/Text';
 import { gainColor } from '@/ui/gainColor';
 import { formatRate, formatReturn, formatShare, formatUnits } from '@/shared/NumberFormat';
 import { YearEndValuesView } from './YearEndValuesView';
-import { InsightCard } from '@/ui/InsightCard';
+import { ClaudeSection } from '@/ui/ClaudeSection';
 import { IInsight } from '@/shared/Insight';
 import { EmptyState } from '@/ui/EmptyState';
 import { PageShell } from '@/ui/PageShell';
@@ -141,51 +141,8 @@ function ChartCard({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-/** The topic of the insights that the button asks for. */
-const CHECK = 'check';
-
-function AskClaude(props: {
-  again: boolean;
-  needsIsin: boolean;
-  isAsking: boolean;
-  failure: string | undefined;
-  onAsk: () => void;
-}) {
-  return (
-    <Stack spacing={1} alignItems="flex-start">
-      {props.failure && <Alert severity="warning">The last check failed: {props.failure}</Alert>}
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={props.onAsk}
-        disabled={props.needsIsin || props.isAsking}
-      >
-        {props.isAsking
-          ? 'Asking Claude, a minute or two…'
-          : props.again
-            ? 'Ask again'
-            : 'Ask Claude'}
-      </Button>
-      {props.needsIsin && (
-        <Text kind="hint">Add its ISIN first: a name alone can match the wrong fund.</Text>
-      )}
-    </Stack>
-  );
-}
-
 export function AssetDetailPage(props: AssetDetailPageProps) {
   const { asset, history } = props;
-  // The runner is on this computer, so a phone or tablet has nothing to ask.
-  const isComputer = useMediaQuery('(pointer: fine)');
-  const askClaude = isComputer && props.checkable !== 'no' && (
-    <AskClaude
-      again={props.insights.some(insight => insight.topic === CHECK)}
-      needsIsin={props.checkable === 'needs-isin'}
-      isAsking={props.isAsking}
-      failure={props.checkFailure}
-      onAsk={props.onAskClaude}
-    />
-  );
   const parent = { label: 'Assets', onClick: props.onBack };
 
   if (props.isLoading) {
@@ -404,24 +361,23 @@ export function AssetDetailPage(props: AssetDetailPageProps) {
         </Card>
       )}
 
-      {!props.insights.some(insight => insight.topic === CHECK) && askClaude && (
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Text sx={{ mb: 2 }}>
-              Claude can look on the web for what changed in the last year: manager, mandate, costs,
-              results. Advice only.
-            </Text>
-            {askClaude}
-          </CardContent>
-        </Card>
-      )}
-      {props.insights.map(insight => (
-        <InsightCard
-          key={insight.id}
-          insight={insight}
-          action={insight.topic === CHECK && askClaude}
-        />
-      ))}
+      <ClaudeSection
+        insights={props.insights}
+        intro="Claude can look on the web for what changed in the last year: manager, mandate, costs, results. Advice only."
+        ask={
+          props.checkable === 'no'
+            ? undefined
+            : {
+                isAsking: props.isAsking,
+                failure: props.checkFailure,
+                needs:
+                  props.checkable === 'needs-isin'
+                    ? 'Add its ISIN first: a name alone can match the wrong fund.'
+                    : undefined,
+                onAsk: props.onAskClaude,
+              }
+        }
+      />
 
       {history && (
         <Grid container spacing={{ xs: 2, sm: 3, lg: 4 }} sx={{ mb: 3 }}>

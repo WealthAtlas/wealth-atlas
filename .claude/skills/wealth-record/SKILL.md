@@ -37,7 +37,7 @@ lists the missing years per asset. Take values from the user's statements; for a
 recorded, a 31 Dec NAV × units held then is fine if you say so. Preview, show each figure and its
 source, then apply.
 
-An insight (`create` kind `insight`) puts what you found on an asset or the whole portfolio into the app, as text with its sources.
+An insight (`create` kind `insight`) puts what you found on an asset, goal, loan or the whole portfolio into the app, as text with its sources.
 Save one when the user asks, or agrees to it. The next on the same topic replaces it.
 
 Ask for a missing amount, date or currency; never invent one.

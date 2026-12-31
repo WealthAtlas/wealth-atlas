@@ -12,6 +12,10 @@ export class GoalRepository {
     return goal;
   }
 
+  async getById(id: number): Promise<IGoal | undefined> {
+    return db.goals.get(id);
+  }
+
   async getAll(): Promise<IGoal[]> {
     return await db.goals.toArray();
   }

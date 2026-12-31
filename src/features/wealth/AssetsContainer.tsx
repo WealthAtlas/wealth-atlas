@@ -8,8 +8,8 @@ import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { Asset, PrimaryFigures } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
-import { checkable } from './HoldingCheck';
-import { useHoldingChecks } from './useHoldingChecks';
+import { checkable, holdingCheck } from './HoldingCheck';
+import { useClaudeCheck } from '@/ui/useClaudeCheck';
 import { findPossibleDuplicates } from './AssetDuplicates';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -58,12 +58,13 @@ export function AssetsContainer() {
   );
 
   const [insights, reloadInsights] = useLoaded(
-    useCallback(() => insightService.getByAsset(), [insightService]),
+    useCallback(() => insightService.getAll('asset'), [insightService]),
     NO_INSIGHTS,
     'insights'
   );
   const { notify } = useNotification();
-  const [checks, { asking }] = useHoldingChecks(
+  const { asking } = useClaudeCheck(
+    holdingCheck,
     useCallback(() => void reloadInsights(), [reloadInsights])
   );
   const toCheck = useMemo(() => {
@@ -71,7 +72,7 @@ export function AssetsContainer() {
     return assets.filter(asset => checkable(asset, now) === 'yes');
   }, [assets]);
   const checkAll = async () => {
-    const results = await Promise.allSettled(toCheck.map(asset => checks.check(asset)));
+    const results = await Promise.allSettled(toCheck.map(asset => holdingCheck.check(asset)));
     const failed = results.filter(result => result.status === 'rejected');
     if (failed.length === 0) notify(`Claude checked ${toCheck.length} holdings`, 'success');
     else {

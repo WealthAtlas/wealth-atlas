@@ -42,10 +42,10 @@ command are only in this browser's `localStorage`, never in a table, a log or th
 the key**, also when the runner is away, and none has run in a page that takes one (`prepareForKey`). Outside the page they run in Node
 inside macOS's sandbox: loosen neither. The app decides what is run; the runner knows nothing of Claude.
 
-**Insights** (`InsightService`; the shape and its rules in `shared/Insight.ts`). What Claude found on an asset or the portfolio: the
-newest per item and topic. They live here because `wealth` and `plan` both show them. Its text comes from outside, so it is rendered as
-plain text and a link only when it is https. Deleting an asset deletes its insights in the same transaction: another device can give the
-id out again. Design and what comes next: `docs/insights.md`.
+**Insights** (`InsightService`; the shape and its rules in `shared/Insight.ts`). What Claude found on an asset, goal, loan or the portfolio: the
+newest per item and topic. They live here because `wealth`, `loan` and `plan` all show them; `ClaudeCheck` is what asks, waits and saves, with one spec per kind. Its text comes from outside, so it is rendered as
+plain text and a link only when it is https. Deleting an asset, goal or loan deletes its insights in the same transaction: another device can give the
+id out again. Design: `docs/insights.md`.
 
 **Tests.** The one exception to "no repository tests": `SyncE2E`, `Deletion`, `ScheduleUpdate`, `BackupService`
 and `CurrencyService` run the real Dexie store through `fake-indexeddb`.

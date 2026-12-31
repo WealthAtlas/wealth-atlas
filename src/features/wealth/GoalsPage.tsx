@@ -5,6 +5,7 @@ import { CardSkeletons } from '@/ui/CardSkeletons';
 import { EmptyState } from '@/ui/EmptyState';
 import { UnratedCurrencyAlert } from '@/ui/UnratedCurrencyAlert';
 import { Currency } from '@/shared/Currency';
+import { IInsight } from '@/shared/Insight';
 import { Goal } from './Goal';
 import { GoalProgress, GoalShare } from './GoalService';
 import { GoalView } from './GoalView';
@@ -23,6 +24,11 @@ export interface GoalsPageProps {
     currency: Currency;
     unratedCurrencies: Currency[];
   };
+  /** By the goal's id. */
+  insights: ReadonlyMap<number, IInsight[]>;
+  asking: ReadonlySet<number>;
+  checkFailures: ReadonlyMap<number, string>;
+  onAskClaude: (goal: Goal) => void;
   onEdit: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
   onAdd: () => void;
@@ -32,6 +38,10 @@ export function GoalsPage({
   isLoading,
   goals,
   goalMetrics,
+  insights,
+  asking,
+  checkFailures,
+  onAskClaude,
   onEdit,
   onDelete,
   onAdd,
@@ -75,6 +85,10 @@ export function GoalsPage({
               goal={goal}
               progress={progress}
               shares={shares}
+              insights={insights.get(goal.id!) ?? []}
+              isAsking={asking.has(goal.id!)}
+              checkFailure={checkFailures.get(goal.id!)}
+              onAskClaude={() => onAskClaude(goal)}
               onEdit={() => onEdit(goal)}
               onDelete={() => onDelete(goal)}
             />

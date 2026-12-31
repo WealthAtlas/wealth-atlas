@@ -1,3 +1,4 @@
+import { InsightRepository } from '@/platform/InsightRepository';
 import { Asset } from './Asset';
 import { withTransaction } from '@/platform/database';
 import { AllocationRepository } from './AllocationRepository';
@@ -301,6 +302,7 @@ export function computeGoalPortfolioTotals(
 }
 
 export class GoalService {
+  private readonly insightRepository = new InsightRepository();
   private readonly goalRepository: GoalRepository;
   private readonly assetGoalAllocationRepository: AllocationRepository;
   private readonly assetService: AssetService;
@@ -378,6 +380,7 @@ export class GoalService {
     await withTransaction(async () => {
       await this.assetGoalAllocationRepository.deleteByGoal(goalId);
       await this.goalRepository.delete(goalId);
+      await this.insightRepository.deleteBySubject('goal', goalId);
     });
   }
 

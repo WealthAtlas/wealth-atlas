@@ -5,6 +5,9 @@ import { useLoaded } from '@/ui/useLoaded';
 import { EMI } from './EMI';
 import { Payment } from './Payment';
 import { LoanService } from './LoanService';
+import { InsightService } from '@/platform/InsightService';
+import { useClaudeCheck } from '@/ui/useClaudeCheck';
+import { checkable, loanCheck } from './LoanCheck';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -34,6 +37,20 @@ export function LoanDetailContainer() {
     'loan'
   );
 
+  const insightService = useMemo(() => new InsightService(), []);
+  const [insights, reloadInsights] = useLoaded(
+    useCallback(
+      () => (Number.isInteger(id) ? insightService.getFor('loan', id) : Promise.resolve([])),
+      [insightService, id]
+    ),
+    [],
+    'insights'
+  );
+  const { asking, failures } = useClaudeCheck(
+    loanCheck,
+    useCallback(() => void reloadInsights(), [reloadInsights])
+  );
+
   const attempt = useCallback(
     async (work: () => Promise<void>, failure: string) => {
       try {
@@ -52,6 +69,14 @@ export function LoanDetailContainer() {
     <>
       <LoanDetailPage
         loan={loan}
+        insights={insights}
+        checkable={loan ? checkable(loan) : 'no'}
+        isAsking={asking.has(id)}
+        checkFailure={failures.get(id)}
+        onAskClaude={() =>
+          loan &&
+          void loanCheck.check(loan).catch(error => notify((error as Error).message, 'error'))
+        }
         isLoading={isLoading}
         tab={tab}
         onTabChange={setTab}
@@ -60,7 +85,7 @@ export function LoanDetailContainer() {
         onDelete={() =>
           confirmDelete(
             `Delete ${loan?.name ?? 'this loan'}?`,
-            'Its payments and EMI schedules are deleted with it. This cannot be undone.',
+            'Its payments, EMI schedules and insights are deleted with it. This cannot be undone.',
             () =>
               void attempt(async () => {
                 await loanService.deleteLoan(id);

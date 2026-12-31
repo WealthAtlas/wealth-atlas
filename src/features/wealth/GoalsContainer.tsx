@@ -10,9 +10,15 @@ import {
   GoalService,
   sharesByAsset,
 } from './GoalService';
+import { InsightService } from '@/platform/InsightService';
+import { IInsight } from '@/shared/Insight';
+import { useClaudeCheck } from '@/ui/useClaudeCheck';
+import { goalCheck } from './GoalCheck';
 import { Logger } from '@/shared/Logger';
 import React, { useCallback, useState } from 'react';
 import { GoalFormContainer } from './GoalFormContainer';
+
+const NO_INSIGHTS = new Map<number, IInsight[]>();
 
 export function GoalsContainer() {
   const { notify } = useNotification();
@@ -25,6 +31,17 @@ export function GoalsContainer() {
     useCallback(() => goalService.getAllGoals(), [goalService]),
     [],
     'goals'
+  );
+
+  const insightService = React.useMemo(() => new InsightService(), []);
+  const [insights, reloadInsights] = useLoaded(
+    useCallback(() => insightService.getAll('goal'), [insightService]),
+    NO_INSIGHTS,
+    'insights'
+  );
+  const { asking, failures } = useClaudeCheck(
+    goalCheck,
+    useCallback(() => void reloadInsights(), [reloadInsights])
   );
 
   const deleteGoal = useCallback(
@@ -64,11 +81,17 @@ export function GoalsContainer() {
         isLoading={isLoading}
         goals={goalsWithProgress}
         goalMetrics={goalMetrics}
+        insights={insights}
+        asking={asking}
+        checkFailures={failures}
+        onAskClaude={goal =>
+          void goalCheck.check(goal).catch(error => notify((error as Error).message, 'error'))
+        }
         onEdit={setGoalToEdit}
         onDelete={goal =>
           confirmDelete(
             `Delete ${goal.name}?`,
-            'Its allocations are removed; the assets themselves are kept. This cannot be undone.',
+            'Its allocations and insights are removed; the assets themselves are kept. This cannot be undone.',
             () => void deleteGoal(goal.id!)
           )
         }

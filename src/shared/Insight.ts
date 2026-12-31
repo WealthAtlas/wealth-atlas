@@ -1,7 +1,7 @@
 import { isUsableDate, ValidationIssue } from './ValidationIssue';
 
 /** What an insight is about. A new one also needs a place that shows it and a delete that takes it along. */
-const SUBJECTS = ['asset', 'portfolio'] as const;
+const SUBJECTS = ['asset', 'goal', 'loan', 'portfolio'] as const;
 const TONES = ['good', 'watch', 'act', 'unknown'] as const;
 export type InsightSubject = (typeof SUBJECTS)[number];
 export type InsightTone = (typeof TONES)[number];
@@ -23,7 +23,7 @@ export interface InsightSource {
 export interface IInsight {
   id?: number;
   subject: InsightSubject;
-  /** The asset's id; 0 for the portfolio, as IndexedDB indexes no undefined. */
+  /** The item's id; 0 for the portfolio, as IndexedDB indexes no undefined. */
   subjectId: number;
   /** What was asked, such as `check` or `review`. */
   topic: string;
@@ -128,7 +128,7 @@ export function validateInsight(insight: IInsight): ValidationIssue[] {
   need(
     subject === 'portfolio' ? subjectId === 0 : Number.isInteger(subjectId) && subjectId > 0,
     'subjectId',
-    'The id of the asset; none for the portfolio'
+    'The id of the asset, goal or loan; none for the portfolio'
   );
   need(
     typeof insight.topic === 'string' && /^[a-z][a-z0-9 -]{0,29}$/.test(insight.topic),

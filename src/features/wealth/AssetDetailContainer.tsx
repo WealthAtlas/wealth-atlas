@@ -7,8 +7,8 @@ import { useCurrency } from '@/ui/CurrencyContext';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { AssetService } from './AssetService';
-import { checkable } from './HoldingCheck';
-import { useHoldingChecks } from './useHoldingChecks';
+import { checkable, holdingCheck } from './HoldingCheck';
+import { useClaudeCheck } from '@/ui/useClaudeCheck';
 import { computeAssetHistory } from './InvestmentTimeline';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
@@ -51,7 +51,8 @@ export function AssetDetailContainer() {
     'insights'
   );
 
-  const [checks, { asking, failures }] = useHoldingChecks(
+  const { asking, failures } = useClaudeCheck(
+    holdingCheck,
     useCallback(() => void reloadInsights(), [reloadInsights])
   );
 
@@ -84,7 +85,7 @@ export function AssetDetailContainer() {
         checkFailure={failures.get(id)}
         onAskClaude={() =>
           asset &&
-          void checks.check(asset).catch(error => notify((error as Error).message, 'error'))
+          void holdingCheck.check(asset).catch(error => notify((error as Error).message, 'error'))
         }
         primaryCurrency={converter.getBaseCurrency()}
         isLoading={isLoading}

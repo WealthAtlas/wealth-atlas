@@ -67,7 +67,7 @@ browser has its access key, else by `new Function` in the page (**not** a securi
 results are cached 5 min. `needsScriptExecution`: market-based, has a script, value missing or a day
 old. `AssetService.updateValue` runs the script outside `withoutScheduling` and only the write inside.
 
-**Ask Claude** (`HoldingCheck.ts`, `HoldingCheckService.ts`): one question on an active, market-priced asset with an ISIN, its answer kept
+**Ask Claude** (`HoldingCheck.ts`): one question on an active, market-priced asset with an ISIN, its answer kept
 as the insight `check`. It sends name, ISIN and class, never amounts. Design: `docs/insights.md`.
 
 ## Goals
@@ -86,6 +86,9 @@ Goals may share an asset past 100% in all (Plan A and Plan B lean on one fund); 
 held to (0, 100]. `sharesByAsset` tells the form and the card which other goals use an asset, and they
 warn above 100%. Each goal still counts its full share; the portfolio "Allocated today" total counts
 each asset once, capped at 100%.
+
+**Ask Claude** (`GoalCheck.ts`): a usual price rise for what the goal pays for, compared by code with `inflationRate`. Never sends amounts
+or that rate.
 
 ## Target allocation
 

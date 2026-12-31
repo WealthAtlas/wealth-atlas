@@ -2,6 +2,7 @@
 // Everything else in this folder is private to it.
 export { LoansContainer } from './LoansContainer';
 export { LoanDetailContainer } from './LoanDetailContainer';
+export { loanCheck } from './LoanCheck';
 export { LoanService } from './LoanService';
 export { Loan, validateLoan } from './Loan';
 export { validateEMI } from './EMI';

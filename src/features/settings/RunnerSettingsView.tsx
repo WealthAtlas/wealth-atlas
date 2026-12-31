@@ -43,8 +43,8 @@ export function RunnerSettingsView(props: RunnerSettingsViewProps) {
         </Stack>
         <Text kind="muted">
           Asks Claude Code on this Mac through the wealth-runner and shows the answer beside the
-          asset. Claude gets the name, ISIN and class of a holding, never amounts. These settings
-          stay in this browser.
+          item. Claude gets what a holding, goal or loan is, never amounts. These settings stay in
+          this browser.
         </Text>
         {mode === 'off' ? (
           <>

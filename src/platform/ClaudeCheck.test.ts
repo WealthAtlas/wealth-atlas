@@ -9,12 +9,14 @@ vi.stubGlobal('localStorage', {
 });
 import { answerTo, ask } from '@/platform/Claude';
 import { ALL_TABLES, db } from '@/platform/database';
-import type { Asset } from './Asset';
-import { HoldingCheckService } from './HoldingCheckService';
+import type { Asset } from '@/features/wealth/Asset';
+import { holdingCheck as service } from '@/features/wealth/HoldingCheck';
+import { Goal } from '@/features/wealth/Goal';
+import { goalCheck } from '@/features/wealth/GoalCheck';
+import { loanCheck } from '@/features/loan/LoanCheck';
 
 vi.mock('@/platform/Claude', () => ({ ask: vi.fn(), answerTo: vi.fn() }));
 
-const service = new HoldingCheckService();
 const asset = { id: 1, name: 'A Fund', isin: 'INF1', assetClass: 'Equity' } as Asset;
 const answer = {
   verdict: 'good',
@@ -35,13 +37,13 @@ it('saves the answer on the asset and forgets the job', async () => {
   expect(await db.insights.toArray()).toMatchObject([
     { subjectId: 1, topic: 'check', tone: 'good' },
   ]);
-  expect(stored.get('holdingChecks.pending')).toBe('{}');
+  expect(stored.get('claudeChecks.asset')).toBe('{}');
   expect(service.getState().asking.size).toBe(0);
 });
 
 it('goes on after a reload with the job that was asked, without asking again', async () => {
   vi.mocked(ask).mockClear();
-  stored.set('holdingChecks.pending', '{"1":{"job":"job-0","isin":"INF1"}}');
+  stored.set('claudeChecks.asset', '{"1":{"job":"job-0","stamp":"INF1"}}');
   await service.resume();
   expect(ask).not.toHaveBeenCalled();
   expect(answerTo).toHaveBeenLastCalledWith('job-0');
@@ -61,12 +63,39 @@ it('saves nothing when another asset is there by then, and keeps the last insigh
 
 it('waits for the job that another tab asked, and leaves a newer one of it alone', async () => {
   vi.mocked(ask).mockClear();
-  stored.set('holdingChecks.pending', '{"1":{"job":"job-0","isin":"INF1"}}');
+  stored.set('claudeChecks.asset', '{"1":{"job":"job-0","stamp":"INF1"}}');
   vi.mocked(answerTo).mockImplementationOnce(async () => {
-    stored.set('holdingChecks.pending', '{"1":{"job":"job-9","isin":"INF1"}}');
+    stored.set('claudeChecks.asset', '{"1":{"job":"job-9","stamp":"INF1"}}');
     return answer;
   });
   await service.check(asset);
   expect(ask).not.toHaveBeenCalled();
-  expect(stored.get('holdingChecks.pending')).toContain('job-9');
+  expect(stored.get('claudeChecks.asset')).toContain('job-9');
+});
+
+it('keeps the checks of two kinds with the same id apart', async () => {
+  const loan = { id: 1, name: 'L', currency: 'INR', principalAmount: 1, startDate: new Date() };
+  await db.loans.add(loan as never);
+  stored.set('claudeChecks.loan', '{"1":{"job":"job-7","stamp":"L|INR"}}');
+  vi.mocked(answerTo).mockResolvedValue({ ...answer, low: 8, high: 9 });
+  await Promise.all([service.resume(), loanCheck.resume()]);
+  expect(answerTo).toHaveBeenLastCalledWith('job-7');
+  expect((await db.insights.toArray()).map(row => [row.subject, row.subjectId])).toEqual([
+    ['loan', 1],
+  ]);
+});
+
+it('saves on a goal whose stored name has spaces around it', async () => {
+  const date = new Date('2035-06-01');
+  const row = {
+    id: 1,
+    name: ' College ',
+    currency: 'INR',
+    maturityDate: date,
+    inflationRate: 0.06,
+  };
+  await db.goals.add(row as never);
+  vi.mocked(answerTo).mockResolvedValue({ ...answer, low: 8, high: 9 });
+  await goalCheck.check(new Goal({ ...row, assetAllocations: [], createdAt: date } as never));
+  expect(await db.insights.toArray()).toMatchObject([{ subject: 'goal', tone: 'watch' }]);
 });

@@ -1,6 +1,6 @@
 # Insights: what Claude found, shown on the item
 
-Design, 2026-12-31. **Steps 1 to 3 are built**, step 4 is not. Claude's answer to a focused question is shown in the app, on the asset it is about, instead
+Design, 2026-12-31. **All four steps are built.** Claude's answer to a focused question is shown in the app, on the item it is about, instead
 of staying in a terminal. The investment review, imports and recording stay in the terminal: they need the user's answers.
 
 ```mermaid
@@ -20,7 +20,7 @@ One new table, `insights`. The newest per item and topic is kept: a new one repl
 
 | Field | |
 |---|---|
-| `subject`, `subjectId` | `asset` with its id, or `portfolio` with 0. `goal` and `loan` come with step 4, which shows them |
+| `subject`, `subjectId` | `asset`, `goal` or `loan` with its id, or `portfolio` with 0 |
 | `topic` | `check` (the button), `review` (the investment review), or another short name that Claude gives |
 | `tone` | `good`, `watch`, `act`, `unknown`: the colour of the chip |
 | `label` | The chip's text, at most 20 characters: "Fine", "Look closer", "KEEP" |
@@ -54,7 +54,7 @@ Charts are left out until an insight needs one: a new block type, no new table.
 
 ## Where the code goes
 
-Core features may not import one another, and both `wealth` and `plan` show insights. So it follows `Settings`: shape in `shared`,
+Core features may not import one another, and `wealth`, `loan` and `plan` all show insights. So it follows `Settings`: shape in `shared`,
 storage in `platform`, look in `ui`.
 
 | File | Does |
@@ -65,11 +65,14 @@ storage in `platform`, look in `ui`.
 | `src/platform/Claude.ts` | The command and arguments for a question, the hourly limit, reading the answer |
 | `src/ui/InsightCard.tsx`, `InsightChip.tsx` | Draw one; they only render props |
 | `src/platform/ScriptExecutor.ts`, `valueScript.mjs` | Value scripts: in the locked Node with a key, else in the page |
-| `src/features/wealth/HoldingCheck.ts`, `HoldingCheckService.ts` | The question and what is made of the answer; asking, waiting, saving |
+| `src/platform/ClaudeCheck.ts` | Asking, waiting (also after a reload) and saving, the same for every check |
+| `src/platform/ClaudeAnswer.ts` | Reading sources and texts; a found range against the user's own rate |
+| `HoldingCheck.ts`, `GoalCheck.ts` in `wealth`, `LoanCheck.ts` in `loan` | The question and what is made of the answer |
+| `src/ui/ClaudeSection.tsx`, `useClaudeCheck.ts` | The button and the cards of one item |
 
 - `tables.ts`: `insights: { schema: '++id, [subject+subjectId]', days: [], instants: ['createdAt'] }`, and the three versions go up
   (`src/platform/CLAUDE.md`). Every device needs the new build before it can sync again.
-- Deleting an asset deletes its insights **in the same transaction**. A leftover could attach to a new item: a device
+- Deleting an asset, goal or loan deletes its insights **in the same transaction**. A leftover could attach to a new item: a device
   that was linked later can give out the same id again.
 - **Bridge:** kind `insight` in `KINDS` and in `mcp/bridge/tools.js`, `create` and `delete` only. It needs a field type for the
   lists, a check that the subject exists, and `createdAt` kept on create.
@@ -89,7 +92,7 @@ returns and rank are never a reason (`investment-review-tests.md`).
 source into `unknown`. "Problem" asks for a look, never a sale.
 
 **Answer:** fixed fields, as in `intraday-trading`: verdict, `summary`, `changes` (at most 4, each with its date), `watch_for` and
-`sources`. `HoldingCheck` turns them into blocks under the same headings every time, so two holdings can be compared at a glance. Only
+`sources`. `toInsight` turns them into blocks under the same headings every time, so two holdings can be compared at a glance. Only
 Claude in a terminal picks its own blocks.
 
 **Running:**
@@ -101,6 +104,25 @@ Claude in a terminal picks its own blocks.
   start. The runner keeps an answer for an hour; after that, or after its restart, press again.
 - Before saving, in the same transaction, the asset must still exist with the same ISIN: a pull may have replaced the database.
 - A failure is a notification, and the card says "The last check failed" with the reason until the next one. The last insight stays.
+
+## The goal and loan checks
+
+Both ask what is usual, and **the app compares, not Claude**: it gives a range with sources, and code sets the verdict and the summary
+line (`rangeInsight`). So the user's own rate is not sent and can't steer the search. No range or no source: "Unknown".
+
+| | Goal | Loan |
+|---|---|---|
+| Which | Not yet due | Something is owed, and its EMIs give a rate |
+| Sent | Name, currency, date | Name, currency, years left |
+| Asked | Yearly price rise of what it pays for | Advertised rate for a loan of this kind today, and what moving one costs |
+| Compared | `inflationRate`, stored as a fraction | `quotedRate`: `getIRR` turned back into the rate that lenders quote. 8.5% quoted is 8.84% by `getIRR` |
+| Below, within, above | Assumes too little, Fits, Assumes a lot | Below market, In line, Above market |
+
+**A loan gets the range but no verdict** when its records don't show today's rate (`currentRate`): after a manual payment, with more than one
+EMI (a reset), or with one that is not monthly. `getIRR` is one rate over the whole schedule, so it would read 5.27% for an 8.5% loan whose
+EMIs a prepayment shortened.
+
+The insight keeps both rates as they were when it was asked. After a change of the goal or the EMIs, ask again.
 
 ## The app and the runner
 
@@ -114,8 +136,7 @@ out. Nothing about Claude, funds or limits is in the runner.
 | Which address, and what the answer means | `/fetch`: calls it, for sites that a browser can't read |
 | The command of "Review with Claude" | `/open`: opens it in a terminal |
 
-- **No new job in the runner.** These are the ones that Stock Baskets uses. The named tasks of `guests.open` go once the build that sends its own
-  command is live: until then the published page still uses one. A guest then keeps only reading a unit price.
+- **No new job in the runner.** These are the ones that Stock Baskets uses. A guest, a page without the key, can only read a unit price.
 - **Settings → Claude** gets the runner's address (`http://127.0.0.1:8771` until changed), its access key, the command
   (`claude-personal --provider anthropic` until changed, or `claude-sahaj`), model and effort. "Test" asks one short question.
 - **The access key** is the password that the runner made at install, not program code. Address and key stay in this browser: never in
@@ -145,8 +166,8 @@ Each is finished and usable by itself.
    Afterwards measure the snapshot against 400 KB.
 2. **The runner's key in the app:** settings, value scripts in the locked Node, and "Review with Claude" with its own command. The scripts
    move in the same change as the key, never after it.
-3. **The button:** `Claude`, `HoldingCheck`, "Ask Claude" and "Check all".
-4. **Goals and loans,** each only when there is a question worth asking: the inflation assumption, the loan's rate against the market.
+3. **The button:** `Claude`, the holding check, "Ask Claude" and "Check all".
+4. **Goals and loans:** the inflation assumption, the loan's rate against the market.
 
 **Tests:** `validateInsight`; replace and delete-with-item on the real Dexie store; an insight through sync and backup; the bridge kind;
 reading Claude's answer (no source, wrong shape); with a key no script runs in the page; address, key

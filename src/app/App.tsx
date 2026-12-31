@@ -2,8 +2,8 @@ import { BridgeConnectionService } from '@/features/bridge';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { reloadWhenPrepared } from '@/platform/Runner';
 import { sync } from '@/platform/sync/client';
-import { AssetService, HoldingCheckService } from '@/features/wealth';
-import { LoanService } from '@/features/loan';
+import { AssetService, goalCheck, holdingCheck } from '@/features/wealth';
+import { loanCheck, LoanService } from '@/features/loan';
 import { Logger } from '@/shared/Logger';
 import { useEffect } from 'react';
 import { CurrencyProvider } from '@/ui/CurrencyProvider';
@@ -42,8 +42,8 @@ export default function App() {
           .updateValues()
           .catch(error => Logger.warn('Could not refresh the value scripts:', error));
 
-        // After the pull: a check that was running at the last reload saves onto the current assets.
-        void new HoldingCheckService().resume();
+        // After the pull: a check that was running at the last reload saves onto the current items.
+        for (const check of [holdingCheck, goalCheck, loanCheck]) void check.resume();
 
         // After the pull and conversions, so Claude never sees a half-started database.
         new BridgeConnectionService().start();

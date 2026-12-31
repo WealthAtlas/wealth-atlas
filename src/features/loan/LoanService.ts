@@ -1,4 +1,5 @@
 import { withTransaction } from '@/platform/database';
+import { InsightRepository } from '@/platform/InsightRepository';
 import { EMIRepository } from './EMIRepository';
 import { LoanRepository } from './LoanRepository';
 import { PaymentRepository } from './PaymentRepository';
@@ -46,6 +47,7 @@ export class LoanService {
   private readonly loanRepository: LoanRepository;
   private readonly emiRepository: EMIRepository;
   private readonly paymentRepository: PaymentRepository;
+  private readonly insightRepository = new InsightRepository();
 
   constructor() {
     this.loanRepository = new LoanRepository();
@@ -88,6 +90,7 @@ export class LoanService {
       await this.loanRepository.delete(id);
       await this.emiRepository.deleteByLoanId(id);
       await this.paymentRepository.deleteByLoanId(id);
+      await this.insightRepository.deleteBySubject('loan', id);
     });
   }
 

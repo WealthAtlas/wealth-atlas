@@ -2,6 +2,8 @@ import { Text } from '@/ui/Text';
 import { RowActions } from '@/ui/RowActions';
 import { formatRate, formatShare, formatYears } from '@/shared/NumberFormat';
 import { UIUtils } from '@/ui/UIUtils';
+import { ClaudeSection } from '@/ui/ClaudeSection';
+import { IInsight } from '@/shared/Insight';
 import { Goal } from './Goal';
 import {
   GoalProgress,
@@ -40,12 +42,17 @@ export interface GoalViewProps {
   progress: GoalProgress;
   /** Its assets' shares in other goals, valued today in this goal's currency. */
   shares: Map<number, GoalShare[]>;
+  insights: IInsight[];
+  isAsking: boolean;
+  checkFailure: string | undefined;
+  onAskClaude: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 /** One goal: where it is projected to land against what it will cost by then. */
-export function GoalView({ goal, progress, shares, onEdit, onDelete }: GoalViewProps) {
+export function GoalView(props: GoalViewProps) {
+  const { goal, progress, shares, onEdit, onDelete } = props;
   const money = (amount: number) => UIUtils.formatValue(amount, progress.currency);
   const status = STATUS[progress.status];
   const years = progress.yearsToMaturity;
@@ -147,6 +154,21 @@ export function GoalView({ goal, progress, shares, onEdit, onDelete }: GoalViewP
             </Text>
           );
         })}
+
+        <ClaudeSection
+          flat
+          insights={props.insights}
+          intro={`Claude can look up whether ${formatRate(goal.inflationRate * 100)} inflation a year fits this goal. It gets the name, currency and date, never amounts.`}
+          ask={
+            years > 0
+              ? {
+                  isAsking: props.isAsking,
+                  failure: props.checkFailure,
+                  onAsk: props.onAskClaude,
+                }
+              : undefined
+          }
+        />
       </CardContent>
     </Card>
   );
