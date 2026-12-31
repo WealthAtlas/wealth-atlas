@@ -68,8 +68,8 @@ export class ClaudeCheck<T extends { id?: number }> {
   public async resume(): Promise<void> {
     await Promise.all(
       Object.entries(this.pending()).map(([id, value]) =>
-        this.track(Number(id), () => this.finish(Number(id), value)).catch(error =>
-          Logger.warn(`A ${this.spec.subject} check was not finished:`, error)
+        this.track(Number(id), () => this.finish(Number(id), value)).catch(
+          () => undefined // logged and shown by `track`
         )
       )
     );
@@ -77,10 +77,14 @@ export class ClaudeCheck<T extends { id?: number }> {
 
   private async track(id: number, work: () => Promise<void>): Promise<void> {
     this.update(id, true);
+    const start = performance.now();
     try {
       await work();
+      const seconds = Math.round((performance.now() - start) / 1000);
+      Logger.info(`Claude checked ${this.spec.subject} ${id} in ${seconds} s`);
       this.update(id, false);
     } catch (error) {
+      Logger.warn(`Claude's check of ${this.spec.subject} ${id} failed:`, error);
       this.update(id, false, error instanceof Error ? error.message : String(error));
       throw error;
     }

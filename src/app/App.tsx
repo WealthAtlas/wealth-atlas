@@ -56,11 +56,19 @@ export default function App() {
       }
     };
 
+    const onError = (event: ErrorEvent) =>
+      Logger.error('Not caught:', event.error ?? event.message);
+    const onRejection = (event: PromiseRejectionEvent) => Logger.error('Not caught:', event.reason);
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+
     const stopListening = reloadWhenPrepared();
     initializeApp();
     sync.startPolling();
 
     return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
       stopListening();
       sync.stopPolling();
     };

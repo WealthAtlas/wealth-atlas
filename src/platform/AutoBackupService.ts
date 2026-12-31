@@ -57,7 +57,9 @@ async function write(): Promise<void> {
     const mark = changeMark();
     const file = await copy();
     if (!file) return;
+    const start = performance.now();
     const { at } = await store(PLACE, file);
+    Logger.info(`Backed up to the Mac in ${Math.round(performance.now() - start)} ms`);
     recordSaved(mark, at);
   } catch (error) {
     recordFailed(error instanceof Error ? error.message : String(error));

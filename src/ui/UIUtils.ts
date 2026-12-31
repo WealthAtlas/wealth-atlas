@@ -36,6 +36,11 @@ export class UIUtils {
     return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   }
 
+  /** The time of a machine instant, to the second, in the device's own zone. */
+  public static formatTime(date: Date): string {
+    return date.toLocaleTimeString(undefined, { timeStyle: 'medium' });
+  }
+
   /**
    * Renders a calendar date. Pinned to UTC, and that is the whole point: the
    * stored value is UTC midnight, so formatting it in the browser's zone shows

@@ -79,7 +79,10 @@ export function SettingsPage(props: SettingsPageProps) {
   };
 
   return (
-    <PageShell title="Settings">
+    <PageShell
+      title="Settings"
+      subtitle={`Version ${UIUtils.formatTimestamp(new Date(__BUILT_AT__))}`}
+    >
       <Box
         sx={{
           display: 'grid',

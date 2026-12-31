@@ -15,6 +15,7 @@ const base = process.env.VITE_BASE_OVERRIDE || derivedBase;
 
 export default defineConfig({
   base,
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({

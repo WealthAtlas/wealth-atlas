@@ -1,5 +1,6 @@
 import {
   AccountBalance,
+  Article,
   CreditCard,
   Dashboard,
   Flag,
@@ -53,6 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Tools',
     primaryOnMobile: false,
   },
+  { path: '/logs', label: 'Logs', icon: Article, group: 'Tools', primaryOnMobile: false },
   {
     path: '/settings',
     label: 'Settings',

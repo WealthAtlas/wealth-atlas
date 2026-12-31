@@ -26,7 +26,7 @@ for tz in UTC America/New_York Europe/London Asia/Kolkata; do TZ=$tz pnpm test:r
 - `src/platform/` — the Dexie store, table registry, sync, backup, currency and settings services.
 - `src/ui/` — shared components, providers and hooks.
 - `src/features/<x>/` — one flat folder per feature, public API in `index.ts`. Core: `expense`,
-  `loan`, `wealth`, `plan`. Aggregators: `dashboard`, `settings`, `bridge`.
+  `loan`, `wealth`, `plan`. Aggregators: `dashboard`, `settings`, `bridge`. `logs` shows what `Logger` keeps.
 - `src/app/` — the shell: `App.tsx`, router, layout.
 - `mcp/` — the tools Claude gets, one folder per subject: `bridge` (the user's data through the open
   app), `funds` (Indian fund NAVs), `market` (costs, valuation and holdings from Yahoo), `review` (the
@@ -41,7 +41,7 @@ flows Container → Service → Repository → entity; never skip a layer.
 
 - One `*Container.tsx` per screen or dialog; `*Page`, `*Dialog` and `*View` only render their props.
 - Every figure is computed on read, never stored. Validation lives beside its entity, never in a
-  dialog. User-visible failures go through `useNotification()`; `Logger` is for diagnostics.
+  dialog. User-visible failures go through `useNotification()`; `Logger` is for diagnostics: the console and the Logs page, in memory only, never keys or whole records.
   MUI components only, no custom CSS.
 - `Currency` is stored as an ISO code (`INR`). `IInvestment.totalAmount` is never negative (0 only on
   a buy that adds units: a split or bonus); the direction is `type`.

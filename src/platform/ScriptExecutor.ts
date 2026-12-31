@@ -133,14 +133,13 @@ async function runLocked(script: string, secrets: Record<string, string>): Promi
 
 const SCRIPTS_PAUSED = 'Value scripts wait until the runner is set up in Settings → Claude.';
 
-/* eslint-disable no-console */
 /** With no key there is nothing to steal but the app's own data. Not a security sandbox. */
 async function runInPage(script: string, secrets: Record<string, string>): Promise<unknown> {
   const sandbox = {
     console: {
-      log: (...args: unknown[]) => console.log('Script log:', ...args),
-      error: (...args: unknown[]) => console.error('Script error:', ...args),
-      warn: (...args: unknown[]) => console.warn('Script warn:', ...args),
+      log: (...args: unknown[]) => Logger.info('Script log:', ...args),
+      error: (...args: unknown[]) => Logger.error('Script error:', ...args),
+      warn: (...args: unknown[]) => Logger.warn('Script warn:', ...args),
     },
     fetch: window.fetch.bind(window),
     setTimeout: window.setTimeout.bind(window),
@@ -154,7 +153,6 @@ async function runInPage(script: string, secrets: Record<string, string>): Promi
   }
   return exports.getValue();
 }
-/* eslint-enable no-console */
 
 /**
  * Runs a value script for its number: through the runner where this browser has its key, else in the page. Never in the page
@@ -170,10 +168,12 @@ export async function executeValueScript(script: string): Promise<number> {
     // Asked again after the wait: the key may have come meanwhile.
     const mode = runnerMode();
     if (mode === 'waiting') throw new RunnerError(SCRIPTS_PAUSED);
+    const start = performance.now();
     const value = await (mode === 'on' ? runLocked : runInPage)(script, secrets);
     if (typeof value !== 'number' || Number.isNaN(value)) {
       throw new Error('getValue function must return a valid number');
     }
+    Logger.info(`A value script answered in ${Math.round(performance.now() - start)} ms`);
     scriptExecutionCache.set(script, { value, timestamp: Date.now() });
     if (recentlyFailed(script)) recordFailure(script, undefined);
     return value;

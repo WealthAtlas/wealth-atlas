@@ -70,8 +70,10 @@ function randomNonce(): string {
 
 async function answer(from: WebSocket, request: { id: number; method: string; params: unknown }) {
   let reply: object;
+  const start = performance.now();
   try {
     reply = { id: request.id, result: await handler!(request.method, request.params) };
+    Logger.info(`Claude used "${request.method}": ${Math.round(performance.now() - start)} ms`);
   } catch (error) {
     Logger.warn(`Bridge request "${request.method}" failed:`, error);
     reply = { id: request.id, error: error instanceof Error ? error.message : String(error) };
