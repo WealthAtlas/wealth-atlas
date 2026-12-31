@@ -37,7 +37,7 @@ Only the sync identity (key id and passphrase, kept by the sync client) is devic
 `useDatabaseVersion` when it reads during render. A loader keyed on `converter` already re-runs,
 because `CurrencyProvider` subscribes. An editable draft adopts the new value only while it is clean.
 
-**The runner** (`Runner.ts`, `Claude.ts`). Whoever has its access key can run anything on the Mac. So the key, its address and Claude's
+**The runner** (`Runner.ts`, `Claude.ts`). Whoever has its access key can run anything on the Mac. So the key and Claude's
 command are only in this browser's `localStorage`, never in a table, a log or the bridge, and **no value script runs in a page that has
 the key**, also when the runner is away, and none has run in a page that takes one (`prepareForKey`). Outside the page they run in Node
 inside macOS's sandbox: loosen neither. The app decides what is run; the runner knows nothing of Claude.
@@ -45,7 +45,7 @@ inside macOS's sandbox: loosen neither. The app decides what is run; the runner 
 **Automatic backup** (`AutoBackupService`, `BackupMarks`). A browser with the runner's key writes a copy to the Mac's disk within a
 minute of a change and once a day, in the format of an exported file but without secrets, so an older copy can be imported by hand. The
 sync hooks and `replaceAllTables` mark a change, so price refreshes alone wait for the daily copy. An empty database is never written, a
-restore first saves what is there (under `replaced`, with its own rotation), and a dev server writes under its own name. No key (a phone): Export Data is the only copy.
+restore first saves what is there (under `replaced`, with its own rotation), and a dev server writes under its own name. No key (a phone): an exported file is the only copy.
 
 **Insights** (`InsightService`; the shape and its rules in `shared/Insight.ts`). What Claude found on an asset, goal, loan or the portfolio: the
 newest per item and topic. They live here because `wealth`, `loan` and `plan` all show them; `ClaudeCheck` is what asks, waits and saves, with one spec per kind. Its text comes from outside, so it is rendered as

@@ -1,121 +1,168 @@
 import type { AutoBackupState } from '@/platform/AutoBackupService';
 import { Text } from '@/ui/Text';
 import { UIUtils } from '@/ui/UIUtils';
+import { UnsavedAlert } from '@/ui/UnsavedAlert';
+import type { Unsaved } from '@/ui/useReplacing';
 import { Download, Upload } from '@mui/icons-material';
-import { Alert, Button, Card, Chip, Stack } from '@mui/material';
+import { Alert, Button, Link, Stack } from '@mui/material';
+import { SettingsCard, SettingsStatus } from './SettingsCard';
 
 export interface BackupSettingsViewProps {
   /** Undefined until the app has started. */
   state: AutoBackupState | undefined;
-  busy: 'saving' | 'restoring' | undefined;
+  isKeyRefused: boolean;
+  busy: 'saving' | 'restoring' | 'importing' | undefined;
+  /** Of the copy that waits for "are you sure". */
+  restoreAt: string | undefined;
+  /** Of the file that waits for "are you sure". */
+  fileName: string | undefined;
+  unsaved: Unsaved | undefined;
   onSave: () => void;
-  onRestore: () => void;
+  onAskRestore: () => void;
+  onRestore: (at: string) => void;
+  onCancelRestore: () => void;
   onExport: () => void;
-  onImport: (file: File) => void;
+  onChoose: (file: File | undefined) => void;
+  onImport: () => void;
+  onSetUpRunner: () => void;
 }
 
-function statusOf(state: AutoBackupState): {
-  label: string;
-  color: 'default' | 'success' | 'error';
-} {
-  if (!state.on) return { label: 'Off', color: 'default' };
-  return state.error ? { label: 'Failed', color: 'error' } : { label: 'On', color: 'success' };
-}
+const moment = (iso: string) => UIUtils.formatTimestamp(new Date(iso));
 
 export function BackupSettingsView(props: BackupSettingsViewProps) {
-  const { state, busy } = props;
   return (
     <>
-      <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-        <Stack spacing={2}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Text kind="title">Automatic backup</Text>
-            {state && <Chip size="small" {...statusOf(state)} />}
+      <Automatic {...props} />
+      <BackupFile {...props} />
+    </>
+  );
+}
+
+function Automatic(props: BackupSettingsViewProps) {
+  const { state, busy, restoreAt } = props;
+  const isOn = Boolean(state?.on) && !props.isKeyRefused;
+  const status: SettingsStatus = !isOn
+    ? { is: 'off', label: 'Off' }
+    : state?.error
+      ? { is: 'stopped', label: 'Failed' }
+      : { is: 'on', label: 'On' };
+  return (
+    <SettingsCard
+      title="Automatic backup"
+      status={state && status}
+      about="While the app is open, a copy is written to this Mac within a minute of each change, and once a day. The last 10 are kept, and the last of each of 30 days. Saved secrets are left out, but not a key typed into a script."
+    >
+      {state && !isOn && (
+        <Text>
+          It needs the wealth-runner:{' '}
+          <Link component="button" onClick={props.onSetUpRunner}>
+            set it up
+          </Link>{' '}
+          first.
+        </Text>
+      )}
+      {state && isOn && (
+        <>
+          {state.error && <Alert severity="error">The last try failed: {state.error}</Alert>}
+          <Text>Last copy: {state.savedAt ? moment(state.savedAt) : 'none'}</Text>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="contained"
+              onClick={props.onSave}
+              loading={busy === 'saving'}
+              disabled={state.empty || busy !== undefined}
+            >
+              Back up now
+            </Button>
+            {!restoreAt && (
+              <Button
+                onClick={props.onAskRestore}
+                loading={busy === 'restoring'}
+                disabled={busy !== undefined}
+              >
+                Restore the last one
+              </Button>
+            )}
           </Stack>
-          <Text kind="muted">
-            While the app is open, a copy is written to this Mac within a minute of each change, and
-            once a day. The last 10 are kept, and the last of each of 30 days. Saved secrets are
-            left out, but not a key typed into a script.
-          </Text>
-          {state && !state.on && (
-            <Text kind="hint">
-              It needs the access key of the wealth-runner: set it up in the Claude section, on the
-              Mac.
-            </Text>
-          )}
-          {state?.on && (
-            <>
-              {state.error && <Alert severity="error">The last try failed: {state.error}</Alert>}
-              <Text>
-                Last copy:{' '}
-                {state.savedAt ? UIUtils.formatTimestamp(new Date(state.savedAt)) : 'none'}
-              </Text>
-              <Stack direction="row" spacing={1}>
+          {restoreAt && (
+            <Alert severity="warning">
+              It takes the place of everything in this browser. What is here now is backed up first.
+              <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                 <Button
-                  variant="contained"
-                  onClick={props.onSave}
-                  loading={busy === 'saving'}
-                  disabled={state.empty || busy !== undefined}
-                >
-                  Back up now
-                </Button>
-                <Button
-                  onClick={props.onRestore}
+                  variant="outlined"
                   loading={busy === 'restoring'}
-                  disabled={busy !== undefined}
+                  onClick={() => props.onRestore(restoreAt)}
                 >
-                  Restore the last one
+                  Restore the one of {moment(restoreAt)}
+                </Button>
+                <Button disabled={busy !== undefined} onClick={props.onCancelRestore}>
+                  Cancel
                 </Button>
               </Stack>
-              <Text kind="hint">
-                For an older one, import its file below, from ~/Library/Application
-                Support/wealth-runner/backups/wealth-atlas (⌘⇧G in the file dialog). What a restore
-                or the cloud replaced is in its folder “replaced”.
-              </Text>
-            </>
+            </Alert>
           )}
-        </Stack>
-      </Card>
-      <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-        <Stack spacing={2}>
-          <Text kind="title">Backup file</Text>
-          <Text kind="muted">
-            Export your data as a JSON file, secrets included, or import it from one.
+          <Text kind="hint">
+            For an older one, import its file below, from ~/Library/Application
+            Support/wealth-runner/backups/wealth-atlas (⌘⇧G in the file dialog). What a restore, a
+            file or the cloud replaced is in its folder “replaced”.
           </Text>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <Button
-              variant="outlined"
-              startIcon={<Download />}
-              onClick={props.onExport}
-              disabled={busy !== undefined}
-            >
-              Export Data
+        </>
+      )}
+    </SettingsCard>
+  );
+}
+
+function BackupFile(props: BackupSettingsViewProps) {
+  const { state, busy, fileName } = props;
+  return (
+    <SettingsCard
+      title="Backup file"
+      about="Export your data as a JSON file, secrets included, or import it from one."
+    >
+      <Stack direction="row" spacing={1}>
+        <Button
+          variant="outlined"
+          startIcon={<Download />}
+          onClick={props.onExport}
+          disabled={busy !== undefined}
+        >
+          Export
+        </Button>
+        <Button
+          variant="outlined"
+          component="label"
+          startIcon={<Upload />}
+          disabled={busy !== undefined}
+        >
+          Import
+          <input
+            type="file"
+            accept=".json"
+            hidden
+            onChange={event => {
+              props.onChoose(event.target.files?.[0]);
+              event.target.value = ''; // so the same file can be chosen again
+            }}
+          />
+        </Button>
+      </Stack>
+      {fileName && (
+        <Alert severity="warning">
+          “{fileName}” takes the place of everything in this browser.{' '}
+          {state?.on
+            ? 'What is here now is backed up first.'
+            : 'Export what is here first if you may want it back.'}
+          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+            <Button variant="outlined" loading={busy === 'importing'} onClick={props.onImport}>
+              Import and replace
             </Button>
-            <Button
-              variant="outlined"
-              color="warning"
-              component="label"
-              startIcon={<Upload />}
-              disabled={busy !== undefined}
-            >
-              Import Data
-              <input
-                type="file"
-                accept=".json"
-                hidden
-                onChange={event => {
-                  const file = event.target.files?.[0];
-                  if (file) props.onImport(file);
-                  event.target.value = ''; // so the same file can be chosen again
-                }}
-              />
+            <Button disabled={busy !== undefined} onClick={() => props.onChoose(undefined)}>
+              Cancel
             </Button>
           </Stack>
-          <Alert severity="warning">
-            Importing replaces all your data. Export what is here first if you may want it back.
-          </Alert>
-        </Stack>
-      </Card>
-    </>
+        </Alert>
+      )}
+      {fileName && <UnsavedAlert unsaved={props.unsaved} busy={busy === 'importing'} />}
+    </SettingsCard>
   );
 }

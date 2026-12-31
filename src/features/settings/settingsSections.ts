@@ -2,10 +2,12 @@
 export const SETTINGS_SECTIONS = [
   { id: 'currency', label: 'Currencies' },
   { id: 'allocation', label: 'Target allocation' },
+  { id: 'secrets', label: 'Secrets' },
+  // The same in Stock Baskets from here on.
+  { id: 'runner', label: 'Runner' },
+  { id: 'claude', label: 'Claude' },
   { id: 'sync', label: 'Sync' },
   { id: 'backup', label: 'Backup' },
-  { id: 'secrets', label: 'Secrets' },
-  { id: 'claude', label: 'Claude' },
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];

@@ -4,7 +4,7 @@ interface CacheEntry {
 }
 
 import { Logger } from '@/shared/Logger';
-import { resultOf, runnerMode, runnerUrl, RunnerError, startProgram } from './Runner';
+import { resultOf, runnerMode, RUNNER_URL, RunnerError, startProgram } from './Runner';
 import { SettingsRepository } from './SettingsRepository';
 import lockedSource from './valueScript.mjs?raw';
 
@@ -105,7 +105,7 @@ const sandboxProfile = (runnerPort: string) => `(version 1)
 
 /** Node with no files, no other programs and no add-ons. The runner's key is a file too. */
 const lockedNode = () => [
-  ...['-p', sandboxProfile(new URL(runnerUrl()).port || '80')],
+  ...['-p', sandboxProfile(new URL(RUNNER_URL).port)],
   ...['node', '--permission', '--allow-net', '--input-type=module', '-e', lockedSource],
 ];
 const TIMEOUT_MS = 60_000;
@@ -131,7 +131,7 @@ async function runLocked(script: string, secrets: Record<string, string>): Promi
   return said.value;
 }
 
-const SCRIPTS_PAUSED = 'Value scripts wait until the runner is set up in Settings → Claude.';
+const SCRIPTS_PAUSED = 'Value scripts wait until the runner is set up in Settings → Runner.';
 
 /** With no key there is nothing to steal but the app's own data. Not a security sandbox. */
 async function runInPage(script: string, secrets: Record<string, string>): Promise<unknown> {

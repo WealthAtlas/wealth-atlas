@@ -13,12 +13,26 @@ vi.stubGlobal('localStorage', {
   removeItem: (key: string) => void stored.delete(key),
 });
 vi.stubGlobal('location', { origin: 'https://app.example' });
-import { hasRunnerKey, Program, RunnerError, resultOf, saveRunner, startProgram } from './Runner';
+import {
+  hasRunnerKey,
+  isKeyRefused,
+  Program,
+  RunnerError,
+  resultOf,
+  runnerMode,
+  saveRunner,
+  startProgram,
+  store,
+} from './Runner';
 import { executeValueScript, forgetScriptRuns, recentlyFailed } from './ScriptExecutor';
 import { SecretService } from './SecretService';
 
+const at = vi.hoisted(() => ({ runner: 'http://127.0.0.1:8771' }));
 vi.mock('./Runner', async original => ({
   ...(await original<object>()),
+  get RUNNER_URL() {
+    return at.runner;
+  },
   startProgram: vi.fn(),
   resultOf: vi.fn(),
 }));
@@ -73,7 +87,7 @@ onMac('calls out under the address of the app, as from the page', async () => {
   );
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  stored.set('runner.url', url); // of this Mac it reaches only the runner
+  at.runner = url; // of this Mac it reaches only the runner
   const script = given(`(await (await fetch('${url}')).json()).ok`);
   await expect(executeValueScript(script)).resolves.toBe(3);
   server.close();
@@ -118,18 +132,24 @@ it('never falls back to the page when the runner is away, nor blames the script'
   expect(recentlyFailed(given('1'))).toBe(false);
 });
 
-it('saves a key only after the runner took it, and only for this Mac', async () => {
+it('saves a key only after the runner took it, and says when it is refused', async () => {
   stored.clear();
-  await expect(saveRunner('', 'k')).rejects.toThrow('Set up');
+  await expect(saveRunner('k')).rejects.toThrow('Set up');
   stored.set('runner.prepared', 'yes');
   const fetching = vi.fn(async () => new Response('{"error":"wrong"}', { status: 401 }));
   vi.stubGlobal('fetch', fetching);
-  await expect(saveRunner('http://127.0.0.1:8771', 'bad')).rejects.toThrow('wrong');
-  await expect(saveRunner('http://evil.example', 'k')).rejects.toThrow('on this Mac');
+  await expect(saveRunner('bad')).rejects.toThrow('wrong');
   expect(fetching).toHaveBeenCalledTimes(1);
   expect(hasRunnerKey()).toBe(false);
   fetching.mockResolvedValue(new Response('{"ok":true}'));
-  await saveRunner('', ' good ');
+  await saveRunner(' good ');
   expect(hasRunnerKey()).toBe(true);
+  // One that is refused later still counts as a key: no script may run in the page.
+  fetching.mockImplementation(async () => new Response('{"error":"wrong"}', { status: 401 }));
+  await expect(store('x', {})).rejects.toThrow('wrong');
+  expect([isKeyRefused(), runnerMode()]).toEqual([true, 'on']);
+  fetching.mockResolvedValue(new Response('{"ok":true}'));
+  await saveRunner('right');
+  expect(isKeyRefused()).toBe(false);
   vi.unstubAllGlobals();
 });

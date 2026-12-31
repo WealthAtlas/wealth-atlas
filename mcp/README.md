@@ -7,7 +7,7 @@ Lets a Claude Code session in this repo read and change the data in the open app
 1. `pnpm install`, then start Claude Code in the repo root and approve the `wealth-atlas` server.
 2. Open the app (`https://wealthatlas.github.io/wealth-atlas/` or `http://localhost:3000`). Each address has its
    own database.
-3. **Settings → Claude**: paste the contents of `mcp/.token`, switch on. On the deployed site Chrome
+3. **Settings → Claude**: paste the contents of `mcp/.token`, turn on. On the deployed site Chrome
    asks once to let it reach this computer; allow it.
 
 The tab must stay open. Only one tab and one Claude session at a time.

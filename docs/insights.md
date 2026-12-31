@@ -138,9 +138,9 @@ out. Nothing about Claude, funds or limits is in the runner.
 | The command of "Review with Claude" | `/open`: opens it in a terminal |
 
 - **No new job in the runner.** These are the ones that Stock Baskets uses. A guest, a page without the key, can only read a unit price.
-- **Settings → Claude** gets the runner's address (`http://127.0.0.1:8771` until changed), its access key, the command
-  (`claude-personal --provider anthropic` until changed, or `claude-sahaj`), model and effort. "Test" asks one short question.
-- **The access key** is the password that the runner made at install, not program code. Address and key stay in this browser: never in
+- **Settings → Runner** gets the runner's access key; its address is always `http://127.0.0.1:8771`. **Settings → Claude** gets the command
+  (`claude-personal --provider anthropic` until changed, or `claude-sahaj`), model and effort. "Save and test" asks one short question.
+- **The access key** is the password that the runner made at install, not program code. It stays in this browser: never in
   sync, a backup, the bridge or a log. The command is device-local too: a synced one would let another device choose what runs here.
 - **The arguments** are those of `argumentsFor` in `stock-baskets/web/src/local/claude.ts`: web search only, no settings, hooks, MCP
   servers or saved session.
@@ -151,7 +151,7 @@ own sandbox (`sandboxProfile`): the web on ports 80 and 443, and of this Mac onl
 unix sockets and local ports, such as a terminal's or a broker's gateway (found in review, 2026-12-31). Secrets go in through stdin.
 
 - **A key is taken only by a page in which no script ran.** "Set up" in Settings stops the scripts, drops what one could have left in
-  `localStorage` (address, command, waiting checks) and loads every tab again; then the key can be pasted.
+  `localStorage` (command, waiting checks) and loads every tab again; then the key can be pasted.
 - When the runner can't be reached, the value stays as it is and is shown as old. It is never run in the page instead.
 - Without a key, as on the phone, scripts run in the page as today.
 - A script's calls carry the app's address as `Origin`, as from the page, so one that reads a basket's unit price works unchanged.
@@ -171,7 +171,7 @@ Each is finished and usable by itself.
 4. **Goals and loans:** the inflation assumption, the loan's rate against the market.
 
 **Tests:** `validateInsight`; replace and delete-with-item on the real Dexie store; an insight through sync and backup; the bridge kind;
-reading Claude's answer (no source, wrong shape); with a key no script runs in the page; address, key
+reading Claude's answer (no source, wrong shape); with a key no script runs in the page; key
 and command are in no snapshot, backup or bridge answer. `invariant-reviewer` on step 1 before it is committed.
 
 **Docs that change with it:** `claude.md` ("Market figures are not stored or shown", "What leaves the computer"), `src/platform/CLAUDE.md`,

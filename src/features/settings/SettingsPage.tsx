@@ -1,83 +1,26 @@
-import { Text } from '@/ui/Text';
+import { PageShell } from '@/ui/PageShell';
 import { UIUtils } from '@/ui/UIUtils';
-import { Cloud, ContentCopy, Key, Link, LinkOff } from '@mui/icons-material';
 import {
-  Alert,
-  Badge,
-  AlertTitle,
   Box,
-  Button,
-  Card,
-  CardContent,
-  IconButton,
   List,
   ListItemButton,
   ListItemText,
-  Stack,
   Tab,
   Tabs,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { TextInput } from '@/ui/TextInput';
-import { ReactNode, useState } from 'react';
-import { PageShell } from '@/ui/PageShell';
+import { ReactNode } from 'react';
 import { SETTINGS_SECTIONS, SettingsSection } from './settingsSections';
-import type { SyncConflict } from 'wealth-sync';
-import { Logger } from '@/shared/Logger';
 
 export interface SettingsPageProps {
-  // Sync status
-  keyId?: string;
-  lastSyncAt?: string;
-  /** A refused sync waiting on the user. The only thing that clears it. */
-  conflict?: SyncConflict;
-  /** Why pushes are being refused for size. */
-  tooLarge?: string;
-  /** Linked with no stored passphrase, so nothing syncs until it is linked again. */
-  needsRelink?: boolean;
-  // Handlers
-  onSetup: (passphrase: string) => void;
-  onLink: (keyId: string, passphrase: string) => void;
-  onUnlink: () => void;
-  onResolveConflict: (resolution: 'keep-local' | 'take-remote') => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
-  /** A section with its own container (currency, allocation, backup, secrets, Claude), rendered as given. */
-  sectionContent?: ReactNode;
+  /** The section's own container. */
+  children: ReactNode;
 }
 
-/**
- * A machine timestamp, shown in local time because for these the time of day is
- * the content — see `UIUtils.formatDate` for why calendar days are the opposite.
- */
-function formatInstant(iso: string | undefined): string | undefined {
-  if (!iso) return undefined;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? undefined : UIUtils.formatTimestamp(date);
-}
-
-export function SettingsPage(props: SettingsPageProps) {
-  const [pass, setPass] = useState('');
-  const [kidInput, setKidInput] = useState('');
-  const [mode, setMode] = useState<'setup' | 'link'>('setup');
-  const [copySuccess, setCopySuccess] = useState(false);
-
-  const isLinked = Boolean(props.keyId);
-
-  const handleCopyKeyId = async () => {
-    if (props.keyId) {
-      try {
-        await navigator.clipboard.writeText(props.keyId);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
-      } catch (err) {
-        // Fallback for browsers that don't support clipboard API
-        Logger.error('Failed to copy: ', err);
-      }
-    }
-  };
-
+export function SettingsPage({ section, onSectionChange, children }: SettingsPageProps) {
   return (
     <PageShell
       title="Settings"
@@ -86,220 +29,13 @@ export function SettingsPage(props: SettingsPageProps) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: '224px minmax(0, 1fr)' },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '224px minmax(0, 1fr)' },
           gap: { xs: 2, md: 4 },
           alignItems: 'start',
         }}
       >
-        <SettingsSectionNav
-          section={props.section}
-          onSectionChange={props.onSectionChange}
-          syncNeedsAttention={Boolean(props.conflict || props.tooLarge)}
-        />
-        <Box sx={{ maxWidth: 760, minWidth: 0 }}>
-          {props.section === 'sync' && (
-            <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-              <Stack spacing={2}>
-                <Text kind="title">
-                  <Cloud sx={{ mr: 1, verticalAlign: 'middle' }} /> Sync
-                </Text>
-
-                {isLinked ? (
-                  <>
-                    {/*
-                  First in the section, because it is the only thing here the
-                  user has to act on: a refused sync stops this device pushing
-                  and pulling until it is answered, and nothing else clears it.
-                */}
-                    {props.conflict && (
-                      <Alert severity="warning">
-                        <AlertTitle>This device and the cloud have both changed</AlertTitle>
-                        <Text sx={{ mb: 2 }}>
-                          Sync is paused. Wealth Atlas does not merge two copies — keep one, and the
-                          other is overwritten. Export a backup first if you are unsure.
-                        </Text>
-                        {/*
-                      When the other copy was saved, not what version it is: the
-                      number never answered the question someone actually has
-                      when choosing which copy to keep.
-                    */}
-                        {formatInstant(props.conflict.remoteUpdatedAt) && (
-                          <Text sx={{ mb: 2 }}>
-                            The cloud copy was last saved{' '}
-                            <strong>{formatInstant(props.conflict.remoteUpdatedAt)}</strong>.
-                          </Text>
-                        )}
-                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                          <Button
-                            variant="contained"
-                            size="small"
-                            color="warning"
-                            onClick={() => props.onResolveConflict('keep-local')}
-                          >
-                            Keep this device
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            color="warning"
-                            onClick={() => props.onResolveConflict('take-remote')}
-                          >
-                            Use the cloud copy
-                          </Button>
-                        </Stack>
-                      </Alert>
-                    )}
-
-                    {props.tooLarge && (
-                      <Alert severity="error">
-                        <AlertTitle>Sync has stopped saving</AlertTitle>
-                        <Text>{props.tooLarge}</Text>
-                      </Alert>
-                    )}
-
-                    {props.needsRelink && (
-                      <Alert severity="error">
-                        <AlertTitle>This device has stopped syncing</AlertTitle>
-                        <Text>
-                          Auto-sync was switched off here, so the passphrase was not kept. Export
-                          Data first if this device has changes the others lack, then Disconnect and
-                          connect to your existing data again.
-                        </Text>
-                      </Alert>
-                    )}
-
-                    <Card variant="outlined" sx={{ bgcolor: 'background.default' }}>
-                      <CardContent>
-                        <Stack spacing={1}>
-                          <Stack direction="row" justifyContent="space-between" alignItems="center">
-                            <Text kind="muted">Key ID:</Text>
-                            <Stack direction="row" alignItems="center" spacing={1}>
-                              <Text fontFamily="monospace">{props.keyId}</Text>
-                              <IconButton
-                                size="small"
-                                onClick={handleCopyKeyId}
-                                aria-label="Copy sync key ID"
-                              >
-                                <ContentCopy fontSize="small" />
-                              </IconButton>
-                            </Stack>
-                          </Stack>
-                          <Stack direction="row" justifyContent="space-between">
-                            <Text kind="muted">Last sync:</Text>
-                            <Text>{formatInstant(props.lastSyncAt) ?? 'Never'}</Text>
-                          </Stack>
-                        </Stack>
-                      </CardContent>
-                    </Card>
-
-                    {copySuccess && (
-                      <Alert severity="success" onClose={() => setCopySuccess(false)}>
-                        Key ID copied to clipboard!
-                      </Alert>
-                    )}
-
-                    <Text kind="hint">
-                      Pulls when the app opens and publishes a few seconds after each edit. If
-                      another device has saved in the meantime, sync stops and asks which copy to
-                      keep rather than replacing either one.
-                    </Text>
-
-                    <Button
-                      color="error"
-                      variant="outlined"
-                      startIcon={<LinkOff />}
-                      onClick={() => props.onUnlink()}
-                      sx={{ alignSelf: 'flex-start' }}
-                    >
-                      Disconnect Sync
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Text kind="muted">
-                      Set up cloud sync to keep your data synchronized across devices. Choose to
-                      create a new sync setup or connect to an existing one.
-                    </Text>
-
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
-                      <Button
-                        variant={mode === 'setup' ? 'contained' : 'outlined'}
-                        onClick={() => setMode('setup')}
-                        fullWidth
-                      >
-                        Create New Setup
-                      </Button>
-                      <Button
-                        variant={mode === 'link' ? 'contained' : 'outlined'}
-                        onClick={() => setMode('link')}
-                        fullWidth
-                      >
-                        Connect to Existing
-                      </Button>
-                    </Stack>
-
-                    {mode === 'setup' && (
-                      <Stack spacing={2}>
-                        <TextInput
-                          fullWidth
-                          label="Passphrase"
-                          type="password"
-                          value={pass}
-                          onChange={e => setPass(e.target.value)}
-                          helperText="Choose a strong passphrase to encrypt your data"
-                        />
-                        <Button
-                          variant="contained"
-                          startIcon={<Key />}
-                          onClick={() => props.onSetup(pass)}
-                          disabled={!pass}
-                          fullWidth
-                        >
-                          Create Sync Setup
-                        </Button>
-                      </Stack>
-                    )}
-
-                    {mode === 'link' && (
-                      <Stack spacing={2}>
-                        <TextInput
-                          fullWidth
-                          label="Key ID"
-                          value={kidInput}
-                          onChange={e => setKidInput(e.target.value)}
-                          helperText="Enter the Key ID from your existing setup"
-                        />
-                        <TextInput
-                          fullWidth
-                          label="Passphrase"
-                          type="password"
-                          value={pass}
-                          onChange={e => setPass(e.target.value)}
-                          helperText="Enter the passphrase for your existing setup"
-                        />
-                        <Alert severity="warning">
-                          Connecting replaces everything on this device with the data from that sync
-                          key. Export a backup below first if this device holds anything you want to
-                          keep.
-                        </Alert>
-                        <Button
-                          variant="contained"
-                          startIcon={<Link />}
-                          onClick={() => props.onLink(kidInput, pass)}
-                          disabled={!kidInput || !pass}
-                          fullWidth
-                        >
-                          Connect to Existing
-                        </Button>
-                      </Stack>
-                    )}
-                  </>
-                )}
-              </Stack>
-            </Card>
-          )}
-          {props.sectionContent}
-        </Box>
+        <SettingsSectionNav section={section} onSectionChange={onSectionChange} />
+        <Box sx={{ maxWidth: 760, minWidth: 0 }}>{children}</Box>
       </Box>
     </PageShell>
   );
@@ -308,16 +44,12 @@ export function SettingsPage(props: SettingsPageProps) {
 function SettingsSectionNav({
   section,
   onSectionChange,
-  syncNeedsAttention,
 }: {
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
-  /** A conflict waits in Sync; flag it so it is not missed from another section. */
-  syncNeedsAttention: boolean;
 }) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
-  const flagged = (id: SettingsSection) => id === 'sync' && syncNeedsAttention;
 
   if (!isDesktop) {
     return (
@@ -330,15 +62,7 @@ function SettingsSectionNav({
         sx={{ borderBottom: 1, borderColor: 'divider' }}
       >
         {SETTINGS_SECTIONS.map(item => (
-          <Tab
-            key={item.id}
-            value={item.id}
-            label={
-              <Badge color="error" variant="dot" invisible={!flagged(item.id)}>
-                {item.label}
-              </Badge>
-            }
-          />
+          <Tab key={item.id} value={item.id} label={item.label} />
         ))}
       </Tabs>
     );
@@ -354,11 +78,7 @@ function SettingsSectionNav({
           onClick={() => onSectionChange(item.id)}
           sx={{ borderRadius: 2, mb: 0.5 }}
         >
-          <ListItemText
-            primary={item.label}
-            secondary={flagged(item.id) ? 'Needs your attention' : undefined}
-            slotProps={{ secondary: { color: 'error' } }}
-          />
+          <ListItemText primary={item.label} />
         </ListItemButton>
       ))}
     </List>

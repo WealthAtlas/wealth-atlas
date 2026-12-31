@@ -25,22 +25,20 @@ pull. `App` suppresses only the SIP/EMI conversions; `AssetService.updateValue` 
 dialog saved without edits fires the `updating` hooks with no change, and since a push publishes the
 whole database, that would make every other device stale and turn its next edit into a conflict.
 
-**A refused sync** is shown as the card at the top of Settings → Sync. That card is the **only** exit: there are no
-Push/Pull buttons, so an unanswered conflict syncs nothing, ever. `SettingsContainer` subscribes to
-`sync.onStatusChanged` because the push that raises one runs in the background, and `SyncE2E`'s "is the only way out"
-test pins the deadlock. The card quotes when the cloud copy was last saved, not its version. Before
-the cloud replaces a device (that card, or Connect to Existing), `SettingsContainer` saves a copy to the Mac (`replaced`) when the browser has the
-runner's key; when that fails it asks. Without the key nothing is filed: Export Data is the only copy that outlives a wipe, and the
-Connect-to-existing form says so.
+**A refused sync** is a notice on every page (`SyncNoticeContainer`). It is the **only** exit: there are no
+Push/Pull buttons, so an unanswered conflict syncs nothing, ever. `useSyncStatus` follows it, because the push that raises one runs
+in the background, and `SyncE2E`'s "is the only way out" test pins the deadlock. The notice quotes when the cloud copy was last saved,
+not its version. Before the cloud or an imported file replaces a device, `useReplacing` saves a copy to the Mac (`replaced`) when the
+browser has the runner's key; when that fails it asks. Without the key nothing is filed: an exported file is the only copy that
+outlives a wipe.
 
 **Deletions** travel because the snapshot no longer contains the row; nothing records them.
 
-**Settings → Sync stays small:** Key ID, last sync, Disconnect, the setup and link forms, and the
-conflict card. There is no auto-sync switch: setup and link store the passphrase, opening the app
+**Settings → Sync stays small:** Key ID, last sync, unsent changes, Disconnect, and the setup and link forms. There is no auto-sync switch: setup and link store the passphrase, opening the app
 pulls and every edit on a linked device is marked and published. An off switch left edits unmarked,
 so the next pull erased them; a manual button would only be another way to replace a whole database.
-A device that had the switch off holds a key id but no passphrase: `needsRelink` tells Settings to
-ask the user to disconnect and connect again.
+A device that had the switch off holds a key id but no passphrase: `needsRelink` makes the
+notice ask the user to disconnect and connect again.
 
 **Testing.** `SyncE2E.test.ts` drives the real Dexie store (`fake-indexeddb`) and the real client against a fake
 backend; it simulates two devices by swapping the store and the local sync state. The client has its own tests, but the

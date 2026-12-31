@@ -1,126 +1,63 @@
-import { SelectField } from '@/ui/SelectField';
 import { Text } from '@/ui/Text';
-import { TextInput } from '@/ui/TextInput';
-import { Button, Card, Chip, Stack } from '@mui/material';
-
-export interface RunnerDraft {
-  url: string;
-  key: string;
-  command: string;
-  model: string;
-  effort: string;
-}
+import { Alert, Button } from '@mui/material';
+import { PastedSecret } from './PastedSecret';
+import { SettingsCard, SettingsStatus } from './SettingsCard';
 
 export interface RunnerSettingsViewProps {
-  draft: RunnerDraft;
   /** `waiting`: ready for a key, with no value script in the page. */
   mode: 'off' | 'waiting' | 'on';
-  models: string[];
-  efforts: string[];
-  busy: 'saving' | 'testing' | undefined;
-  onChange: (change: Partial<RunnerDraft>) => void;
-  onSave: () => void;
+  /** The key that is here is not the right one. */
+  refused: boolean;
+  busy: boolean;
   onPrepare: () => void;
-  onRemoveKey: () => void;
-  onTest: () => void;
+  onSave: (key: string) => void;
+  onRemove: () => void;
 }
 
-const options = (values: string[]) => values.map(value => ({ value, label: value }));
+const STATUS: Record<RunnerSettingsViewProps['mode'], SettingsStatus> = {
+  off: { is: 'off', label: 'Off' },
+  waiting: { is: 'off', label: 'Waiting for the key' },
+  on: { is: 'on', label: 'On' },
+};
 
 export function RunnerSettingsView(props: RunnerSettingsViewProps) {
-  const { draft, mode, busy, onChange } = props;
-  const hasKey = mode === 'on';
+  const { mode, refused, busy } = props;
+  const works = mode === 'on' && !refused;
   return (
-    <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-      <Stack spacing={2}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Text kind="title">Ask Claude in the app</Text>
-          <Chip
-            size="small"
-            label={{ off: 'Off', waiting: 'Waiting for the key', on: 'Access key saved' }[mode]}
-            color={hasKey ? 'success' : 'default'}
-          />
-        </Stack>
-        <Text kind="muted">
-          Asks Claude Code on this Mac through the wealth-runner and shows the answer beside the
-          item. Claude gets what a holding, goal or loan is, never amounts. These settings stay in
-          this browser.
-        </Text>
-        {mode === 'off' ? (
-          <>
-            <Text kind="hint">
-              It needs the access key of the runner, and whoever has that can run anything on this
-              Mac. So value scripts then run outside this page. Setting up loads the app again in
-              every tab, so that no script is left in it.
-            </Text>
-            <Button variant="contained" onClick={props.onPrepare} sx={{ alignSelf: 'flex-start' }}>
-              Set up
-            </Button>
-          </>
-        ) : (
-          <>
-            <TextInput
-              label="Runner address"
-              value={draft.url}
-              onChange={event => onChange({ url: event.target.value })}
-              fullWidth
-            />
-            <TextInput
-              type="password"
-              label="Access key"
-              value={draft.key}
-              onChange={event => onChange({ key: event.target.value })}
-              placeholder={hasKey ? 'Saved. Paste another to replace it' : undefined}
-              helperText="In a terminal: pbcopy < ~/Library/Application\ Support/wealth-runner/code."
-              autoComplete="off"
-              fullWidth
-            />
-            <TextInput
-              label="Claude command"
-              value={draft.command}
-              onChange={event => onChange({ command: event.target.value })}
-              helperText="Such as claude-personal --provider anthropic, or claude-sahaj"
-              fullWidth
-            />
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <SelectField
-                label="Model"
-                value={draft.model}
-                options={options(props.models)}
-                onValueChange={model => onChange({ model })}
-                fullWidth
-              />
-              <SelectField
-                label="Effort"
-                value={draft.effort}
-                options={options(props.efforts)}
-                onValueChange={effort => onChange({ effort })}
-                fullWidth
-              />
-            </Stack>
-            <Stack direction="row" spacing={1}>
-              <Button
-                variant="contained"
-                onClick={props.onSave}
-                loading={busy === 'saving'}
-                disabled={busy !== undefined}
-              >
-                Save
-              </Button>
-              <Button
-                onClick={props.onTest}
-                loading={busy === 'testing'}
-                disabled={!hasKey || busy !== undefined}
-              >
-                Test
-              </Button>
-              <Button color="error" onClick={props.onRemoveKey} disabled={busy !== undefined}>
-                {hasKey ? 'Remove key' : 'Cancel'}
-              </Button>
-            </Stack>
-          </>
-        )}
-      </Stack>
-    </Card>
+    <SettingsCard
+      title="Wealth runner"
+      status={refused ? { is: 'stopped', label: 'Refused' } : STATUS[mode]}
+      about="The wealth-runner on this Mac runs Claude and the value scripts, and writes the backups for this page. Whoever has its access key can run anything on this Mac, so the key stays in this browser."
+    >
+      {refused && <Alert severity="error">The access key is not the right one.</Alert>}
+      {mode === 'off' && (
+        <>
+          <Text>
+            With a key, value scripts run outside this page, where they can’t read it. Setting up
+            loads the app again in every tab, so that no script is left in it.
+          </Text>
+          <Button variant="contained" onClick={props.onPrepare} sx={{ alignSelf: 'flex-start' }}>
+            Set up
+          </Button>
+        </>
+      )}
+      {mode !== 'off' && !works && (
+        <PastedSecret
+          label="Access key"
+          file="~/Library/Application\ Support/wealth-runner/code"
+          busy={busy}
+          onSave={props.onSave}
+        >
+          <Button onClick={props.onRemove} disabled={busy}>
+            {refused ? 'Turn off' : 'Cancel'}
+          </Button>
+        </PastedSecret>
+      )}
+      {works && (
+        <Button onClick={props.onRemove} loading={busy} sx={{ alignSelf: 'flex-start' }}>
+          Turn off
+        </Button>
+      )}
+    </SettingsCard>
   );
 }

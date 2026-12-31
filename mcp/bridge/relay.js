@@ -103,7 +103,7 @@ export async function createRelay({ port, token, origins }) {
       if (!socket) {
         return Promise.reject(
           new Error(
-            'Wealth Atlas is not connected. Open the app and switch on Settings → Claude with the pairing code.'
+            'Wealth Atlas is not connected. Open the app and turn on Claude Code in Settings → Claude with the pairing code.'
           )
         );
       }

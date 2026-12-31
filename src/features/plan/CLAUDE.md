@@ -12,7 +12,7 @@ what the plan said then. A save whose text matches the current plan (ends trimme
 or store diffs (the `shortcut:` in `PlanService`).
 
 **Review with Claude.** `openClaude` (`src/platform/Claude.ts`) has the `wealth-runner` open Claude Code on `/wealth-review`, with the
-command and access key of Settings → Claude. Hidden without a mouse.
+command of Settings → Claude and the key of Settings → Runner. Hidden without a mouse.
 
 **Module.** One flat folder: entity + `validatePlanVersion` (`PlanVersion.ts`), repository,
 service, container, page. `index.ts` is the public API (router, bridge, `database.ts` types). It

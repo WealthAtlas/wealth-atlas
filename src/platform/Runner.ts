@@ -5,16 +5,16 @@
  * Its key lets whoever has it run anything as the user. It stays in this browser: never in sync, a backup, the bridge or a log,
  * and no value script runs in a page that has it (`ScriptExecutor`).
  */
-const URL_KEY = 'runner.url';
 const KEY_KEY = 'runner.key';
 const PREPARED = 'runner.prepared';
+const REFUSED = 'runner.refused';
 /** What a script that ran in the page could have left there, to be run once a key is here. */
 const LEFT_BEHIND = [
-  URL_KEY,
   'claude.settings',
   ...['asset', 'goal', 'loan'].map(subject => `claudeChecks.${subject}`),
 ];
-export const USUAL_URL = 'http://127.0.0.1:8771';
+/** Always this Mac: whoever answers there gets the key. */
+export const RUNNER_URL = 'http://127.0.0.1:8771';
 
 /** The runner said no or can't be reached: not the fault of what it was asked to run. The text is for the user. */
 export class RunnerError extends Error {
@@ -48,8 +48,10 @@ export interface Ended {
 type JobState =
   { state: 'running' } | { state: 'failed'; error: string } | ({ state: 'done' } & Ended);
 
-export const runnerUrl = (): string => localStorage.getItem(URL_KEY) || USUAL_URL;
 export const hasRunnerKey = (): boolean => Boolean(localStorage.getItem(KEY_KEY));
+
+/** The key that is here is not the right one. It still counts as a key: no script may run in the page. */
+export const isKeyRefused = (): boolean => Boolean(localStorage.getItem(REFUSED));
 
 /** `waiting`: made ready for a key, so no value script runs in a page any more. */
 export function runnerMode(): 'off' | 'waiting' | 'on' {
@@ -80,12 +82,13 @@ export function reloadWhenPrepared(): () => void {
 export function forgetRunner(): void {
   localStorage.removeItem(KEY_KEY);
   localStorage.removeItem(PREPARED);
+  localStorage.removeItem(REFUSED);
 }
 
-async function send<T>(url: string, key: string, path: string, body?: object): Promise<T> {
+async function send<T>(key: string, path: string, body?: object): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url + path, {
+    response = await fetch(RUNNER_URL + path, {
       method: body ? 'POST' : 'GET',
       headers: {
         Authorization: `Bearer ${key}`,
@@ -108,34 +111,30 @@ async function send<T>(url: string, key: string, path: string, body?: object): P
   return answer;
 }
 
-function call<T>(path: string, body?: object): Promise<T> {
+async function call<T>(path: string, body?: object): Promise<T> {
   const key = localStorage.getItem(KEY_KEY);
   if (!key) {
-    return Promise.reject(
-      new RunnerError('Add the access key of the runner in Settings → Claude first.', 401)
-    );
+    throw new RunnerError('Add the access key of the runner in Settings → Runner first.', 401);
   }
-  return send(runnerUrl(), key, path, body);
+  try {
+    return await send<T>(key, path, body);
+  } catch (error) {
+    // A late answer to an earlier key says nothing about the one that is here now.
+    const isCurrent = localStorage.getItem(KEY_KEY) === key;
+    if (isCurrent && error instanceof RunnerError && error.status === 401)
+      localStorage.setItem(REFUSED, 'yes');
+    throw error;
+  }
 }
 
 /** Tried before it is saved. */
-export async function saveRunner(typedUrl: string, typedKey: string): Promise<void> {
+export async function saveRunner(typed: string): Promise<void> {
   if (runnerMode() === 'off') throw new Error('Set up the runner first');
-  const key = typedKey.trim();
-  if (!key || /[^\x21-\x7e]/.test(key)) throw new Error('That is not an access key');
-  let url: URL;
-  try {
-    url = new URL(typedUrl.trim() || USUAL_URL);
-  } catch {
-    throw new Error(`The address must look like ${USUAL_URL}`);
-  }
-  // The key goes to this address, so a mistyped one must not take it off this Mac.
-  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
-    throw new Error('The runner has to be on this Mac: 127.0.0.1 or localhost');
-  }
-  await send(url.origin, key, '/check');
-  localStorage.setItem(URL_KEY, url.origin);
+  const key = typed.trim();
+  if (!key || /[^\x21-\x7e]/.test(key)) throw new Error('That is not the access key');
+  await send(key, '/check');
   localStorage.setItem(KEY_KEY, key);
+  localStorage.removeItem(REFUSED);
 }
 
 /** Opens a command in a terminal, in a folder beside the runner's own. */
