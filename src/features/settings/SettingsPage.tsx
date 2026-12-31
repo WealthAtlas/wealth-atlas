@@ -1,15 +1,6 @@
 import { Text } from '@/ui/Text';
 import { UIUtils } from '@/ui/UIUtils';
-import {
-  Cloud,
-  ContentCopy,
-  Download,
-  Key,
-  Link,
-  LinkOff,
-  Storage,
-  Upload,
-} from '@mui/icons-material';
+import { Cloud, ContentCopy, Key, Link, LinkOff } from '@mui/icons-material';
 import {
   Alert,
   Badge,
@@ -50,11 +41,9 @@ export interface SettingsPageProps {
   onLink: (keyId: string, passphrase: string) => void;
   onUnlink: () => void;
   onResolveConflict: (resolution: 'keep-local' | 'take-remote') => void;
-  onExportData: () => void;
-  onImportData: (file: File) => void;
   section: SettingsSection;
   onSectionChange: (section: SettingsSection) => void;
-  /** A section with its own container (currency, allocation, Claude), rendered as given. */
+  /** A section with its own container (currency, allocation, backup, secrets, Claude), rendered as given. */
   sectionContent?: ReactNode;
 }
 
@@ -86,15 +75,6 @@ export function SettingsPage(props: SettingsPageProps) {
         // Fallback for browsers that don't support clipboard API
         Logger.error('Failed to copy: ', err);
       }
-    }
-  };
-
-  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      props.onImportData(file);
-      // Reset the input value to allow selecting the same file again
-      event.target.value = '';
     }
   };
 
@@ -316,57 +296,6 @@ export function SettingsPage(props: SettingsPageProps) {
             </Card>
           )}
           {props.sectionContent}
-          {props.section === 'backup' && (
-            <Card sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-              <Stack spacing={2}>
-                <Text kind="title">
-                  <Storage sx={{ mr: 1, verticalAlign: 'middle' }} /> Local Backup
-                </Text>
-
-                <Text kind="muted">
-                  Export your data as a JSON file for local backup, or import data from a backup
-                  file.
-                </Text>
-
-                <Stack spacing={1}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<Download />}
-                    onClick={props.onExportData}
-                    fullWidth
-                  >
-                    Export Data
-                  </Button>
-
-                  <Box>
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={handleFileImport}
-                      style={{ display: 'none' }}
-                      id="import-file-input"
-                    />
-                    <label htmlFor="import-file-input">
-                      <Button
-                        variant="outlined"
-                        startIcon={<Upload />}
-                        component="span"
-                        fullWidth
-                        color="warning"
-                      >
-                        Import Data
-                      </Button>
-                    </label>
-                  </Box>
-
-                  <Alert severity="warning" sx={{ mt: 1 }}>
-                    <strong>Warning:</strong> Importing data will completely replace your existing
-                    data. Make sure to export your current data first as a backup.
-                  </Alert>
-                </Stack>
-              </Stack>
-            </Card>
-          )}
         </Box>
       </Box>
     </PageShell>

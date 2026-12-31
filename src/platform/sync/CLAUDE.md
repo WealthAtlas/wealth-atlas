@@ -28,8 +28,10 @@ whole database, that would make every other device stale and turn its next edit 
 **A refused sync** is shown as the card at the top of Settings → Sync. That card is the **only** exit: there are no
 Push/Pull buttons, so an unanswered conflict syncs nothing, ever. `SettingsContainer` subscribes to
 `sync.onStatusChanged` because the push that raises one runs in the background, and `SyncE2E`'s "is the only way out"
-test pins the deadlock. The card quotes when the cloud copy was last saved, not its version. No recovery copy is filed
-before a wipe: Export Data in Settings is the only copy that outlives one, and the Connect-to-existing form says so.
+test pins the deadlock. The card quotes when the cloud copy was last saved, not its version. Before
+the cloud replaces a device (that card, or Connect to Existing), `SettingsContainer` saves a copy to the Mac (`replaced`) when the browser has the
+runner's key; when that fails it asks. Without the key nothing is filed: Export Data is the only copy that outlives a wipe, and the
+Connect-to-existing form says so.
 
 **Deletions** travel because the snapshot no longer contains the row; nothing records them.
 

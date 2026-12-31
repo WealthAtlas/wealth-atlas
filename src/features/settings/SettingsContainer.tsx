@@ -2,16 +2,33 @@ import { SettingsPage } from './SettingsPage';
 import { useNotification } from '@/ui/NotificationContext';
 import { sync } from '@/platform/sync/client';
 import { useDatabaseReplaced } from '@/ui/useDatabaseReplaced';
-import { BackupService } from '@/platform/BackupService';
-import { Logger } from '@/shared/Logger';
+import { AutoBackupService } from '@/platform/AutoBackupService';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { settingsSectionFor } from './settingsSections';
+import { BackupSettingsContainer } from './BackupSettingsContainer';
 import { ClaudeSettingsContainer } from './ClaudeSettingsContainer';
 import { RunnerSettingsContainer } from './RunnerSettingsContainer';
 import { CurrencySettingsContainer } from './CurrencySettingsContainer';
 import { TargetAllocationSettingsContainer } from './TargetAllocationSettingsContainer';
 import { SecretSettingsContainer } from './SecretSettingsContainer';
+
+/**
+ * A copy on the Mac before the cloud replaces what is here. When that fails the user may still go on: a conflict has no
+ * other exit, and a runner that is away must not keep it shut.
+ */
+async function savedOrAccepted(): Promise<boolean> {
+  try {
+    await AutoBackupService.saveBeforeReplacing();
+    return true;
+  } catch (error) {
+    // eslint-disable-next-line no-alert -- it deletes what is only here
+    return confirm(
+      `This device could not be backed up first: ${error instanceof Error ? error.message : String(error)}\n\n` +
+        'Replace everything on it with the cloud copy anyway?'
+    );
+  }
+}
 
 export function SettingsContainer() {
   const navigate = useNavigate();
@@ -40,54 +57,21 @@ export function SettingsContainer() {
 
   const onSetup = useCallback((pass: string) => wrap(() => sync.setup(pass)), [wrap]);
   const onLink = useCallback(
-    (keyId: string, pass: string) => wrap(() => sync.link(keyId, pass)),
+    (keyId: string, pass: string) =>
+      wrap(async () => {
+        if (await savedOrAccepted()) await sync.link(keyId, pass);
+      }),
     [wrap]
   );
   const onUnlink = useCallback(() => wrap(() => sync.unlink()), [wrap]);
 
   const onResolveConflict = useCallback(
-    (resolution: 'keep-local' | 'take-remote') => wrap(() => sync.resolve(resolution)),
+    (resolution: 'keep-local' | 'take-remote') =>
+      wrap(async () => {
+        if (resolution === 'keep-local' || (await savedOrAccepted()))
+          await sync.resolve(resolution);
+      }),
     [wrap]
-  );
-
-  const onExportData = useCallback(async () => {
-    try {
-      await BackupService.downloadBackup();
-      Logger.info('Data exported successfully');
-      notify('Backup downloaded', 'success');
-    } catch (error) {
-      Logger.error('Export failed:', error);
-      notify(`Export failed: ${error instanceof Error ? error.message : String(error)}`, 'error');
-    }
-  }, [notify]);
-
-  const onImportData = useCallback(
-    async (file: File) => {
-      try {
-        // Restoring a backup wipes the database, so this one keeps a blocking
-        // confirm rather than a toast.
-        // eslint-disable-next-line no-alert -- see above
-        const confirmed = confirm(
-          'This will replace all your existing data with the data from the backup file. ' +
-            'Are you sure you want to continue? This action cannot be undone.'
-        );
-
-        if (!confirmed) {
-          return;
-        }
-
-        await BackupService.uploadAndImport(file);
-        Logger.info('Data imported successfully');
-        notify('Data restored. Reloading…', 'success');
-
-        // Refresh the page to reload all data
-        window.location.reload();
-      } catch (error) {
-        Logger.error('Import failed:', error);
-        notify(`Import failed: ${error instanceof Error ? error.message : String(error)}`, 'error');
-      }
-    },
-    [notify]
   );
 
   return (
@@ -97,6 +81,8 @@ export function SettingsContainer() {
           <CurrencySettingsContainer />
         ) : section === 'allocation' ? (
           <TargetAllocationSettingsContainer />
+        ) : section === 'backup' ? (
+          <BackupSettingsContainer />
         ) : section === 'secrets' ? (
           <SecretSettingsContainer />
         ) : section === 'claude' ? (
@@ -115,8 +101,6 @@ export function SettingsContainer() {
       onLink={onLink}
       onUnlink={onUnlink}
       onResolveConflict={onResolveConflict}
-      onExportData={onExportData}
-      onImportData={onImportData}
       section={section}
       onSectionChange={id => navigate(`/settings/${id}`)}
     />

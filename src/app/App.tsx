@@ -1,4 +1,5 @@
 import { BridgeConnectionService } from '@/features/bridge';
+import { AutoBackupService } from '@/platform/AutoBackupService';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
 import { reloadWhenPrepared } from '@/platform/Runner';
 import { sync } from '@/platform/sync/client';
@@ -49,6 +50,9 @@ export default function App() {
         new BridgeConnectionService().start();
       } catch (error) {
         Logger.error('Failed to initialize app:', error);
+      } finally {
+        // After the pull, and also when something above failed: then a copy matters most.
+        AutoBackupService.start();
       }
     };
 

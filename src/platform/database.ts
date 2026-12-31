@@ -8,6 +8,7 @@ import { IInsight } from '@/shared/Insight';
 import { ISettings } from '@/shared/Settings';
 import { calendarDateModifications, normaliseCalendarDates } from './CalendarDateFields';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
+import { markBackupDue } from './BackupMarks';
 import { RETIRED_TABLES, SCHEMA_VERSION, TABLE_NAMES, TABLES } from './tables';
 
 export class WealthAtlasDB extends Dexie {
@@ -101,6 +102,7 @@ export async function replaceAllTables(
   data: Record<string, unknown[] | undefined>,
   write: 'add' | 'put'
 ): Promise<void> {
+  markBackupDue(); // these writes are suppressed, so the hooks don't
   await Promise.all(ALL_TABLES.map(table => table.clear()));
   // Rows arrive untyped from JSON; each table's own type is not checkable here.
   for (const table of ALL_TABLES as Table<unknown>[]) {

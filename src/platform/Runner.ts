@@ -1,5 +1,5 @@
 /**
- * What the page can't do itself, done by the `wealth-runner` on this Mac: run a program, open a terminal. The runner does as it
+ * What the page can't do itself, done by the `wealth-runner` on this Mac: run a program, open a terminal, save to the disk. The runner does as it
  * is told, so what to run and what the answer means is decided here in the app.
  *
  * Its key lets whoever has it run anything as the user. It stays in this browser: never in sync, a backup, the bridge or a log,
@@ -147,6 +147,22 @@ export async function openTerminal(title: string, folder: string, command: strin
 export async function startProgram(program: Program): Promise<string> {
   const { timeoutMs, ...rest } = program;
   return (await call<{ job: string }>('/run', { ...rest, timeout: timeoutMs })).job;
+}
+
+/** Keeps `value` on the Mac's disk under `name`, as a new file beside the earlier ones. */
+export const store = (name: string, value: object): Promise<{ at: string }> =>
+  call(`/store/${name}`, value);
+
+/** The newest that was kept under `name`; undefined when there is none. */
+export async function lastStored(
+  name: string
+): Promise<{ at: string; value: unknown } | undefined> {
+  try {
+    return await call(`/store/${name}`);
+  } catch (error) {
+    if (error instanceof RunnerError && error.status === 404) return undefined;
+    throw error;
+  }
 }
 
 /** Looks in a row at which the runner may be away: it is being started again, or the Mac just woke up. */

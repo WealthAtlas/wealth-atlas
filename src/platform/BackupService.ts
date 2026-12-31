@@ -1,6 +1,6 @@
 import { SettingsRepository } from './SettingsRepository';
 import { defaultSettings, ISettings } from '@/shared/Settings';
-import { readAllTables, replaceAllTables, withTransaction } from './database';
+import { ALL_TABLES, db, readAllTables, replaceAllTables, withTransaction } from './database';
 import { rehydrateSnapshotDates } from './rehydrateDates';
 import { emitDatabaseReplaced } from './databaseEvents';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
@@ -35,7 +35,8 @@ export class BackupService {
     try {
       Logger.info('Starting data export...');
 
-      const data = (await readAllTables()) as BackupData['data'];
+      // One transaction: a file must not hold half of a change.
+      const data = (await db.transaction('r', ALL_TABLES, readAllTables)) as BackupData['data'];
       if (withoutSecrets) {
         data.settings = (data.settings as ISettings[]).map(row => ({ ...row, secrets: undefined }));
       }
@@ -51,9 +52,10 @@ export class BackupService {
   }
 
   /**
-   * Import data from a JSON string, clearing existing data first
+   * Import data from a JSON string, clearing existing data first. `check` runs once the
+   * transaction holds its lock; when it throws, nothing is replaced.
    */
-  static async importData(jsonString: string): Promise<void> {
+  static async importData(jsonString: string, check?: () => void): Promise<void> {
     try {
       Logger.info('Starting data import...');
 
@@ -75,6 +77,7 @@ export class BackupService {
           Logger.info('Replacing every table with the backup...');
           // A file with no secrets (Claude's backup, or an older one) keeps this device's.
           const { secrets } = await new SettingsRepository().get();
+          check?.();
           const rows = backupData.data.settings as ISettings[] | undefined;
           const restored = rows?.length || !secrets ? rows : [defaultSettings()];
           backupData.data.settings = restored?.map(row => ({

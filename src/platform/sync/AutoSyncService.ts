@@ -1,5 +1,6 @@
 import Dexie from 'dexie';
 import { ALL_TABLES } from '@/platform/database';
+import { markBackupDue } from '@/platform/BackupMarks';
 import { sync } from './client';
 import { isNoOpUpdate, type StoredRow } from './RowChanges';
 
@@ -74,6 +75,7 @@ export class AutoSyncService {
     if (AutoSyncService.suppressionDepth > 0) return;
     // The mark comes before the debounce: it is what stops a later pull erasing the edit.
     sync.markChanged();
+    markBackupDue();
     sync.schedulePush();
   }
 }
