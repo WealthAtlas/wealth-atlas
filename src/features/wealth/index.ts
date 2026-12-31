@@ -23,6 +23,7 @@ export {
 } from './InvestmentTimeline';
 export type { MonthlyInvestmentData, TimelineData } from './InvestmentTimeline';
 export { InvestedValueChart, MonthlyInvestmentChart } from './InvestmentCharts';
+export { HoldingCheckService } from './HoldingCheckService';
 export { onAssetValuesRefreshed } from './assetValueEvents';
 export {
   validateAsset,

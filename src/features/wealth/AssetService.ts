@@ -21,6 +21,7 @@ import { Logger } from '@/shared/Logger';
 import { processSchedules } from '@/platform/ScheduleProcessor';
 import { planScheduleEdit } from '@/shared/AbstractSchedule';
 import { executeValueScript, recentlyFailed } from '@/platform/ScriptExecutor';
+import { RunnerError } from '@/platform/Runner';
 import { validateAsset } from './EntityValidators';
 import { issueFor } from '@/shared/ValidationIssue';
 
@@ -77,6 +78,8 @@ export function computeAssetPortfolioTotals(
  * "everything is quietly broken".
  */
 interface AssetValueOutcome {
+  /** The runner was away, so nothing is known of the script. */
+  runnerProblem?: string;
   updated?: boolean;
   failure?: AssetValueFailure;
 }
@@ -278,8 +281,9 @@ export class AssetService {
 
   /** Toasts a failed run from a save: the user is looking at the script they just wrote. */
   private announceFailure(outcome: AssetValueOutcome): void {
-    if (!outcome.failure) return;
-    emitAssetValuesRefreshed({ updated: 0, failures: [outcome.failure] });
+    const { failure, runnerProblem } = outcome;
+    if (!failure && !runnerProblem) return;
+    emitAssetValuesRefreshed({ updated: 0, failures: failure ? [failure] : [], runnerProblem });
   }
 
   /**
@@ -304,6 +308,7 @@ export class AssetService {
       return { updated: true };
     } catch (error) {
       Logger.warn(`Failed to update script value for ${asset.name}:`, error);
+      if (error instanceof RunnerError) return { runnerProblem: error.message };
       return {
         failure: {
           asset: asset.name,
@@ -349,10 +354,12 @@ export class AssetService {
 
     const failures: AssetValueFailure[] = [];
     let updated = 0;
+    let runnerProblem: string | undefined;
     for (const outcome of outcomes) {
       // `updateValue` swallows its own errors, so a rejection here would be a
       // bug rather than a bad script; count it as neither.
       if (outcome.status !== 'fulfilled') continue;
+      runnerProblem ??= outcome.value.runnerProblem;
       if (outcome.value.failure) failures.push(outcome.value.failure);
       else if (outcome.value.updated) updated++;
     }
@@ -360,8 +367,8 @@ export class AssetService {
     // Containers reload on `databaseReplaced`; the report is for the toast.
     if (updated > 0) emitDatabaseReplaced();
 
-    const report = { updated, failures };
-    if (updated > 0 || failures.length > 0) emitAssetValuesRefreshed(report);
+    const report = { updated, failures, runnerProblem };
+    if (updated > 0 || failures.length > 0 || runnerProblem) emitAssetValuesRefreshed(report);
     return report;
   }
 

@@ -1,10 +1,12 @@
 # How Claude works with the app
 
-The app has no AI and no server of its own. Claude Code runs on the user's computer and reaches the data through the open tab.
+The app has no AI and no server of its own. Claude Code runs on the user's computer: in a terminal it reaches the data through the open
+tab, and for one question on a holding the app runs it through the runner and shows the answer (`insights.md`).
 
 ```mermaid
 flowchart LR
-    plan["Plan page: Review with Claude"] -->|"task name"| runner["wealth-runner: its own repo"]
+    plan["Plan page: Review with Claude"] -->|"command"| runner["wealth-runner: its own repo"]
+    ask["Ask Claude on an asset"] -->|"command + question"| runner -->|"web search only"| cli["Claude CLI"]
     runner -->|"opens a terminal on /wealth-review"| claude["Claude Code"]
     claude -->|"skills say what to do"| mcp["mcp/server.js"]
     mcp <-->|"bridge: loopback socket"| tab["the open tab: BridgeService"]
@@ -14,7 +16,8 @@ flowchart LR
 
 | Part | Where | Rules in |
 |---|---|---|
-| The button | `src/features/plan/openReview.ts` | `src/features/plan/CLAUDE.md` |
+| The button | `openClaude` in `src/platform/Claude.ts` | `src/features/plan/CLAUDE.md` |
+| "Ask Claude" on a holding | `src/features/wealth/HoldingCheck.ts` | `insights.md` |
 | What Claude may read and write | `src/features/bridge/` | `src/features/bridge/CLAUDE.md` |
 | The tools | `mcp/` | `mcp/CLAUDE.md` |
 | What Claude does with them | `.claude/skills/` | each `SKILL.md` |
@@ -34,4 +37,4 @@ flowchart LR
 
 ## What leaves the computer
 
-What Claude reads goes to Anthropic. Outside services get only public fund codes, ISINs, symbols and names.
+What Claude reads goes to Anthropic; "Ask Claude" sends a holding's name, ISIN and class. Outside services get only public fund codes, ISINs, symbols and names.

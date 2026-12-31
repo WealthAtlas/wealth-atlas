@@ -3,7 +3,10 @@ interface CacheEntry {
   timestamp: number;
 }
 
+import { Logger } from '@/shared/Logger';
+import { resultOf, runnerMode, runnerUrl, RunnerError, startProgram } from './Runner';
 import { SettingsRepository } from './SettingsRepository';
+import lockedSource from './valueScript.mjs?raw';
 
 // In-memory cache for script execution results
 const scriptExecutionCache = new Map<string, CacheEntry>();
@@ -43,7 +46,7 @@ function recordFailure(script: string, failedAt: number | undefined): void {
 }
 
 /**
- * After a secret changes, every script gets a fresh attempt: its text is the same, its result not.
+ * After a secret or the runner's key changes, every script gets a fresh attempt: its text is the same, its result not.
  * shortcut: a secret that arrives by sync leaves this device's hour-long failure pause standing;
  * key the failures by secrets too if that ever bites.
  */
@@ -62,106 +65,122 @@ export function recentlyFailed(script: string): boolean {
   return typeof at === 'number' && at <= Date.now() && Date.now() - at < RETRY_AFTER_FAILURE_MS;
 }
 
-/* eslint-disable no-console */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Executes a JavaScript string in a controlled sandbox environment. The script reads saved API
- * keys as `secrets.NAME`.
- * @param scriptCode - The JavaScript code as a string to execute
- * @returns Promise that resolves to the asset value
+ * The script as the body of a function of `sandbox` that gives its exports: ES6 exports become CommonJS,
+ * and `with` puts what the sandbox holds (`fetch`, `secrets`, `exports`) in the script's reach.
  */
-export async function executeValueScript(scriptCode: string): Promise<number> {
-  try {
-    // The script text itself, not `btoa` of it. `btoa` throws
-    // `InvalidCharacterError` on anything outside Latin-1, so a single ₹, curly
-    // quote, em dash or emoji — in a comment, even — made the whole call throw
-    // before the script ran. The failure was swallowed into a `Logger.warn`, so
-    // that asset simply never populated while its neighbours worked. A Map takes
-    // any string as a key; there was nothing to encode for.
-    const cacheKey = scriptCode;
-
-    // Check cache if not bypassing
-    const cachedEntry = scriptExecutionCache.get(cacheKey);
-    const now = Date.now();
-
-    if (cachedEntry && now - cachedEntry.timestamp < DEFAULT_CACHE_TTL) {
-      console.log('Using cached asset value');
-      return cachedEntry.value;
-    }
-
-    // Create a sandbox environment
-    // This creates a controlled context to execute the code
-    const sandbox = {
-      // Define safe globals the script can access
-      console: {
-        log: (...args: any[]) => console.log('Script log:', ...args),
-        error: (...args: any[]) => console.error('Script error:', ...args),
-        warn: (...args: any[]) => console.warn('Script warn:', ...args),
-      },
-      fetch: window.fetch.bind(window), // Allow fetch API
-      setTimeout: window.setTimeout.bind(window),
-      clearTimeout: window.clearTimeout.bind(window),
-      // Pass asset information to the script if available
-      // A copy, so a script cannot change what the next one reads.
-      secrets: { ...(await new SettingsRepository().get()).secrets },
-      exports: {} as { getValue: () => Promise<number> },
-    };
-
-    // Transform ES6 export syntax to CommonJS for compatibility
-    let transformedScript = scriptCode;
-
-    // Handle various export patterns
-    transformedScript = transformedScript
-      // Transform: export function getValue() { ... } or export const getValue = ...
-      .replace(
-        /export\s+(function\s+getValue|const\s+getValue|let\s+getValue|var\s+getValue)/g,
-        'sandbox.exports.getValue'
-      )
-      // Transform: export { getValue }
-      .replace(/export\s*{\s*getValue\s*}/g, '// Exported getValue')
-      // Transform: export default function() or export default async function()
-      .replace(/export\s+default\s+(async\s+)?function/g, 'sandbox.exports.getValue = $1function')
-      // Transform: export default getValue
-      .replace(/export\s+default\s+getValue/g, 'sandbox.exports.getValue = getValue');
-
-    // Create a function from the script code
-    // The 'with' statement provides the sandbox variables to the function scope
-    const scriptFunction = new Function(
-      'sandbox',
-      `
+function functionBody(script: string): string {
+  const commonJs = script
+    // export function getValue() { ... } or export const getValue = ...
+    .replace(
+      /export\s+(function\s+getValue|const\s+getValue|let\s+getValue|var\s+getValue)/g,
+      'sandbox.exports.getValue'
+    )
+    // export { getValue }
+    .replace(/export\s*{\s*getValue\s*}/g, '// Exported getValue')
+    // export default function() or export default async function()
+    .replace(/export\s+default\s+(async\s+)?function/g, 'sandbox.exports.getValue = $1function')
+    // export default getValue
+    .replace(/export\s+default\s+getValue/g, 'sandbox.exports.getValue = getValue');
+  return `
       with (sandbox) {
-        ${transformedScript}
+        ${commonJs}
         return sandbox.exports;
       }
-    `
-    );
+    `;
+}
 
-    // Execute the script in the sandbox
-    const exports = scriptFunction(sandbox);
+/**
+ * macOS's own sandbox around Node: the web, and of this Mac only the runner. Node's `--allow-net` alone also reaches unix sockets
+ * and every local port, and there are programs behind those that do as they are told: a terminal, a broker's gateway.
+ */
+const sandboxProfile = (runnerPort: string) => `(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(deny process-fork)
+(deny signal)
+(allow network-outbound (literal "/private/var/run/mDNSResponder"))
+(allow network-outbound (remote tcp "*:443") (remote tcp "*:80") (remote tcp "localhost:${runnerPort}"))`;
 
-    // Check if the script exported the required getValue function
-    if (typeof exports.getValue !== 'function') {
-      throw new Error('Script must export a getValue function');
-    }
+/** Node with no files, no other programs and no add-ons. The runner's key is a file too. */
+const lockedNode = () => [
+  ...['-p', sandboxProfile(new URL(runnerUrl()).port || '80')],
+  ...['node', '--permission', '--allow-net', '--input-type=module', '-e', lockedSource],
+];
+const TIMEOUT_MS = 60_000;
 
-    const value = await exports.getValue();
+/** On a browser with the runner's key: a script in the page could read the key and run anything. */
+async function runLocked(script: string, secrets: Record<string, string>): Promise<unknown> {
+  const { stdout, stderr, stopped } = await resultOf(
+    await startProgram({
+      program: '/usr/bin/sandbox-exec',
+      args: lockedNode(),
+      input: JSON.stringify({ body: functionBody(script), secrets, origin: location.origin }),
+      timeoutMs: TIMEOUT_MS,
+    })
+  );
+  if (stopped) throw new Error(`The script did not finish in ${TIMEOUT_MS / 1000} seconds`);
+  let said: { value?: unknown; error?: string };
+  try {
+    said = JSON.parse(stdout);
+  } catch {
+    throw new Error(`The script stopped without an answer. ${stderr.trim().slice(-300)}`);
+  }
+  if (said.error !== undefined) throw new Error(said.error);
+  return said.value;
+}
 
-    // Validate the return value
-    if (typeof value !== 'number' || isNaN(value)) {
+const SCRIPTS_PAUSED = 'Value scripts wait until the runner is set up in Settings → Claude.';
+
+/* eslint-disable no-console */
+/** With no key there is nothing to steal but the app's own data. Not a security sandbox. */
+async function runInPage(script: string, secrets: Record<string, string>): Promise<unknown> {
+  const sandbox = {
+    console: {
+      log: (...args: unknown[]) => console.log('Script log:', ...args),
+      error: (...args: unknown[]) => console.error('Script error:', ...args),
+      warn: (...args: unknown[]) => console.warn('Script warn:', ...args),
+    },
+    fetch: window.fetch.bind(window),
+    setTimeout: window.setTimeout.bind(window),
+    clearTimeout: window.clearTimeout.bind(window),
+    secrets,
+    exports: {} as { getValue?: () => Promise<number> },
+  };
+  const exports = new Function('sandbox', functionBody(script))(sandbox);
+  if (typeof exports.getValue !== 'function') {
+    throw new Error('Script must export a getValue function');
+  }
+  return exports.getValue();
+}
+/* eslint-enable no-console */
+
+/**
+ * Runs a value script for its number: through the runner where this browser has its key, else in the page. Never in the page
+ * because the runner is away. The script reads saved API keys as `secrets.NAME`.
+ */
+export async function executeValueScript(script: string): Promise<number> {
+  // Keyed by the text itself: `btoa` of it threw on a ₹ or a curly quote.
+  const cached = scriptExecutionCache.get(script);
+  if (cached && Date.now() - cached.timestamp < DEFAULT_CACHE_TTL) return cached.value;
+  try {
+    // A copy, so a script cannot change what the next one reads.
+    const secrets = { ...(await new SettingsRepository().get()).secrets };
+    // Asked again after the wait: the key may have come meanwhile.
+    const mode = runnerMode();
+    if (mode === 'waiting') throw new RunnerError(SCRIPTS_PAUSED);
+    const value = await (mode === 'on' ? runLocked : runInPage)(script, secrets);
+    if (typeof value !== 'number' || Number.isNaN(value)) {
       throw new Error('getValue function must return a valid number');
     }
-
-    // Cache the result
-    scriptExecutionCache.set(cacheKey, {
-      value,
-      timestamp: Date.now(),
-    });
-    if (recentlyFailed(scriptCode)) recordFailure(scriptCode, undefined);
-
+    scriptExecutionCache.set(script, { value, timestamp: Date.now() });
+    if (recentlyFailed(script)) recordFailure(script, undefined);
     return value;
   } catch (error) {
-    console.error('Error executing asset value script:', error);
-    recordFailure(scriptCode, Date.now());
+    Logger.warn('A value script failed:', error);
+    // The runner being away says nothing about the script: try it again at the next look.
+    if (!(error instanceof RunnerError)) recordFailure(script, Date.now());
     throw error;
   }
 }

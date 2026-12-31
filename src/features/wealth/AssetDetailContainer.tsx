@@ -7,6 +7,8 @@ import { useCurrency } from '@/ui/CurrencyContext';
 import { Investment } from './Investment';
 import { SIP } from './SIP';
 import { AssetService } from './AssetService';
+import { checkable } from './HoldingCheck';
+import { useHoldingChecks } from './useHoldingChecks';
 import { computeAssetHistory } from './InvestmentTimeline';
 import { Logger } from '@/shared/Logger';
 import { useCallback, useMemo, useState } from 'react';
@@ -40,13 +42,17 @@ export function AssetDetailContainer() {
     'asset'
   );
 
-  const [insights] = useLoaded(
+  const [insights, reloadInsights] = useLoaded(
     useCallback(
       () => (Number.isInteger(id) ? insightService.getFor('asset', id) : Promise.resolve([])),
       [insightService, id]
     ),
     [],
     'insights'
+  );
+
+  const [checks, { asking, failures }] = useHoldingChecks(
+    useCallback(() => void reloadInsights(), [reloadInsights])
   );
 
   const attempt = useCallback(
@@ -73,6 +79,13 @@ export function AssetDetailContainer() {
         primary={primary}
         history={history}
         insights={insights}
+        checkable={asset ? checkable(asset, new Date()) : 'no'}
+        isAsking={asking.has(id)}
+        checkFailure={failures.get(id)}
+        onAskClaude={() =>
+          asset &&
+          void checks.check(asset).catch(error => notify((error as Error).message, 'error'))
+        }
         primaryCurrency={converter.getBaseCurrency()}
         isLoading={isLoading}
         tab={tab}

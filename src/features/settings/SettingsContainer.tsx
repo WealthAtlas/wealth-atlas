@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { settingsSectionFor } from './settingsSections';
 import { ClaudeSettingsContainer } from './ClaudeSettingsContainer';
+import { RunnerSettingsContainer } from './RunnerSettingsContainer';
 import { CurrencySettingsContainer } from './CurrencySettingsContainer';
 import { TargetAllocationSettingsContainer } from './TargetAllocationSettingsContainer';
 import { SecretSettingsContainer } from './SecretSettingsContainer';
@@ -99,7 +100,10 @@ export function SettingsContainer() {
         ) : section === 'secrets' ? (
           <SecretSettingsContainer />
         ) : section === 'claude' ? (
-          <ClaudeSettingsContainer />
+          <>
+            <RunnerSettingsContainer />
+            <ClaudeSettingsContainer />
+          </>
         ) : undefined
       }
       keyId={status.keyId}

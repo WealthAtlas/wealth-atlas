@@ -176,6 +176,11 @@ export default tseslint.config(
     },
   },
   {
+    // Runs in Node, outside the page.
+    files: ['src/platform/valueScript.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ['public/service-worker.js'],
     languageOptions: {
       ecmaVersion: 2020,

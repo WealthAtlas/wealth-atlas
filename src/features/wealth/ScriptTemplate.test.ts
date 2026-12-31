@@ -9,6 +9,8 @@ function quoting(price: string) {
   );
 }
 
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+
 describe('the AlphaVantage stock template', () => {
   afterEach(() => vi.restoreAllMocks());
 

@@ -4,9 +4,12 @@ import { useCurrency } from '@/ui/CurrencyContext';
 import { AssetGroup, AssetSort, AssetSortKey } from './AssetTableView';
 import { InsightService } from '@/platform/InsightService';
 import { IInsight, leadingInsight } from '@/shared/Insight';
+import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { Asset, PrimaryFigures } from './Asset';
 import { AssetService, computeAssetPortfolioTotals } from './AssetService';
+import { checkable } from './HoldingCheck';
+import { useHoldingChecks } from './useHoldingChecks';
 import { findPossibleDuplicates } from './AssetDuplicates';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -54,11 +57,31 @@ export function AssetsContainer() {
     'assets'
   );
 
-  const [insights] = useLoaded(
+  const [insights, reloadInsights] = useLoaded(
     useCallback(() => insightService.getByAsset(), [insightService]),
     NO_INSIGHTS,
     'insights'
   );
+  const { notify } = useNotification();
+  const [checks, { asking }] = useHoldingChecks(
+    useCallback(() => void reloadInsights(), [reloadInsights])
+  );
+  const toCheck = useMemo(() => {
+    const now = new Date();
+    return assets.filter(asset => checkable(asset, now) === 'yes');
+  }, [assets]);
+  const checkAll = async () => {
+    const results = await Promise.allSettled(toCheck.map(asset => checks.check(asset)));
+    const failed = results.filter(result => result.status === 'rejected');
+    if (failed.length === 0) notify(`Claude checked ${toCheck.length} holdings`, 'success');
+    else {
+      const why = (failed[0].reason as Error).message;
+      notify(
+        `Claude checked ${toCheck.length - failed.length} of ${toCheck.length}. ${why}`,
+        'error'
+      );
+    }
+  };
   const insight = useCallback(
     (asset: Asset) => leadingInsight(insights.get(asset.id!) ?? [], new Date()),
     [insights]
@@ -160,6 +183,9 @@ export function AssetsContainer() {
         groups={groups}
         primary={primary}
         insight={insight}
+        asking={asking}
+        checkableCount={toCheck.length}
+        onCheckAll={() => void checkAll()}
         portfolioMetrics={portfolioMetrics}
         assetClasses={assetClasses}
         assetClass={assetClass}

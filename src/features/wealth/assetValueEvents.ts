@@ -13,6 +13,8 @@ export interface AssetValueRefreshReport {
   /** Assets whose stored value the run actually rewrote. */
   updated: number;
   failures: AssetValueFailure[];
+  /** The runner could not run them: no fault of any script. */
+  runnerProblem?: string;
 }
 
 const refreshed = createEvent<AssetValueRefreshReport>('asset-values-refreshed');

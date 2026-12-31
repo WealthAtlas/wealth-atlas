@@ -62,10 +62,13 @@ on read) is an optional grouping of the assets list; the form suggests the spell
 - **MATURITY_BASED** — the IRR implied by `maturityAmount` on `maturityDate`, same cap. An optional
   `manualValue` is the surrender value: from its date to today it is the value, plus premiums since.
 
-Value scripts are the user's own JavaScript, run by `src/platform/ScriptExecutor.ts` (`new Function`
-in the page with `fetch`; **not** a security sandbox). One exports `getValue(): Promise<number>`;
+Value scripts are the user's own JavaScript, run by `src/platform/ScriptExecutor.ts`: in a locked Node through the runner where this
+browser has its access key, else by `new Function` in the page (**not** a security sandbox). One exports `getValue(): Promise<number>`;
 results are cached 5 min. `needsScriptExecution`: market-based, has a script, value missing or a day
 old. `AssetService.updateValue` runs the script outside `withoutScheduling` and only the write inside.
+
+**Ask Claude** (`HoldingCheck.ts`, `HoldingCheckService.ts`): one question on an active, market-priced asset with an ISIN, its answer kept
+as the insight `check`. It sends name, ISIN and class, never amounts. Design: `docs/insights.md`.
 
 ## Goals
 

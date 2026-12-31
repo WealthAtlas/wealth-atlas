@@ -53,6 +53,8 @@ export interface AssetTableViewProps {
   primary: (asset: Asset) => PrimaryFigures | undefined;
   /** What Claude found on a row's asset, the one that matters most. */
   insight: (asset: Asset) => IInsight | undefined;
+  /** The ids Claude is being asked about now. */
+  asking: ReadonlySet<number>;
   sort: AssetSort;
   onSort: (key: AssetSortKey) => void;
   onOpen: (id: number) => void;
@@ -105,7 +107,14 @@ function BaseValue({
   );
 }
 
-function InsightLine({ insight }: { insight: IInsight | undefined }) {
+function InsightLine({ insight, asking }: { insight: IInsight | undefined; asking: boolean }) {
+  if (asking) {
+    return (
+      <Text kind="hint" display="block">
+        Asking Claude…
+      </Text>
+    );
+  }
   if (!insight) return null;
   return (
     <Box sx={{ mt: 0.5 }}>
@@ -156,6 +165,7 @@ export function AssetTableView({
   toBase,
   primary,
   insight,
+  asking,
   sort,
   onSort,
   onOpen,
@@ -200,7 +210,7 @@ export function AssetTableView({
                         VALUE_MODEL_LABELS[asset.valueModel]
                       )}
                     </Text>
-                    <InsightLine insight={insight(asset)} />
+                    <InsightLine insight={insight(asset)} asking={asking.has(asset.id!)} />
                   </Box>
                   <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
                     <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>
@@ -281,7 +291,7 @@ export function AssetTableView({
                         {VALUE_MODEL_LABELS[asset.valueModel]}
                         {asset.currency !== baseCurrency && ` · ${asset.currency}`}
                       </Text>
-                      <InsightLine insight={insight(asset)} />
+                      <InsightLine insight={insight(asset)} asking={asking.has(asset.id!)} />
                     </TableCell>
                     <TableCell align="right">
                       <Text fontWeight={600}>{money(asset.getValue(), asset.currency)}</Text>

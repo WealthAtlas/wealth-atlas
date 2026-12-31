@@ -62,9 +62,10 @@ export function ClaudeSettingsView(props: ClaudeSettingsViewProps) {
           label="Let Claude change value scripts"
         />
         <Text kind="hint">
-          A script Claude writes runs straight away and can read all your data and secrets, and send
-          them anywhere. Text in a file you import could steer Claude into writing a harmful one.
-          Turn this on only while you need it.
+          A script Claude writes runs straight away and can send your secrets anywhere; with no
+          access key saved above, it runs in this page and can read all your data too. Text in a
+          file you import could steer Claude into writing a harmful one. Turn this on only while you
+          need it.
         </Text>
       </Stack>
     </Card>

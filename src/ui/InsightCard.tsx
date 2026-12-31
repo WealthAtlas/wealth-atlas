@@ -16,6 +16,7 @@ import { IInsight, InsightBlock, isInsightStale, isWebLink } from '@/shared/Insi
 import { InsightChip } from './InsightChip';
 import { Text } from './Text';
 import { UIUtils } from './UIUtils';
+import { ReactNode } from 'react';
 
 function Block({ block }: { block: InsightBlock }) {
   switch (block.type) {
@@ -59,7 +60,7 @@ function Block({ block }: { block: InsightBlock }) {
 }
 
 /** One thing Claude found: the verdict, what it rests on, and how old it is. All of it is shown as plain text. */
-export function InsightCard({ insight }: { insight: IInsight }) {
+export function InsightCard({ insight, action }: { insight: IInsight; action?: ReactNode }) {
   const stale = isInsightStale(insight, new Date());
   return (
     <Card sx={{ mb: 3 }}>
@@ -97,6 +98,7 @@ export function InsightCard({ insight }: { insight: IInsight }) {
               ))}
             </Box>
           )}
+          {action}
           <Text kind="hint" color={stale ? 'warning.main' : undefined}>
             {insight.by === 'button' ? 'Asked' : 'Saved from Claude Code'} on{' '}
             {UIUtils.formatTimestamp(insight.createdAt)}

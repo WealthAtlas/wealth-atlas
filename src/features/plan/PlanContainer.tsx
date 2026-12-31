@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
+import { openClaude } from '@/platform/Claude';
 import { InsightService } from '@/platform/InsightService';
 import { useNotification } from '@/ui/NotificationContext';
 import { useLoaded } from '@/ui/useLoaded';
 import { useSave } from '@/ui/useSave';
 import { useSavedDraft } from '@/ui/useSavedDraft';
-import { openReview } from './openReview';
 import { PlanPage } from './PlanPage';
 import { isSameText, PlanService } from './PlanService';
 import { PlanVersion, validatePlanVersion } from './PlanVersion';
@@ -55,7 +55,7 @@ export function PlanContainer() {
   const review = async () => {
     setIsOpening(true);
     try {
-      await openReview();
+      await openClaude('wealth-review');
       notify('Claude is opening in your terminal. Keep this tab open.', 'success');
     } catch (error) {
       notify((error as Error).message, 'error');

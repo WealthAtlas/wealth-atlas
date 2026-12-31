@@ -37,6 +37,11 @@ Only the sync identity (key id and passphrase, kept by the sync client) is devic
 `useDatabaseVersion` when it reads during render. A loader keyed on `converter` already re-runs,
 because `CurrencyProvider` subscribes. An editable draft adopts the new value only while it is clean.
 
+**The runner** (`Runner.ts`, `Claude.ts`). Whoever has its access key can run anything on the Mac. So the key, its address and Claude's
+command are only in this browser's `localStorage`, never in a table, a log or the bridge, and **no value script runs in a page that has
+the key**, also when the runner is away, and none has run in a page that takes one (`prepareForKey`). Outside the page they run in Node
+inside macOS's sandbox: loosen neither. The app decides what is run; the runner knows nothing of Claude.
+
 **Insights** (`InsightService`; the shape and its rules in `shared/Insight.ts`). What Claude found on an asset or the portfolio: the
 newest per item and topic. They live here because `wealth` and `plan` both show them. Its text comes from outside, so it is rendered as
 plain text and a link only when it is https. Deleting an asset deletes its insights in the same transaction: another device can give the

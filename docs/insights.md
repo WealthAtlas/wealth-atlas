@@ -1,6 +1,6 @@
 # Insights: what Claude found, shown on the item
 
-Design, 2026-12-31. **Step 1 is built**, the rest is not. Claude's answer to a focused question is shown in the app, on the asset it is about, instead
+Design, 2026-12-31. **Steps 1 to 3 are built**, step 4 is not. Claude's answer to a focused question is shown in the app, on the asset it is about, instead
 of staying in a terminal. The investment review, imports and recording stay in the terminal: they need the user's answers.
 
 ```mermaid
@@ -61,10 +61,11 @@ storage in `platform`, look in `ui`.
 |---|---|
 | `src/shared/Insight.ts` | Types and `validateInsight` |
 | `src/platform/InsightService.ts`, `InsightRepository.ts` | Read by item, replace, delete with the item |
-| `src/platform/Runner.ts` | Address and key, and the runner's jobs: run, fetch, open (replaces `openReview.ts`) |
+| `src/platform/Runner.ts` | Address and key, and the runner's jobs that are used: run and open. `fetch` when something needs it |
 | `src/platform/Claude.ts` | The command and arguments for a question, the hourly limit, reading the answer |
 | `src/ui/InsightCard.tsx`, `InsightChip.tsx` | Draw one; they only render props |
-| `src/features/wealth/HoldingCheck.ts` | The question, reading the answer, saving it |
+| `src/platform/ScriptExecutor.ts`, `valueScript.mjs` | Value scripts: in the locked Node with a key, else in the page |
+| `src/features/wealth/HoldingCheck.ts`, `HoldingCheckService.ts` | The question and what is made of the answer; asking, waiting, saving |
 
 - `tables.ts`: `insights: { schema: '++id, [subject+subjectId]', days: [], instants: ['createdAt'] }`, and the three versions go up
   (`src/platform/CLAUDE.md`). Every device needs the new build before it can sync again.
@@ -95,7 +96,7 @@ Claude in a terminal picks its own blocks.
 
 - Only on the button, never by itself. Hidden without a mouse, as the review button: the runner is on the Mac. The phone shows the
   result through sync.
-- The page asks for the result every 2 seconds. Leaving the asset's page doesn't stop it. Nor does a reload, as in
+- The page asks for the result every 2 seconds at most. Leaving the asset's page doesn't stop it. Nor does a reload, as in
   `stock-baskets`: the job's number and its asset are kept in `localStorage` until it is done, and the app asks for them again at
   start. The runner keeps an answer for an hour; after that, or after its restart, press again.
 - Before saving, in the same transaction, the asset must still exist with the same ISIN: a pull may have replaced the database.
@@ -113,8 +114,8 @@ out. Nothing about Claude, funds or limits is in the runner.
 | Which address, and what the answer means | `/fetch`: calls it, for sites that a browser can't read |
 | The command of "Review with Claude" | `/open`: opens it in a terminal |
 
-- **No new job in the runner.** These are the ones that Stock Baskets uses. The named tasks of `guests.open` go; a guest keeps only
-  reading a unit price.
+- **No new job in the runner.** These are the ones that Stock Baskets uses. The named tasks of `guests.open` go once the build that sends its own
+  command is live: until then the published page still uses one. A guest then keeps only reading a unit price.
 - **Settings → Claude** gets the runner's address (`http://127.0.0.1:8771` until changed), its access key, the command
   (`claude-personal --provider anthropic` until changed, or `claude-sahaj`), model and effort. "Test" asks one short question.
 - **The access key** is the password that the runner made at install, not program code. Address and key stay in this browser: never in
@@ -123,13 +124,17 @@ out. Nothing about Claude, funds or limits is in the runner.
   servers or saved session.
 
 **Value scripts leave the page where there is a key.** Who has the key can run anything as the user, and a script in the page could read
-it. So in a browser with a key, the app has the runner run each value script in a locked Node, as Stock Baskets does with its price
-scripts (`LOCKED` in `local/scripts.ts`: network, no files, no programs). Secrets go in through stdin.
+it. So in a browser with a key, the app has the runner run each value script in a locked Node: no files, no programs. Around it is macOS's
+own sandbox (`sandboxProfile`): the web on ports 80 and 443, and of this Mac only the runner. Node's `--allow-net` alone also reaches
+unix sockets and local ports, such as a terminal's or a broker's gateway (found in review, 2026-12-31). Secrets go in through stdin.
 
+- **A key is taken only by a page in which no script ran.** "Set up" in Settings stops the scripts, drops what one could have left in
+  `localStorage` (address, command, waiting checks) and loads every tab again; then the key can be pasted.
 - When the runner can't be reached, the value stays as it is and is shown as old. It is never run in the page instead.
 - Without a key, as on the phone, scripts run in the page as today.
-- A script that reads a basket's unit price from the runner has to send an `Origin` there: Node sends none. To be tried first.
-- This also closes today's gap: both apps share an origin, so a value script can read the key that Stock Baskets saved.
+- A script's calls carry the app's address as `Origin`, as from the page, so one that reads a basket's unit price works unchanged.
+  One that uses what only a page has (`window`, `DOMParser`) fails there.
+- Both apps share an origin, so in a browser where only Stock Baskets has the key, a value script can still read that one: save it here too.
 
 ## Steps
 

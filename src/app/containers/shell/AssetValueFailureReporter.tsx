@@ -31,6 +31,9 @@ export function AssetValueFailureReporter() {
   useEffect(
     () =>
       onAssetValuesRefreshed(report => {
+        if (report.runnerProblem) {
+          latest.current(`Values were not refreshed. ${report.runnerProblem}`, 'warning');
+        }
         if (report.failures.length === 0) return;
         latest.current(
           report.failures.length === 1

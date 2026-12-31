@@ -1,7 +1,8 @@
 import { BridgeConnectionService } from '@/features/bridge';
 import { AutoSyncService } from '@/platform/sync/AutoSyncService';
+import { reloadWhenPrepared } from '@/platform/Runner';
 import { sync } from '@/platform/sync/client';
-import { AssetService } from '@/features/wealth';
+import { AssetService, HoldingCheckService } from '@/features/wealth';
 import { LoanService } from '@/features/loan';
 import { Logger } from '@/shared/Logger';
 import { useEffect } from 'react';
@@ -41,6 +42,9 @@ export default function App() {
           .updateValues()
           .catch(error => Logger.warn('Could not refresh the value scripts:', error));
 
+        // After the pull: a check that was running at the last reload saves onto the current assets.
+        void new HoldingCheckService().resume();
+
         // After the pull and conversions, so Claude never sees a half-started database.
         new BridgeConnectionService().start();
       } catch (error) {
@@ -48,10 +52,12 @@ export default function App() {
       }
     };
 
+    const stopListening = reloadWhenPrepared();
     initializeApp();
     sync.startPolling();
 
     return () => {
+      stopListening();
       sync.stopPolling();
     };
   }, []);

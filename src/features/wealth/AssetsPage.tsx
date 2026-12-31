@@ -13,6 +13,7 @@ import { Search } from '@mui/icons-material';
 import {
   Alert,
   Box,
+  Button,
   Chip,
   FormControlLabel,
   InputAdornment,
@@ -20,6 +21,7 @@ import {
   Stack,
   Switch,
   ToggleButton,
+  useMediaQuery,
   ToggleButtonGroup,
 } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
@@ -54,15 +56,34 @@ export interface AssetsPageProps {
   toBase: (asset: Asset) => number | undefined;
   primary: (asset: Asset) => PrimaryFigures | undefined;
   insight: (asset: Asset) => IInsight | undefined;
+  /** The ids Claude is being asked about now. */
+  asking: ReadonlySet<number>;
+  checkableCount: number;
+  onCheckAll: () => void;
   onOpen: (id: number) => void;
   onAdd: () => void;
 }
 
 export function AssetsPage(props: AssetsPageProps) {
   const { portfolioMetrics: metrics } = props;
+  // The runner is on this computer, so a phone or tablet has nothing to ask.
+  const isComputer = useMediaQuery('(pointer: fine)');
 
   return (
-    <PageShell title="Assets" primaryAction={{ label: 'Add asset', onClick: props.onAdd }}>
+    <PageShell
+      title="Assets"
+      actions={
+        isComputer &&
+        props.checkableCount > 0 && (
+          <Button variant="outlined" onClick={props.onCheckAll} disabled={props.asking.size > 0}>
+            {props.asking.size > 0
+              ? `Asking Claude about ${props.asking.size}…`
+              : `Ask Claude about ${props.checkableCount}`}
+          </Button>
+        )
+      }
+      primaryAction={{ label: 'Add asset', onClick: props.onAdd }}
+    >
       <StatRow
         stats={[
           { label: 'Value', value: UIUtils.formatCompact(metrics.totalValue, metrics.currency) },
@@ -181,6 +202,7 @@ export function AssetsPage(props: AssetsPageProps) {
               toBase={props.toBase}
               primary={props.primary}
               insight={props.insight}
+              asking={props.asking}
               sort={props.sort}
               onSort={props.onSort}
               onOpen={props.onOpen}
