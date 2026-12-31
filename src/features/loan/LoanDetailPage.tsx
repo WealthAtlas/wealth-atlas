@@ -18,6 +18,7 @@ import { utcToday } from '@/shared/DateUtils';
 import { formatFrequency } from '@/shared/Frequency';
 import { Edit, EventRepeat } from '@mui/icons-material';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -131,10 +132,26 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
           {
             label: 'Total interest',
             color: 'warning.main',
-            value: loan.hasInterestRate() ? money(loan.getInterestAmount()) : '—',
+            value: loan.hasTotalInterest() ? money(loan.getInterestAmount()) : '—',
           },
         ]}
       />
+
+      {loan.needsStatement() && (
+        <Alert
+          severity="warning"
+          sx={{ mb: 3 }}
+          action={
+            <Button color="inherit" size="small" onClick={props.onEdit}>
+              Add statement
+            </Button>
+          }
+        >
+          {loan.statementDate
+            ? 'The EMI changed or ended after your last statement, so these figures may be off. Add the latest one.'
+            : 'After a prepayment or a new EMI, what you owe and the rate here can be far off. Add the figures from your latest statement.'}
+        </Alert>
+      )}
 
       <Card sx={{ mb: 3 }}>
         <CardContent sx={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -148,6 +165,14 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
               color="success"
               aria-label="Principal repaid"
             />
+            {loan.statementDate && (
+              <Text kind="hint" display="block" sx={{ mt: 1 }}>
+                Worked out from the statement of {UIUtils.formatDate(loan.statementDate)}.
+                {loan.hasTotalInterest() &&
+                  schedule.length > 0 &&
+                  ` Repaid by ${UIUtils.formatDate(schedule[schedule.length - 1].date)} at this EMI.`}
+              </Text>
+            )}
             {loan.description && (
               <Text kind="muted" sx={{ mt: 2, maxWidth: '75ch' }}>
                 {loan.description}
@@ -172,7 +197,7 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
                 failure: props.checkFailure,
                 needs:
                   props.checkable === 'needs-rate'
-                    ? 'Add its EMIs first: without them its rate is unknown.'
+                    ? 'Add its EMIs or a statement first: without them its rate is unknown.'
                     : undefined,
                 onAsk: props.onAskClaude,
               }
@@ -264,9 +289,9 @@ export function LoanDetailPage(props: LoanDetailPageProps) {
             ) : (
               <>
                 <Text kind="muted" sx={{ mb: 2, maxWidth: '75ch' }}>
-                  Each EMI split at the rate that makes the schedule repay the loan exactly. Extra
-                  payments are not included, so after a prepayment the real balance runs below this
-                  one.
+                  {loan.statementDate
+                    ? 'Every payment after your statement, split at its rate, until the loan is repaid.'
+                    : 'Each EMI split at the rate that makes the schedule repay the loan exactly. Extra payments are not included, so after a prepayment the real balance runs below this one.'}
                 </Text>
                 <RecordTable
                   columns={[

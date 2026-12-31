@@ -172,6 +172,9 @@ const KINDS: Record<RecordKind, KindSpec> = {
       principalAmount: 'number',
       currency: 'string',
       startDate: 'day',
+      statementDate: 'day',
+      statementBalance: 'number',
+      statementRate: 'number',
     },
     defaults: { description: '' },
     validate: validator(validateLoan),
@@ -825,6 +828,8 @@ export class BridgeService {
           {
             outstandingPrincipal: loan.getOutstandingPrincipal(),
             remainingRepayments: loan.getOutstandingAmount(),
+            // For Claude to ask the user for one: until then the figures above are a guess.
+            needsStatement: loan.needsStatement(),
           },
         ])
       );

@@ -20,7 +20,7 @@
  * Index only what a repository queries (`where`/`orderBy`); every index costs each write.
  * Changing a `schema` string changes the store: bump `SCHEMA_VERSION` with it.
  */
-export const SCHEMA_VERSION = 28;
+export const SCHEMA_VERSION = 29;
 
 interface TableSpec {
   schema: string;
@@ -51,7 +51,7 @@ export const TABLES = {
   },
   loans: {
     schema: '++id',
-    days: ['startDate'],
+    days: ['startDate', 'statementDate'],
     instants: [],
   },
   emis: {

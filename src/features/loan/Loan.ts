@@ -9,6 +9,7 @@ import { CurrencyConverter } from '@/shared/CurrencyConverter';
 import { EMI, IEMI } from './EMI';
 import { IPayment, Payment } from './Payment';
 import { addUtcDays, utcDay, utcToday } from '@/shared/DateUtils';
+import { stepByFrequency } from '@/shared/AbstractSchedule';
 
 export interface ILoan {
   id: number | undefined;
@@ -17,6 +18,12 @@ export interface ILoan {
   principalAmount: number;
   currency: Currency;
   startDate: Date;
+  /** The lender's latest statement: all three or none. They replace what the EMIs can only suggest. */
+  statementDate?: Date;
+  /** The principal owed at the end of that day, after its payments. */
+  statementBalance?: number;
+  /** Percent a year as the lender quotes it: a twelfth is charged each month. */
+  statementRate?: number;
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -47,6 +54,16 @@ function balanceAfter(
   return balance;
 }
 
+/** Until a schedule that never repays its loan is given up. */
+const LONGEST_YEARS = 100;
+
+/** What is owed at the end of a day, and the yearly growth of it in percent. */
+interface Statement {
+  date: Date;
+  balance: number;
+  rate: number;
+}
+
 /** One scheduled instalment, split at the loan's own rate. Amounts are rounded to the cent. */
 export interface AmortisationRow {
   date: Date;
@@ -66,6 +83,9 @@ export class Loan implements ILoan {
   public readonly principalAmount: number;
   public readonly currency: Currency;
   public readonly startDate: Date;
+  public readonly statementDate?: Date;
+  public readonly statementBalance?: number;
+  public readonly statementRate?: number;
   public readonly payments: Payment[];
   public readonly emis: EMI[];
 
@@ -76,6 +96,9 @@ export class Loan implements ILoan {
     currency,
     startDate,
     description,
+    statementDate,
+    statementBalance,
+    statementRate,
     payments,
     emis,
   }: ILoan & { payments: IPayment[]; emis: IEMI[] }) {
@@ -85,8 +108,42 @@ export class Loan implements ILoan {
     this.principalAmount = principalAmount;
     this.currency = currency;
     this.startDate = utcDay(startDate);
+    this.statementDate = statementDate && utcDay(statementDate);
+    this.statementBalance = statementBalance;
+    this.statementRate = statementRate;
     this.payments = payments.map(payment => new Payment(payment));
     this.emis = emis.map(emi => new EMI(emi));
+  }
+
+  /** The statement, with its rate as the yearly growth of the balance. */
+  private getStatement(): Statement | undefined {
+    const { statementDate, statementBalance, statementRate } = this;
+    if (!statementDate || statementBalance === undefined || statementRate === undefined)
+      return undefined;
+    const rate = (Math.pow(1 + statementRate / 1200, 12) - 1) * 100;
+    return { date: statementDate, balance: statementBalance, rate };
+  }
+
+  /**
+   * Whether the figures need a newer statement, or a first one: after a prepayment or a second EMI (a reset)
+   * the EMIs can't show what is owed. With a statement: when the EMI was replaced or joined after it, or
+   * when the EMIs have ended and something is still owed.
+   */
+  public needsStatement(): boolean {
+    if (this.isFullyPaid()) return false;
+    const date = this.getStatement()?.date;
+    if (!date) return this.emis.length > 1 || this.payments.some(payment => payment.emiId == null);
+    const isAfter = (emi: EMI) => !emi.endDate || emi.endDate > date;
+    // One that began after it is covered when the others had ended by then: it was changed before the statement.
+    const isReplaced = this.emis.some(
+      emi => emi.startDate > date && this.emis.some(other => other !== emi && isAfter(other))
+    );
+    return isReplaced || (this.haveEmisEnded() && this.emis.some(isAfter));
+  }
+
+  private haveEmisEnded(): boolean {
+    const today = utcToday();
+    return this.emis.length > 0 && this.emis.every(emi => emi.endDate && emi.endDate < today);
   }
 
   /** The yearly rate (percent) the loan charges; 0 while the schedule does not repay it. */
@@ -125,7 +182,13 @@ export class Loan implements ILoan {
   }
 
   public getOutstandingAmount(): number {
-    return this.getTotalAmount() - this.getPaidAmount();
+    const statement = this.getStatement();
+    if (!statement) return this.getTotalAmount() - this.getPaidAmount();
+    // Never below what is owed: the EMIs entered may not repay it.
+    return Math.max(
+      this.getOutstandingPrincipal(),
+      this.getPaymentsToCome(statement).reduce((sum, payment) => sum + payment.amount, 0)
+    );
   }
 
   /**
@@ -137,9 +200,19 @@ export class Loan implements ILoan {
    * manual prepayment lowers the balance instead of being read as a cheaper loan.
    * A schedule already shortened by prepayments only repays with them, so then
    * they join the rate. A loan neither repays has no rate; it owes principal − paid.
+   *
+   * With a statement none of that is guessed: its balance, grown at its rate, less what was paid since.
    */
   public getOutstandingPrincipal(): number {
     const today = utcToday();
+    const statement = this.getStatement();
+    if (statement) {
+      const since = this.getPaymentsSince(statement.date);
+      const owed = balanceAfter(statement.balance, statement.date, statement.rate, since);
+      // Interest by days, and an EMI in whole rupees, leave a little after the last instalment. A missed one leaves more.
+      const isRest = since.length > 0 && this.haveEmisEnded() && owed < this.emis[0].amount / 2;
+      return isRest ? 0 : Math.max(0, toCents(owed));
+    }
     // balanceAfter walks in date order; rows load in id order, so a late-entered prepayment comes last.
     const paid = this.payments
       .filter(payment => payment.date <= today)
@@ -153,12 +226,22 @@ export class Loan implements ILoan {
     return Math.max(0, toCents(balance));
   }
 
+  /** The payments made after a day until today, in date order. */
+  private getPaymentsSince(day: Date): Payment[] {
+    const today = utcToday();
+    return this.payments
+      .filter(payment => payment.date > day && payment.date <= today)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
+
   /**
    * The payments the loan's rate is solved from, and that rate: the EMI schedule
    * if it repays the principal, else the EMIs with the manual payments, else the
    * EMIs with no rate.
    */
   private getRateBasis(): { rate: number | undefined; schedule: Payment[] } {
+    const statement = this.getStatement();
+    if (statement) return { rate: statement.rate, schedule: this.getPaymentsAfter(statement) };
     const emis = this.getEmiOccurrences();
     const emiRate = this.solveRate(emis);
     if (emiRate !== undefined) return { rate: emiRate, schedule: emis };
@@ -190,6 +273,89 @@ export class Loan implements ILoan {
     return (low + high) / 2;
   }
 
+  /** What is still to be paid, from the last payment on: one that was missed or paid twice counts as it was. */
+  private getPaymentsToCome(statement: Statement): Payment[] {
+    const since = this.getPaymentsSince(statement.date);
+    return this.getPaymentsAfter({
+      date: since[since.length - 1]?.date ?? statement.date, // what is owed holds no interest since then
+      balance: this.getOutstandingPrincipal(),
+      rate: statement.rate,
+    });
+  }
+
+  /** The payments made since the statement, up to the one that repaid the loan: an EMI can run on after that. */
+  private getRepaymentsSince({ date, balance, rate }: Statement): Payment[] {
+    const made: Payment[] = [];
+    for (const payment of this.getPaymentsSince(date)) {
+      if (toCents(balanceAfter(balance, date, rate, made)) <= 0) break;
+      made.push(payment);
+    }
+    return made;
+  }
+
+  /**
+   * Every payment after a day until the loan is repaid, the last one only what is left. The EMIs that end last
+   * go on for as long as that takes, whatever their end date: after a prepayment few people correct it.
+   * EMIs that would never repay the loan stay as they were entered.
+   */
+  private getPaymentsAfter({ date, balance, rate }: Statement): Payment[] {
+    const entered = this.getEnteredPayments().filter(payment => payment.date > date);
+    const endOf = (emi: EMI) => emi.endDate?.getTime() ?? Infinity;
+    const lastEnd = Math.max(...this.emis.map(endOf));
+    const lasting = this.emis.filter(emi => endOf(emi) === lastEnd);
+    const others = entered.filter(payment => !lasting.some(emi => emi.id === payment.emiId));
+
+    const growth = 1 + rate / 100;
+    const end = addUtcDays(date, LONGEST_YEARS * 366);
+    const repaid: Payment[] = [];
+    let owed = balance;
+    let from = date;
+    /** Whether something is still owed after it. */
+    const pay = (payment: Payment): boolean => {
+      const days = (payment.date.getTime() - from.getTime()) / MS_PER_DAY;
+      owed *= Math.pow(growth, days / 365);
+      const amount = Math.min(payment.amount, toCents(owed));
+      if (amount > 0) repaid.push(new Payment({ ...payment, amount }));
+      owed -= amount;
+      from = payment.date;
+      return toCents(owed) > 0;
+    };
+
+    if (toCents(owed) <= 0) return [];
+    const step = (emi: EMI, day: Date) =>
+      stepByFrequency(day, emi.frequency, emi.startDate.getUTCDate());
+    const nexts = lasting.map(emi => {
+      let day = emi.startDate;
+      while (day <= date) day = step(emi, day);
+      return { emi, day };
+    });
+    while (nexts.length > 0) {
+      const next = nexts.reduce((first, other) => (other.day < first.day ? other : first));
+      if (next.day > end) break;
+      while (others.length > 0 && others[0].date <= next.day) {
+        if (!pay(others.shift()!)) return repaid;
+      }
+      const { id: emiId, loanId, amount } = next.emi;
+      const emi = { id: undefined, loanId, emiId, amount, date: next.day, description: 'EMI' };
+      if (!pay(new Payment(emi))) return repaid;
+      next.day = step(next.emi, next.day);
+    }
+    return entered;
+  }
+
+  /** Whether the whole cost is known: what is scheduled repays the loan, and what was paid before the statement is here. */
+  public hasTotalInterest(): boolean {
+    const statement = this.getStatement();
+    if (!statement) return this.hasInterestRate();
+    const { date, balance, rate } = statement;
+    const paidBefore = this.payments
+      .filter(payment => payment.date <= date)
+      .reduce((sum, payment) => sum + payment.amount, 0);
+    // They can't have repaid more principal than they were.
+    if (paidBefore < this.principalAmount - balance) return false;
+    return toCents(balanceAfter(balance, date, rate, this.getPaymentsAfter(statement))) <= 0;
+  }
+
   private getEmiOccurrences(): Payment[] {
     return this.emis
       .flatMap(emi => emi.getAllOccurrences())
@@ -202,6 +368,8 @@ export class Loan implements ILoan {
    * `getOutstandingPrincipal` grows the balance at. Manual prepayments are rows
    * only when the EMIs alone would not repay the loan (see `getRateBasis`).
    *
+   * With a statement the rows begin after it, and run until the loan is repaid.
+   *
    * Without such a rate (the schedule does not yet repay the principal) every
    * instalment is all principal and the balance left over is what is not
    * scheduled yet.
@@ -209,8 +377,9 @@ export class Loan implements ILoan {
   public getAmortisation(): AmortisationRow[] {
     const { rate, schedule } = this.getRateBasis();
     const growth = 1 + (rate ?? 0) / 100;
-    let balance = this.principalAmount;
-    let from = this.startDate.getTime();
+    const statement = this.getStatement();
+    let balance = statement?.balance ?? this.principalAmount;
+    let from = (statement?.date ?? this.startDate).getTime();
     return schedule.map(({ date, amount }) => {
       const days = Math.max(0, date.getTime() - from) / MS_PER_DAY;
       const interest = balance * (Math.pow(growth, days / 365) - 1);
@@ -232,7 +401,7 @@ export class Loan implements ILoan {
    * loan's life is part of what it cost (it can come out negative).
    */
   public getInterestAmount(converter?: CurrencyConverter): number {
-    if (this.getScheduledTotal() < this.principalAmount) return 0;
+    if (!this.hasTotalInterest() || this.getScheduledTotal() < this.principalAmount) return 0;
     const repaid = this.getScheduledPayments().reduce(
       (sum, payment) => sum + this.inPrimary(payment.amount, payment.date, converter),
       0
@@ -241,7 +410,9 @@ export class Loan implements ILoan {
   }
 
   public isFullyPaid(): boolean {
-    return this.getOutstandingAmount() <= 0;
+    return (
+      (this.getStatement() ? this.getOutstandingPrincipal() : this.getOutstandingAmount()) <= 0
+    );
   }
 
   public getNextPaymentDate(): Date | undefined {
@@ -270,10 +441,40 @@ export class Loan implements ILoan {
    * instalment past today for a schedule left open-ended.
    */
   private getScheduledPayments(): Payment[] {
+    const statement = this.getStatement();
+    if (!statement) return this.getEnteredPayments();
+    // What was really paid, not what was due: a missed instalment is in the statement's balance, so it is paid later.
+    return this.payments
+      .filter(payment => payment.date <= statement.date)
+      .concat(this.getRepaymentsSince(statement), this.getPaymentsToCome(statement));
+  }
+
+  private getEnteredPayments(): Payment[] {
     const manualPayments = this.payments.filter(payment => payment.emiId == null);
     const emiPayments = this.emis.flatMap(emi => emi.getAllOccurrences());
     return manualPayments.concat(emiPayments).sort((a, b) => a.date.getTime() - b.date.getTime());
   }
+}
+
+function validateStatement(loan: ILoan, issues: ValidationIssue[]): void {
+  const { statementDate: date, statementBalance: balance, statementRate: rate, startDate } = loan;
+  if (date == null && balance == null && rate == null) return;
+  const need = (ok: boolean, field: string, message: string) => {
+    if (!ok) issues.push({ field, message });
+  };
+  const isFrom = (value: unknown, least: number, most: number) =>
+    typeof value === 'number' && value >= least && value <= most;
+  need(
+    isUsableDate(date) && date <= utcToday() && (!isUsableDate(startDate) || date >= startDate),
+    'statementDate',
+    'The day of the statement, from the start of the loan until today'
+  );
+  need(
+    isFrom(balance, 0, Number.MAX_SAFE_INTEGER),
+    'statementBalance',
+    'The principal outstanding on it; 0 if repaid'
+  );
+  need(isFrom(rate, 0, 100), 'statementRate', 'The yearly rate on it, in percent');
 }
 
 export function validateLoan(loan: ILoan): ValidationIssue[] {
@@ -289,6 +490,7 @@ export function validateLoan(loan: ILoan): ValidationIssue[] {
   if (!isUsableDate(loan.startDate)) {
     issues.push({ field: 'startDate', message: 'A valid start date is required' });
   }
+  validateStatement(loan, issues);
 
   return issues;
 }

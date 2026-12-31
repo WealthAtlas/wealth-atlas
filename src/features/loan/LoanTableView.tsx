@@ -44,8 +44,9 @@ export function NextPayment({ loan }: { loan: Loan }) {
   );
 }
 
-/** The loan's annual cost; a dash while the schedule does not repay it and there is no rate. */
+/** The lender's rate from the statement, else the loan's annual cost; a dash while the schedule does not repay it and there is no rate. */
 export function LoanRate({ loan }: { loan: Loan }) {
+  if (loan.statementRate !== undefined) return <>{formatRate(loan.statementRate)}</>;
   const irr = loan.getIRR();
   return <>{irr ? formatRate(irr) : '—'}</>;
 }

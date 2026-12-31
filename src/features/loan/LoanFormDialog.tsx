@@ -8,6 +8,9 @@ import { Grid } from '@mui/material';
 import { TextInput } from '@/ui/TextInput';
 import { CurrencySelect } from '@/ui/CurrencySelect';
 import { DateField } from '@/ui/DateField';
+import { inputLocale } from '@/ui/AmountText';
+import { NumberField } from '@/ui/NumberField';
+import { Text } from '@/ui/Text';
 import { AmountField } from '@/ui/AmountField';
 
 export interface LoanFormDialogProps {
@@ -96,6 +99,43 @@ export function LoanFormDialog({
             fullWidth
             required
             errorText={issueFor(issues, 'startDate')}
+          />
+        </Grid>
+
+        <Grid size={12}>
+          <Text kind="subtitle">From your latest statement</Text>
+          <Text kind="hint">
+            Optional. Needed after a prepayment or a change of rate, when the EMIs no longer show
+            what you owe. Enter a new one after each change of rate.
+          </Text>
+        </Grid>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <DateField
+            label="Statement date"
+            value={loan.statementDate}
+            onValueChange={statementDate => onLoanChange({ ...loan, statementDate })}
+            fullWidth
+            errorText={issueFor(issues, 'statementDate')}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <NumberField
+            label="Principal outstanding"
+            decimals={2}
+            locale={inputLocale(loan.currency)}
+            value={loan.statementBalance}
+            onValueChange={statementBalance => onLoanChange({ ...loan, statementBalance })}
+            errorText={issueFor(issues, 'statementBalance')}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <NumberField
+            label="Interest rate"
+            decimals={2}
+            suffix="%"
+            value={loan.statementRate}
+            onValueChange={statementRate => onLoanChange({ ...loan, statementRate })}
+            errorText={issueFor(issues, 'statementRate')}
           />
         </Grid>
       </Grid>

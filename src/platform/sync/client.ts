@@ -6,7 +6,7 @@ import { Logger } from '@/shared/Logger';
 import { AutoSyncService } from './AutoSyncService';
 
 /** Sync snapshot version, unrelated to the Dexie version. No upgrade chain: older snapshots import as they stand. */
-const SNAPSHOT_VERSION = 32;
+const SNAPSHOT_VERSION = 33;
 
 type Rows = Record<string, Record<string, unknown>[]>;
 

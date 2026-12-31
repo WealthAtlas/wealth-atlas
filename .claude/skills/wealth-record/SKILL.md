@@ -40,6 +40,9 @@ source, then apply.
 An insight (`create` kind `insight`) puts what you found on an asset, goal, loan or the whole portfolio into the app, as text with its sources.
 Save one when the user asks, or agrees to it. The next on the same topic replaces it.
 
+After a prepayment or a change of rate on a loan, ask for the latest statement's date, principal outstanding and rate
+(`statementDate`, `statementBalance`, `statementRate`): the EMIs can't show what is owed then.
+
 Ask for a missing amount, date or currency; never invent one.
 
 An asset's value `script` runs in the app as soon as it is written, with all its data in reach.

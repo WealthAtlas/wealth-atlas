@@ -118,7 +118,8 @@ line (`rangeInsight`). So the user's own rate is not sent and can't steer the se
 | Compared | `inflationRate`, stored as a fraction | `quotedRate`: `getIRR` turned back into the rate that lenders quote. 8.5% quoted is 8.84% by `getIRR` |
 | Below, within, above | Assumes too little, Fits, Assumes a lot | Below market, In line, Above market |
 
-**A loan gets the range but no verdict** when its records don't show today's rate (`currentRate`): after a manual payment, with more than one
+**A loan gets the range but no verdict** when its records don't show today's rate (`currentRate`): without a statement that covers its
+latest EMI, after a manual payment, with more than one
 EMI (a reset), or with one that is not monthly. `getIRR` is one rate over the whole schedule, so it would read 5.27% for an 8.5% loan whose
 EMIs a prepayment shortened.
 

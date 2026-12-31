@@ -22,6 +22,9 @@ export function LoanFormContainer({ open, loanToEdit, onClose }: LoanFormContain
       principalAmount: loanToEdit?.principalAmount || 0,
       currency: loanToEdit?.currency || baseCurrency,
       startDate: loanToEdit?.startDate || new Date(),
+      statementDate: loanToEdit?.statementDate,
+      statementBalance: loanToEdit?.statementBalance,
+      statementRate: loanToEdit?.statementRate,
     }),
     [loanToEdit, baseCurrency]
   );

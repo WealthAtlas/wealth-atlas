@@ -10,7 +10,7 @@ describe('TABLES', () => {
   it('declares the schema the devices already hold', () => {
     const stores = Object.fromEntries(TABLE_NAMES.map(name => [name, TABLES[name].schema]));
     expect({ version: SCHEMA_VERSION, stores }).toEqual({
-      version: 28,
+      version: 29,
       stores: {
         assets: '++id',
         investments: '++id, assetId, sipId',

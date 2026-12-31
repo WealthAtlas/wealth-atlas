@@ -52,3 +52,10 @@ it.each([
   expect(insight.summary).toContain('8.25% to 8.50%');
   expect(insight.summary.length).toBeLessThanOrEqual(200);
 });
+
+it('compares the rate of the statement, whatever the EMIs suggest', () => {
+  const statement = { statementDate: now, statementBalance: 4_000_000, statementRate: 9 };
+  const prepaid = { payments: [{ id: 1, loanId: 2, amount: 1_000_000, date: now }] };
+  const checked = new Loan({ ...loan, ...prepaid, ...statement } as never);
+  expect(loanInsight(answer, 2, now, checked)).toMatchObject({ label: 'Above market' });
+});

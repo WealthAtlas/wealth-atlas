@@ -35,7 +35,7 @@ asset: name, description, assetClass (required; one of the user's classes, as li
 transaction: assetId, type, quantity, totalAmount (positive; direction is type; 0 only on a buy with quantity, for a split or bonus; a dividend takes no quantity), date
 sip: assetId, price, quantity, startDate, endDate, frequency
 expense: amount, currency, date, category, isEssential, description
-loan: name, description, principalAmount, currency, startDate
+loan: name, description, principalAmount, currency, startDate; from the lender's latest statement, all three or none: statementDate, statementBalance (principal outstanding after that day's payments), statementRate (percent a year as quoted). What is owed is worked out from them
 emi: loanId, amount, startDate, endDate, frequency
 payment: loanId, amount, date, description
 goal: name, targetAmount, maturityDate, inflationRate (fraction, 0.06), currency, allocations [{assetId, percentage}]
@@ -62,7 +62,7 @@ export function registerBridgeTools(server, { relay, saveBackup }) {
     'list_records',
     {
       description:
-        "Records of one kind, with computed figures for assets, loans and goals. An asset's script is its value script, with saved secrets shown as [NAME] where typed in. parentId is the asset or loan id (of an insight, its subjectId). An asset's value, invested, profitLoss and irr are in its own currency; primary holds them in the primary currency, cost at each payment's year rate, so currency movement is included (absent with no rate). A goal's progress is in the goal's currency; its projection assumes each funding currency's drift (listed in drifts) goes on.",
+        "Records of one kind, with computed figures for assets, loans and goals. An asset's script is its value script, with saved secrets shown as [NAME] where typed in. parentId is the asset or loan id (of an insight, its subjectId). An asset's value, invested, profitLoss and irr are in its own currency; primary holds them in the primary currency, cost at each payment's year rate, so currency movement is included (absent with no rate). A goal's progress is in the goal's currency; its projection assumes each funding currency's drift (listed in drifts) goes on. A loan with needsStatement true shows a guess of what is owed: ask the user for the latest statement.",
       inputSchema: z.object({
         kind,
         from: z.string().optional().describe('YYYY-MM-DD, inclusive'),

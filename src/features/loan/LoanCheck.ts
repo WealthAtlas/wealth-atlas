@@ -23,10 +23,13 @@ export const quotedRate = (yearlyRate: number): number =>
   12 * (Math.pow(1 + yearlyRate / 100, 1 / 12) - 1) * 100;
 
 /**
- * What the loan charges today, or undefined when its schedule can't tell. `getIRR` is one rate over the whole schedule: after a
+ * What the loan charges today: by its statement, unless the EMI changed since. Else by its schedule, or undefined when that can't
+ * tell. `getIRR` is one rate over the whole schedule: after a
  * reset (a second EMI) it is an average, and after a prepayment that shortened the EMIs it is far too low.
  */
 export function currentRate(loan: Loan): number | undefined {
+  if (loan.statementRate !== undefined)
+    return loan.needsStatement() ? undefined : loan.statementRate;
   const [emi, ...others] = loan.emis;
   const isPlain =
     emi?.frequency === Frequency.MONTHLY &&
@@ -70,7 +73,7 @@ export const loanInsight = (
     {
       yours: currentRate(loan),
       rangeOnly: range =>
-        `Lenders ask ${range} today. Compare it with the rate on your statement: the EMIs and payments here don't show it.`,
+        `Lenders ask ${range} today. Add your latest statement to the loan and ask again to compare.`,
       summary: (yours, range) => `You pay ${yours} as lenders quote it; they ask ${range} today.`,
       below: { label: 'Below market', tone: 'good' },
       within: { label: 'In line', tone: 'good' },
